@@ -158,38 +158,82 @@ def log_event(message, path=None):
         pass
 
 
+def note(text, path=None):
+    """A connection line in the event log, so the system check shows why events are missing."""
+    path = path or EVENT_LOG
+    try:
+        old = path.read_text().splitlines()[-39:] if path.exists() else []
+        path.write_text('\n'.join(old + [time.strftime('%H:%M:%S ') + '[connection] ' + text[:200]]) + '\n')
+    except OSError:
+        pass
+
+
 async def caller_events(handle, report=print):
-    """Stay connected to Darts-Caller and pass every message to handle(message). Reconnects."""
+    """Stay connected to Darts-Caller and pass every message to handle(message). Reconnects.
+
+    Messages arrive on the Socket.IO event 'message'; any other event name is also passed on
+    (with its name as 'event') so a different naming in a newer Darts-Caller still shows up."""
+    last = None
+
+    def status(text):
+        nonlocal last
+        if text != last:  # retries do not flood the log
+            report('DartGlow effects:', text, flush=True)
+            note(text)
+            last = text
+
     try:
         import socketio
     except ImportError:
-        report('DartGlow effects: python3-socketio is missing; run install.sh --deps', flush=True)
+        status('python3-socketio is missing; run install.sh --deps')
         while True:
             await asyncio.sleep(3600)
+    import json
     delay = 2
     while True:
+        failures = []
         for url in CALLER_URLS:
             client = socketio.AsyncClient(reconnection=False, ssl_verify=False)
 
             async def on_message(data, *rest):
                 if isinstance(data, str):
                     try:
-                        import json
                         data = json.loads(data)
                     except ValueError:
                         pass
                 await handle(data)
 
+            async def on_any(event, data=None, *rest):
+                if event == 'message':
+                    return
+                if isinstance(data, str):
+                    try:
+                        data = json.loads(data)
+                    except ValueError:
+                        pass
+                if isinstance(data, dict):
+                    data = dict(data)
+                    data.setdefault('event', event)
+                else:
+                    data = {'event': event}
+                await handle(data)
+
             client.on('message', on_message)
+            try:
+                client.on('*', on_any)  # catch-all handlers need python-socketio 5.4 or newer
+            except Exception:
+                pass
             try:
                 await client.connect(url, transports=['websocket'], wait_timeout=5)
             except Exception as exc:
-                report('DartGlow effects: Darts-Caller not reachable at', url.split(':')[0], type(exc).__name__, flush=True)
+                failures.append(f"{url.split(':')[0]}: {type(exc).__name__} {str(exc)[:80]}".strip())
                 continue
-            report('DartGlow effects: connected to Darts-Caller', flush=True)
+            status(f"connected to Darts-Caller ({url.split(':')[0]})")
             delay = 2
             await client.wait()
-            report('DartGlow effects: Darts-Caller connection closed', flush=True)
+            status('Darts-Caller connection closed; reconnecting')
             break
+        else:
+            status('cannot connect to Darts-Caller: ' + '; '.join(failures))
         await asyncio.sleep(delay)
         delay = min(30, delay * 2)

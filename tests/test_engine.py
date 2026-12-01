@@ -114,6 +114,42 @@ class EventLogTests(unittest.TestCase):
             self.assertNotIn('someone', path.read_text()); self.assertNotIn('Secret', path.read_text())
 
 
+class CallerConnectionTests(unittest.IsolatedAsyncioTestCase):
+    """Fake socketio module: connection problems and events end up in the system check log."""
+    async def run_client(self, connect_ok, emit=None):
+        import sys, types, asyncio
+        handlers = {}
+        class Client:
+            def __init__(self, **kw): pass
+            def on(self, name, fn): handlers[name] = fn
+            async def connect(self, url, **kw):
+                if not connect_ok: raise ConnectionError('refused')
+            async def wait(self):
+                for name, data in emit or []:
+                    await (handlers['message'](data) if name == 'message' else handlers['*'](name, data))
+                await asyncio.sleep(3600)
+        received = []
+        async def handle(m): received.append(m)
+        with tempfile.TemporaryDirectory() as d,              patch.dict(sys.modules, {'socketio': types.SimpleNamespace(AsyncClient=Client)}),              patch.object(engine, 'EVENT_LOG', Path(d) / 'events.log'):
+            task = asyncio.create_task(engine.caller_events(handle, report=lambda *a, **k: None))
+            await asyncio.sleep(0.2)
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            return received, engine.EVENT_LOG.read_text()
+
+    async def test_failure_is_logged_once(self):
+        _, log = await self.run_client(False)
+        self.assertIn('cannot connect to Darts-Caller', log)
+        self.assertIn('refused', log)
+        self.assertEqual(log.count('cannot connect'), 1)
+
+    async def test_events_under_other_names_are_passed_on(self):
+        received, log = await self.run_client(True, [('message', '{"event": "busted"}'),
+                                                     ('darts-thrown', {'game': {'dartNumber': '1'}})])
+        self.assertIn('connected to Darts-Caller', log)
+        self.assertEqual([m['event'] for m in received], ['busted', 'darts-thrown'])
+
+
 class EngineSettingTests(unittest.TestCase):
     def test_setting_is_validated(self):
         c = copy.deepcopy(DEFAULT); c['effects_engine'] = 'other'

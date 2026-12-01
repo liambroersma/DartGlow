@@ -28,6 +28,9 @@ def diagnostics():
     if EVENT_LOG.exists():
         print('Recent Darts-Caller events seen by DartGlow (no names):')
         print('\n'.join(EVENT_LOG.read_text().splitlines()[-15:]))
+    elif c['effects_engine']=='dartglow':
+        print('Darts-Caller events: nothing recorded yet. After Save & apply the light services restart;')
+        print('if this stays empty, the light service did not start the DartGlow effects.')
     print('This report contains no tokens, names or personal addresses.')
 
 def effect_payload(c,event):
