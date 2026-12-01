@@ -211,7 +211,7 @@ function renderStatus(s) {
     [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
     [s.autodarts, 'Autodarts on this computer', t(s.autodarts ? 'Running' : 'Not reachable')],
-    [s.media, 'Caller voice pack', t(s.media ? 'Installed' : 'Missing')],
+    [s.media || s.voice_download, 'Caller voice pack', t(s.media ? 'Installed' : s.voice_download ? 'Downloads automatically on first start' : 'Missing')],
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
@@ -220,7 +220,7 @@ function renderStatus(s) {
   }));
   if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
   else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same network as your Autodarts computer. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
-  else if (!s.media) headline('One more step: a voice pack', 'DartGlow needs a Darts-Caller voice pack. On your Autodarts computer, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
+  else if (!s.media && !s.voice_download) headline('One more step: a voice pack', 'Darts-Caller needs a voice pack. Turn on automatic download under Settings, or import your own.', 'Open settings', () => openTab('settings'));
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
   else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
@@ -297,7 +297,8 @@ function momentRow(key, code, open) {
       .concat(r.d !== null ? [r.d + ' s'] : []).join(' · ');
   const text = element('span', '', 'mtext');
   text.append(element('strong', boot ? t('Start-up animation') : momentLabel(key)), element('small', detail));
-  row.append(preview(name, r ? r.colors : [], boot ? config.boot_speed : r && r.s), text, element('span', '›', 'chev'));
+  const ring = boot ? ledRing(name, [hex(config.boot_color)], speedFactor(config.boot_speed)) : preview(name, r ? r.colors : [], r && r.s);
+  row.append(ring, text, element('span', '›', 'chev'));
   if (r && r.name === 'off') row.classList.add('muted');
   row.setAttribute('aria-label', (boot ? t('Start-up animation') : momentLabel(key)) + ': ' + detail);
   return row;
@@ -354,13 +355,14 @@ function renderSheet() {
     const pick = name === 'off' ? () => setSheetCode('off') : () => update(x => { x.name = name; });
     const b = button('', pick, 'anim');
     b.setAttribute('aria-pressed', String(r.name === name));
-    b.append(preview(name, boot || r.name === 'off' ? [] : r.colors, boot ? config.boot_speed : r.s), element('span', t(label)));
+    b.append(boot ? ledRing(name, [hex(config.boot_color)], speedFactor(config.boot_speed)) : preview(name, r.name === 'off' ? [] : r.colors, r.s), element('span', t(label)));
     return b;
   }));
   const off = r.name === 'off';
   $('finishWrap').hidden = sheet.key !== 'high_finish' || off;
   $('finishMin').value = config.high_finish_min; $('finishValue').textContent = config.high_finish_min;
-  $('intensityWrap').hidden = !boot;
+  $('intensityWrap').hidden = !boot; $('bootColorWrap').hidden = !boot;
+  $('swatch-boot').style.backgroundColor = hex(config.boot_color);
   $('sheetTest').hidden = off;
   const others = (wledEffects || []).filter(n => !animInfo(n) && !n.startsWith('RSVD') && n !== '-');
   $('otherWrap').hidden = !others.length && animInfo(r.name);
@@ -423,7 +425,14 @@ function addField(key) {
   label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
+function renderVoice() {
+  $('voiceDownload').checked = config.voice_download; $('voiceLanguageWrap').hidden = !config.voice_download;
+  $('voiceLanguage').value = String(config.voice_language);
+}
+$('voiceDownload').onchange = () => { config.voice_download = $('voiceDownload').checked; renderVoice(); changed(); };
+$('voiceLanguage').onchange = () => { config.voice_language = Number($('voiceLanguage').value); changed(); };
 function render() {
+  renderVoice();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); updateSavebar();
@@ -450,7 +459,8 @@ $('previous').onclick = () => operation(async () => {
   config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));
 });
 $('defaults').onclick = () => {
-  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count};
+  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
+    voice_download: config.voice_download, voice_language: config.voice_language};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };
@@ -469,23 +479,27 @@ function drawWheel() {
   const a = hsv[0] * Math.PI / 180, r = hsv[1] / 100 * 118;
   ctx.beginPath(); ctx.arc(120 + Math.cos(a) * r, 120 + Math.sin(a) * r, 6, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
 }
+const getColor = key => key === 'boot' ? config.boot_color : config.colors[key];
+function setColor(key, rgb) { if (key === 'boot') config.boot_color = rgb; else config.colors[key] = rgb; }
 function syncPicker(mark = true) {
-  if (mark) { config.colors[selected] = toRgb(...hsv); changed(); } else hsv = toHsv(config.colors[selected]);
-  const exact = config.colors[selected];
+  if (mark) { setColor(selected, toRgb(...hsv)); changed(); } else hsv = toHsv(getColor(selected));
+  const exact = getColor(selected);
   $('hue').value = hsv[0]; $('saturation').value = hsv[1]; $('value').value = hsv[2]; $('hex').value = hex(exact);
   ['red', 'green', 'blue'].forEach((id, i) => { $(id).value = exact[i]; });
   $('swatch-' + selected).style.backgroundColor = hex(exact); drawWheel();
 }
-function openPicker(key) { selected = key; hsv = toHsv(config.colors[key]); $('pickerTitle').textContent = t(colorNames[key][0]); syncPicker(false); $('picker').showModal(); }
+function openPicker(key) { selected = key; hsv = toHsv(getColor(key)); $('pickerTitle').textContent = key === 'boot' ? t('Start-up animation') : t(colorNames[key][0]); syncPicker(false); $('picker').showModal(); }
+$('swatch-boot').onclick = () => openPicker('boot');
+$('picker').addEventListener('close', () => { if (selected === 'boot') { renderEffects(); if (sheet) renderSheet(); } });
 ['hue', 'saturation', 'value'].forEach((id, i) => { $(id).oninput = () => { hsv[i] = Number($(id).value); syncPicker(); }; });
 $('hex').onchange = () => {
   if (!/^#[\da-f]{6}$/i.test($('hex').value)) return notice(t('Use a hex color such as #20dc00.'), true);
-  config.colors[selected] = [1, 3, 5].map(i => parseInt($('hex').value.slice(i, i + 2), 16)); syncPicker(false); changed();
+  setColor(selected, [1, 3, 5].map(i => parseInt($('hex').value.slice(i, i + 2), 16))); syncPicker(false); changed();
 };
 ['red', 'green', 'blue'].forEach(id => { $(id).onchange = () => {
   const rgb = ['red', 'green', 'blue'].map(k => Number($(k).value));
   if (rgb.some(v => !Number.isInteger(v) || v < 0 || v > 255)) return;
-  config.colors[selected] = rgb; syncPicker(false); changed();
+  setColor(selected, rgb); syncPicker(false); changed();
 }; });
 const wheel = $('wheel');
 function pick(e) { const rect = wheel.getBoundingClientRect(), x = (e.clientX - rect.left) * 240 / rect.width - 120, y = (e.clientY - rect.top) * 240 / rect.height - 120; hsv[0] = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; hsv[1] = Math.min(100, Math.hypot(x, y) / 118 * 100); syncPicker(); }

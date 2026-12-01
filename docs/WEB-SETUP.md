@@ -93,7 +93,8 @@ it has no length of its own (`effect_duration`). The sheet for a moment offers:
   represent (presets `ps|3`, random `x`, endpoints `e:…`, unknown colors) are kept as-is.
 
 For **High finish** the sheet also sets from which checkout it counts (`high_finish_min`).
-For the start-up animation it sets the WLED effect name, speed and intensity; *No effect* is not
+For the start-up animation it sets the WLED effect name, color (`boot_color`, its own RGB color;
+older settings start with the calibration color they used before), speed and intensity; *No effect* is not
 offered there. Extra scores can be removed with *Remove this score*.
 
 Previews are simulated 24-LED rings (`static/ring.js`) that animate each effect the way WLED does,
@@ -112,7 +113,7 @@ The board's cameras also see the ring, so keep the pulse subtle if darts are mis
 
 Edits stay in a draft until you choose **Save & apply** in the bar at the bottom. That saves
 (keeping the previous settings as `config.previous.json`) and restarts the light services. If no
-voice pack is installed yet, settings are saved and the services start later. A browser with an
+voice pack is installed and automatic download is off, settings are saved and the services start later. A browser with an
 outdated copy cannot overwrite settings that were changed elsewhere; reload first.
 
 **Test** previews the current draft without saving. It checks the effect first, stops the active
@@ -123,4 +124,10 @@ Darts-WLED timing, palettes or score-rule priority.
 
 ## What still needs the terminal
 
-Importing the voice pack (menu 11), updates, software rollback (9) and uninstall (10).
+Importing your own voice pack (menu 11), updates, software rollback (9) and uninstall (10).
+
+## Caller voice
+
+*Settings → Caller voice* turns automatic voice download on or off and picks its language. When on,
+Darts-Caller downloads one voice pack itself at its next start (`-DL 1 -DLLA <language>`), so no
+import is needed. New installations have it on; settings from before this version keep it off.

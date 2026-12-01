@@ -23,9 +23,12 @@ DEFAULT = {
                 "bust": "blink|red1", "game_won": "colorloop|d5", "match_won": "rainbow|d10"},
     "high_finish_min": 100,
     # Added after V3.1; load() fills them in for older configuration files.
-    "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600
+    "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600,
+    "boot_color": [214,188,250],
+    # Darts-Caller downloads a voice pack itself (-DL); language codes are Darts-Caller's -DLLA values.
+    "voice_download": True, "voice_language": 1
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms")
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "voice_download", "voice_language")
 OFF = "off"  # effect value for a moment without an effect
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
@@ -63,15 +66,16 @@ def validate(c, ready=False):
               "reconnect_interval": (1,120), "watchdog_interval": (1,20),
               "auth_confirm_seconds": (1,20), "auth_cooldown": (60,3600),
               "auth_interval": (60,3600), "effect_duration": (1,60), "high_finish_min": (1,170),
-              "dart_pulse_depth": (10,90), "dart_pulse_ms": (300,2000)}
+              "dart_pulse_depth": (10,90), "dart_pulse_ms": (300,2000), "voice_language": (0,6)}
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
-    if type(c["dart_pulse"]) is not bool:
-        raise ValueError("dart_pulse: expected true or false")
+    for key in ("dart_pulse", "voice_download"):
+        if type(c[key]) is not bool:
+            raise ValueError(f"{key}: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):
         raise ValueError("Unknown status color")
-    for rgb in c["colors"].values():
+    for rgb in [*c["colors"].values(), c["boot_color"]]:
         if not isinstance(rgb,list) or len(rgb)!=3 or any(type(v) is not int or not 0<=v<=255 for v in rgb):
             raise ValueError("RGB must contain three integers between 0 and 255")
     if not set(DEFAULT["effects"]).issubset(c["effects"]):
@@ -87,6 +91,12 @@ def validate(c, ready=False):
 def migrate(c):
     """Fill settings added after V3.1 so older files keep working (schema stays 1)."""
     if isinstance(c, dict) and c.get("schema") == 1:
+        # Older files keep their behavior: the start-up animation used the calibration color,
+        # and voice packs were imported by hand (no automatic download).
+        colors = c.get("colors")
+        if "boot_color" not in c and isinstance(colors, dict) and "PAARS" in colors:
+            c["boot_color"] = copy.deepcopy(colors["PAARS"])
+        c.setdefault("voice_download", False)
         for key in ADDED_KEYS:
             c.setdefault(key, copy.deepcopy(DEFAULT[key]))
     return c

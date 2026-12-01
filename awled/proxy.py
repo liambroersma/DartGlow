@@ -14,6 +14,7 @@ BASE = "https://api.autodarts.com"
 PORT = 8088
 
 COLORS = CFG["colors"]
+BOOT_COLOR = CFG["boot_color"]
 
 async def get_json(session, url, cloud=False):
     headers = {"Accept": "application/json"}
@@ -415,7 +416,7 @@ async def boot_lighting(session):
                 or segment.get("fx") != effect
                 or segment.get("stop") != LED_COUNT
                 or segment.get("frz")
-                or current_color != COLORS["PAARS"]
+                or current_color != BOOT_COLOR
             ):
                 await boot_send(session, {
                     "on": True,
@@ -432,7 +433,7 @@ async def boot_lighting(session):
                         "ix": BOOT_INTENSITY,
                         "pal": 0,
                         "col": [
-                            COLORS["PAARS"],
+                            BOOT_COLOR,
                             [0, 0, 0],
                             [0, 0, 0]
                         ]

@@ -47,7 +47,7 @@ def status():
     """Everything the overview needs to say 'ready' or name the one next step."""
     c = load()
     result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
-              'media': media.has_media(), 'signed_in': TOKENS.is_file(),
+              'media': media.has_media(), 'voice_download': c['voice_download'], 'signed_in': TOKENS.is_file(),
               'services': active_units(), 'autodarts': False}
     if c['wled_ip']:
         try:
@@ -95,8 +95,8 @@ def perform(action, body):
     if action == 'discover':
         return {'devices': discover.scan()}
     if action == 'start':
-        if not media.has_media():
-            raise ValueError('A caller voice pack is needed first. In the terminal menu, choose 11 to import it.')
+        if not media.has_media() and not load()['voice_download']:
+            raise ValueError('A caller voice pack is needed first. Turn on automatic download under Settings, or import one with option 11 in the terminal menu.')
         linux.start()
         return {'message': 'Your lights are running with the saved settings.'}
     if action == 'stop':
@@ -107,7 +107,7 @@ def perform(action, body):
         return {'revision': save_checked(c, body), 'message': 'Saved.'}
     if action == 'apply':
         new = save_checked(c, body)
-        if not media.has_media():
+        if not media.has_media() and not c['voice_download']:
             return {'revision': new, 'applied': False,
                     'message': 'Saved. Your lights start once a caller voice pack is installed (see Overview).'}
         linux.start()

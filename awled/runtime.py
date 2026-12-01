@@ -9,8 +9,10 @@ from .media import require_media
 
 def arguments(kind,c):
     if kind=='caller':
+        # -DL: Darts-Caller downloads one voice pack itself into the media folder when enabled.
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','0','-DL','0','-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','0','-DL','1' if c['voice_download'] else '0','-DLLA',str(c['voice_language']),
+                '-DEB','0','-MLA','0','-CBA','0']
     args=['-CON','127.0.0.1:8079','-WEPS','127.0.0.1:8088','-DU',str(c['effect_duration']),
           '-BRI',str(c['brightness']),'-BSS','0','-BSW','0','-IDE','solid|green1',
           '--takeout_effect','solid|yellow1','-BSE','solid|red1','-CE','solid|blue']
@@ -35,7 +37,7 @@ def main():
         wled(c,'state',{'on':False,'transition':0,'nl':{'on':False}}); return
     c=load(ready=True)
     if kind=='caller':
-        require_media()
+        if not c['voice_download']: require_media()
         deadline=time.monotonic()+60
         while time.monotonic()<deadline:
             result=subprocess.run(['timedatectl','show','-p','NTPSynchronized','--value'],capture_output=True,text=True)

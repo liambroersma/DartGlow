@@ -26,6 +26,18 @@ asset from the same release, verifies its pinned SHA256 and preserves the bytes 
 executable asset name. Upstream performs its own authentication checks. No manifest, signature,
 license or key is generated and no authentication mechanism is bypassed.
 
+## Voice packs and the WLED manifest
+
+- **Voice packs.** Darts-Caller needs voice packs in its media folder (`-M`). It can download them
+  itself (`-DL <count>`, language filter `-DLLA`; README of Peschi90/darts-caller). The original V3.1
+  setup disabled this (`-DL 0`) and used imported packs. New DartGlow installations let Darts-Caller
+  download one pack (`-DL 1`, language from *Settings → Caller voice*); existing settings files keep
+  `-DL 0` until the owner turns it on. The download source and the packs' terms are Darts-Caller's;
+  DartGlow does not fetch, bundle or check voice packs. Imported packs (menu 11) still work.
+- **WLED manifest.** `manifest.sig.json` is the official signature manifest that Darts-WLED needs
+  next to its executable. The installer downloads it from the same Darts-WLED release and checks its
+  pinned SHA256. It has nothing to do with voice packs.
+
 ## Licensing and distribution
 
 Both repository metadata responses reported `license: null`; inspected listings had no LICENSE.

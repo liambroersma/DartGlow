@@ -240,7 +240,9 @@ def ensure_boot():
 
 def start():
     from .media import require_media
-    c=load(ready=True); require_media(); write_units(c)
+    c=load(ready=True)
+    if not c['voice_download']: require_media()
+    write_units(c)
     ctl('enable',*UNITS); ctl('restart',*UNITS)
 
 def rollback():

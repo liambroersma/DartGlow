@@ -29,7 +29,6 @@ up from your phone or computer.
 
 - The computer that runs **Autodarts**, for now with Linux: 64-bit Raspberry Pi OS or Debian 12/13.
 - A **WLED** light controller (for example an LED ring) on the same network.
-- A **Darts-Caller voice pack** (sound files). It is not included; you import your own once.
 - A phone or computer on the same Wi-Fi network.
 
 ## Install
@@ -76,9 +75,9 @@ That's the last terminal step for daily use.
 
 Colors, brightness, effects and timings start with standard values; change them whenever you like.
 
-**Voice pack (once):** if the overview says a voice pack is missing, run
-`~/.local/bin/autodarts-wled` on your Autodarts computer and choose **11** to import your voice-pack folder.
-Then open the overview again and follow the next step it shows (usually *Sign in to Autodarts*).
+**Caller voice:** Darts-Caller downloads a voice by itself the first time it starts. Choose its language
+under *Settings → Caller voice*. Already have your own voice pack? Import it once with option **11** in
+`~/.local/bin/autodarts-wled`. Then follow the next step the overview shows (usually *Sign in to Autodarts*).
 
 ## Everyday use
 
@@ -143,8 +142,9 @@ Darts-Caller and Darts-WLED. It works together with:
 
 DartGlow downloads the official Darts-Caller and Darts-WLED releases during installation and does not
 include or change them. Those projects have not published a license, so their terms apply; see
-[upstream versions and usage rights](docs/UPSTREAM.md). The standard effects are DartGlow's own
-choices of WLED animations.
+[upstream versions and usage rights](docs/UPSTREAM.md). Voice packs are downloaded by Darts-Caller
+itself. The standard effects are partly based on the community profiles in the Darts-WLED README,
+especially the one by Tullaris.
 
 ---
 

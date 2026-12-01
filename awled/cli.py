@@ -50,7 +50,7 @@ def effect_payload(c,event):
         elif option and option.group(1)=='p': segment['pal']=int(option.group(2))
         elif option: continue  # duration: the preview always lasts three seconds
         else: raise ValueError('This effect code can only be tested during a real game')
-    segment['col']=colors or [c['colors']['PAARS'],[0,0,0],[0,0,0]]
+    segment['col']=colors or [c['boot_color'],[0,0,0],[0,0,0]]
     return {'on':True,'bri':c['brightness'],'transition':0,'seg':[segment]}
 
 # Darts-WLED color names offered by the web app, with their X11 RGB values (for previews).

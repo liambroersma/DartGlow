@@ -57,5 +57,12 @@
   "high_finish_min": 100,
   "dart_pulse": false,
   "dart_pulse_depth": 50,
-  "dart_pulse_ms": 600
+  "dart_pulse_ms": 600,
+  "boot_color": [
+    214,
+    188,
+    250
+  ],
+  "voice_download": true,
+  "voice_language": 1
 }

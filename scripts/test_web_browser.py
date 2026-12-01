@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Close color picker').click()
             expect(page.locator('#savebar')).to_be_visible()
             # Dart pulse: switch on, adjust and test without saving.
-            page.locator('.switch').click()
+            page.locator('.switch').filter(has=page.locator('#pulseOn')).click()
             expect(page.locator('#pulseOptions')).to_be_visible()
             page.locator('#pulseDepth').fill('70')
             page.get_by_role('button',name='Test pulse').click()
@@ -147,6 +147,10 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Start-up animation: Lighthouse').click()
             expect(page.locator('#animGrid').get_by_role('button',name='No effect')).to_have_count(0)
             page.locator('#intensitySeg').get_by_role('radio',name='High').click()
+            page.locator('#swatch-boot').click()
+            expect(page.locator('#pickerTitle')).to_have_text('Start-up animation')
+            page.locator('#hex').fill('#ff0000');page.locator('#hex').press('Tab')
+            page.get_by_role('button',name='Close color picker').click()
             page.get_by_role('button',name='Done').click()
             page.screenshot(path=str(shots/'effects.png'),full_page=True)
             # Advanced codes stay editable.
@@ -160,7 +164,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#savebar')).to_be_hidden()
             assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|4'
             assert settings['effects']['score_26']=='off' and settings['high_finish_min']==120
-            assert settings['effect_duration']==5 and settings['boot_intensity']==220
+            assert settings['effect_duration']==5 and settings['boot_intensity']==220 and settings['boot_color']==[255,0,0]
             assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
             # Language: Dutch and German, remembered after reload.
             page.locator('#lang').select_option('nl')
@@ -174,6 +178,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             # Settings and maintenance.
             page.get_by_role('tab',name='Settings').click()
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
+            expect(page.locator('#voiceDownload')).to_be_checked()
+            page.locator('#voiceLanguage').select_option('6')
+            page.get_by_role('button',name='Save & apply').click()
+            expect(page.locator('#notice')).to_contain_text('Saved and applied')
+            assert settings['voice_language']==6 and settings['voice_download'] is True
+            page.locator('.card .switch').filter(has=page.locator('#voiceDownload')).click()
+            expect(page.locator('#voiceLanguageWrap')).to_be_hidden()
+            page.get_by_role('button',name='Discard').click()
             page.get_by_role('tab',name='Maintenance').click()
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
             expect(page.get_by_role('link',name='Darts-WLED')).to_have_attribute('href','https://github.com/Peschi90/darts-wled')

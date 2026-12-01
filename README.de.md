@@ -29,7 +29,6 @@ richtest du alles vom Handy oder Computer aus ein.
 
 - Den Computer, auf dem **Autodarts** läuft, vorerst mit Linux: 64-Bit Raspberry Pi OS oder Debian 12/13.
 - Einen **WLED**-Lichtcontroller (zum Beispiel einen LED-Ring) im selben Netzwerk.
-- Ein **Darts-Caller-Voicepack** (Sounddateien). Es ist nicht enthalten; du importierst dein eigenes einmalig.
 - Ein Handy oder einen Computer im selben WLAN.
 
 ## Installieren
@@ -76,9 +75,9 @@ Das ist der letzte Terminal-Schritt für den Alltag.
 
 Farben, Helligkeit, Effekte und Zeiten beginnen mit Standardwerten; ändere sie, wann du willst.
 
-**Voicepack (einmalig):** Meldet die Übersicht, dass ein Voicepack fehlt, führe auf deinem Autodarts-Computer
-`~/.local/bin/autodarts-wled` aus und wähle **11**, um deinen Voicepack-Ordner zu importieren.
-Öffne dann die Übersicht erneut und folge dem angezeigten Schritt (meist *Bei Autodarts anmelden*).
+**Caller-Stimme:** Darts-Caller lädt beim ersten Start selbst eine Stimme herunter. Die Sprache wählst
+du unter *Einstellungen → Caller-Stimme*. Hast du schon ein eigenes Voicepack? Importiere es einmal mit
+Option **11** in `~/.local/bin/autodarts-wled`. Folge dann dem Schritt, den die Übersicht zeigt (meist *Bei Autodarts anmelden*).
 
 ## Im Alltag
 
@@ -142,8 +141,9 @@ und Darts-WLED erstellt oder unterstützt. Es arbeitet zusammen mit:
 
 DartGlow lädt die offiziellen Releases von Darts-Caller und Darts-WLED bei der Installation herunter
 und liefert oder verändert sie nicht selbst. Diese Projekte haben keine Lizenz veröffentlicht, daher
-gelten ihre eigenen Bedingungen; siehe [Upstream und Nutzungsrechte](docs/UPSTREAM.md). Die
-Standardeffekte sind DartGlows eigene Auswahl an WLED-Animationen.
+gelten ihre eigenen Bedingungen; siehe [Upstream und Nutzungsrechte](docs/UPSTREAM.md). Voicepacks
+lädt Darts-Caller selbst herunter. Die Standardeffekte basieren teilweise auf den Community-Profilen
+in der Darts-WLED-README, vor allem dem von Tullaris.
 
 ---
 

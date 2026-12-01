@@ -2,6 +2,11 @@
 
 ## Unreleased — DartGlow
 
+- The start-up animation has its own color (Effects → Start-up animation → Color).
+- Darts-Caller downloads a voice by itself on new installations (*Settings → Caller voice*, with
+  language); importing your own pack is optional. Existing settings keep manual import.
+- Credits corrected: the standard effects are partly based on the Darts-WLED community profiles
+  (especially Tullaris), not entirely DartGlow's own choices.
 - Web app and installer speak of "your Autodarts computer" instead of the Pi, and show its name.
 - Credits for Autodarts, Darts-Caller, Darts-WLED and WLED in the web app (Maintenance → About
   DartGlow) and the READMEs, with a clear statement that DartGlow is independent.
