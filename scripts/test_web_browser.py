@@ -122,9 +122,34 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             assert previews[-1]['event']=='score_42'
             page.get_by_role('button',name='Done').click()
             expect(page.get_by_role('button',name='Score 42: Blink · Red · 5 s')).to_be_visible()
+            # Previews are LED rings that animate like the effect.
+            ring=page.get_by_role('button',name='180!: Rainbow · 6 s').locator('.ring i')
+            expect(ring).to_have_count(24)
+            first=ring.first.evaluate('e=>e.style.backgroundColor');page.wait_for_timeout(400)
+            assert ring.first.evaluate('e=>e.style.backgroundColor')!=first,'rainbow preview should move'
+            # A built-in moment can be switched off.
+            page.get_by_role('button',name='Score 26: Random colors').click()
+            page.locator('#animGrid').get_by_role('button',name='No effect').click()
+            expect(page.locator('#sheetTest')).to_be_hidden()
+            expect(page.locator('#colorWrap')).to_be_hidden()
+            page.get_by_role('button',name='Done').click()
+            expect(page.get_by_role('button',name='Score 26: No effect')).to_be_visible()
+            # High finish threshold lives with the high finish effect.
+            page.get_by_role('button',name='High finish: Fire · 5 s').click()
+            expect(page.locator('#finishWrap')).to_be_visible()
+            page.locator('#finishMin').fill('120')
+            expect(page.locator('#finishValue')).to_have_text('120')
+            page.get_by_role('button',name='Done').click()
+            # Standard length is on the Effects tab.
+            page.locator('#defaultDuration').get_by_role('radio',name='5 s').click()
+            # Start-up animation: speed and intensity, no "No effect".
+            page.get_by_role('button',name='Start-up animation: Lighthouse').click()
+            expect(page.locator('#animGrid').get_by_role('button',name='No effect')).to_have_count(0)
+            page.locator('#intensitySeg').get_by_role('radio',name='High').click()
+            page.get_by_role('button',name='Done').click()
             page.screenshot(path=str(shots/'effects.png'),full_page=True)
             # Advanced codes stay editable.
-            page.get_by_role('button',name='Score 26: Random colors').click()
+            page.get_by_role('button',name='Bust: Blink · Red').click()
             page.locator('#codeBox summary').click()
             page.locator('#codeInput').fill('ps|4');page.locator('#codeInput').press('Tab')
             expect(page.locator('#sheetAdvancedNote')).to_be_visible()
@@ -132,7 +157,9 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             expect(page.locator('#savebar')).to_be_hidden()
-            assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['score_26']=='ps|4'
+            assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|4'
+            assert settings['effects']['score_26']=='off' and settings['high_finish_min']==120
+            assert settings['effect_duration']==5 and settings['boot_intensity']==220
             assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
             # Language: Dutch and German, remembered after reload.
             page.locator('#lang').select_option('nl')

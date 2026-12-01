@@ -1,8 +1,10 @@
-# Autodarts WLED
+<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
 
-[English](README.md) | Nederlands | [Deutsch](README.de.md)
+<h1 align="center">DartGlow</h1>
 
-**Een lichtring die je dartspel volgt.** Groen als jij aan de beurt bent, geel terwijl je je
+<p align="center"><a href="README.md">English</a> | Nederlands | <a href="README.de.md">Deutsch</a></p>
+
+**Een lichtring die je Autodarts-spel volgt.** Groen als jij aan de beurt bent, geel terwijl je je
 pijlen pakt, blauw voor je tegenstander, en een animatie bij een 180, een bust of een gewonnen
 match. Je installeert het één keer op de Raspberry Pi van je Autodarts-bord; daarna stel je
 alles in vanaf je telefoon of computer.
@@ -54,6 +56,8 @@ zorgt dat alles automatisch start als de Pi opstart. Mogelijk vraagt hij één k
 **3. Open het adres dat hij toont**, op je telefoon of computer:
 
 ```text
+  DartGlow is ready.
+
   On your phone or computer (same Wi-Fi as the Pi), open:
       http://raspberrypi.local:8089
   or  http://192.168.1.20:8089
@@ -82,8 +86,8 @@ overzicht opnieuw en volg de stap die het toont (meestal *Meld je aan bij Autoda
 | --- | --- |
 | **Overzicht** | Zien of je bord klaar is. Is er iets nodig, dan toont het de ene stap die je moet doen. |
 | **Verlichting** | Helderheid, de kleur voor *Mijn beurt*, *Pijlen pakken*, *Tegenstander*, *Offline* en *Kalibratie*, en *Puls bij elke pijl*. |
-| **Effecten** | Tik op een moment (180, bust, leg gewonnen…) en kies animatie, kleuren, snelheid en duur. |
-| **Instellingen** | WLED-adres, Board ID en aantal leds. Timers en herstel staan ingeklapt onder *Geavanceerd*. |
+| **Effecten** | Tik op een moment (180, bust, leg gewonnen…) en kies animatie, kleuren, snelheid en duur, of *Geen effect*. Voeg eigen scores toe of verwijder ze. |
+| **Instellingen** | WLED-adres, Board ID en aantal leds. Verbindingstimers staan ingeklapt onder *Geavanceerd*. |
 | **Onderhoud** | Verlichting pauzeren of starten, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
 
 *Test* laat een wijziging drie seconden op je bord zien en zet daarna je verlichting terug,
@@ -131,6 +135,9 @@ Je instellingen, wachtwoord en voicepack blijven behouden. Voeg `--deps` toe als
   wachtwoord; de koppelcode werkt één keer en foute pogingen worden afgeremd. Binnen je netwerk gaat
   het verkeer via gewone HTTP, zoals bij de meeste thuisapparaten. Zet poort 8089 niet open in je
   router; gebruik een VPN naar huis als je van buitenaf wilt beheren.
+- **Naam:** DartGlow is de productnaam; de repository, het commando `autodarts-wled` en de
+  services houden hun technische naam, zodat bestaande installaties blijven werken. DartGlow is
+  een onafhankelijk project, niet gemaakt door of verbonden aan Autodarts.
 - **Terminalmenu** voor gevorderden: `~/.local/bin/autodarts-wled` (snelle setup, diagnostiek,
   terugdraaien, verwijderen, voicepack importeren en alle instellingen).
 - **Al de oude V3.1-services?** Volg eerst de [migratie](docs/OPERATIONS.md).

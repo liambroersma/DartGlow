@@ -4,6 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
+User-facing product name: **DartGlow**. Technical names stay `autodarts-wled` / `awled-*` /
+`awled` package so existing installations keep working; don't rename those without a migration.
+
 A Linux-only (Debian 12/13 / Raspberry Pi OS, arm64/amd64, systemd, Python 3.11+) integration
 manager that wraps the upstream Darts-Caller and Darts-WLED binaries with the owner's "FINAL V3.1"
 status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
@@ -69,7 +72,9 @@ Web UI text: English strings are the translation keys. Static text uses `data-t`
 `index.html`; dynamic text goes through `t()` in `app.js`; NL/DE live in `static/i18n.js`.
 Server messages are translated client-side by exact English text, so changing a message in
 Python means updating its key in `i18n.js` too. `pulse.py` holds the dart-pulse logic shared by
-the proxy and the preview.
+the proxy and the preview. `static/ring.js` simulates a 24-LED ring per WLED effect for previews;
+add an entry there when adding an animation to `ANIMS` in `app.js`. An effect value of `off`
+means "no effect": `runtime.arguments` omits that moment's Darts-WLED flag.
 
 ## Invariants to preserve
 

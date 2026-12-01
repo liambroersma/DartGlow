@@ -1,4 +1,4 @@
-# Web app
+# DartGlow web app
 
 The web app is the main way to set up and manage Autodarts WLED after installation. It runs as
 the `awled-web` user service on port **8089**, starts at boot together with the Pi, and is
@@ -76,9 +76,11 @@ text. Server messages are translated in the browser by the same table. Terminal 
 
 ## Effects
 
-The sheet for a moment offers:
+At the top of the Effects tab, **Standard length** (2/3/5/8 s) sets how long a moment plays when
+it has no length of its own (`effect_duration`). The sheet for a moment offers:
 
-- **Animation**: friendly names (Steady, Breathe, Blink, Strobe, Heartbeat, Rainbow, Color cycle,
+- **Animation**: *No effect* (stored as `off`; DartGlow then passes no flag for that moment to
+  Darts-WLED, so nothing plays), and friendly names (Steady, Breathe, Blink, Strobe, Heartbeat, Rainbow, Color cycle,
   Random colors, Running light, Chase, Scanner, Meteor, Fire, Fireworks, Twinkle, Sparkle,
   Lightning, Fade) mapped to WLED effect names. Animations your WLED lacks are hidden once its effect
   list has loaded; every other WLED effect is under *Other WLED animation*.
@@ -90,7 +92,12 @@ The sheet for a moment offers:
 - **Advanced: effect code**: the generated Darts-WLED code, editable. Codes the sheet cannot
   represent (presets `ps|3`, random `x`, endpoints `e:…`, unknown colors) are kept as-is.
 
-For the start-up animation the sheet sets the WLED effect name and the start-up speed.
+For **High finish** the sheet also sets from which checkout it counts (`high_finish_min`).
+For the start-up animation it sets the WLED effect name, speed and intensity; *No effect* is not
+offered there. Extra scores can be removed with *Remove this score*.
+
+Previews are simulated 24-LED rings (`static/ring.js`) that animate each effect the way WLED does,
+with the chosen colors and speed; WLED's default orange is used when the colors are automatic.
 
 ## Pulse on every dart
 

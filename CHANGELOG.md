@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — DartGlow
+
+- New product name **DartGlow** in the web app, installer output, menu and README; technical names
+  (command, services, folders) are unchanged.
+- New look: neutral dark design with dartboard-green light and a red/green ring logo.
+- Animation previews are simulated LED rings that move like the real WLED effect, colors and speed.
+- Any moment can be set to *No effect* (`off`); extra scores can still be removed.
+- Settings regrouped: standard effect length on the Effects tab, high-finish threshold in the high
+  finish sheet, start-up intensity in the start-up sheet; Advanced keeps only connection timing.
+
 ## Unreleased — effects in plain language, dart pulse, languages
 
 - Effect sheet: friendly animation names with animated ring previews, color chips, speed and

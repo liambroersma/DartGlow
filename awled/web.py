@@ -233,6 +233,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             files = {'/': ('index.html', 'text/html; charset=utf-8'),
                      '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                      '/i18n.js': ('i18n.js', 'text/javascript; charset=utf-8'),
+                     '/ring.js': ('ring.js', 'text/javascript; charset=utf-8'),
                      '/style.css': ('style.css', 'text/css; charset=utf-8')}
             if self.path not in files:
                 return self.respond(404, {'error': 'Not found'})
@@ -321,7 +322,7 @@ def main():
     linux.supported()
     access.pairing_code()  # make sure a fresh install can be paired
     server = make_server()
-    print('Autodarts WLED web app is running:', ' or '.join(discover.web_addresses(PORT)), flush=True)
+    print('DartGlow web app is running:', ' or '.join(discover.web_addresses(PORT)), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

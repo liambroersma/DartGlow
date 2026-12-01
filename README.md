@@ -1,8 +1,10 @@
-# Autodarts WLED
+<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
 
-English | [Nederlands](README.nl.md) | [Deutsch](README.de.md)
+<h1 align="center">DartGlow</h1>
 
-**A light ring that follows your darts game.** Green when it's your turn, yellow while you
+<p align="center">English | <a href="README.nl.md">Nederlands</a> | <a href="README.de.md">Deutsch</a></p>
+
+**A light ring that follows your Autodarts game.** Green when it's your turn, yellow while you
 pull your darts, blue for your opponent, and an animation for a 180, a bust or a won match.
 Install it once on the Raspberry Pi of your Autodarts board; after that you set everything
 up from your phone or computer.
@@ -54,6 +56,8 @@ everything start automatically when the Pi starts. It may ask for your password 
 **3. Open the address it shows**, on your phone or computer:
 
 ```text
+  DartGlow is ready.
+
   On your phone or computer (same Wi-Fi as the Pi), open:
       http://raspberrypi.local:8089
   or  http://192.168.1.20:8089
@@ -82,8 +86,8 @@ Then open the overview again and follow the next step it shows (usually *Sign in
 | --- | --- |
 | **Overview** | See whether your board is ready. If something needs attention, it shows the one thing to do. |
 | **Lights** | Brightness, the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*, and *Pulse on every dart*. |
-| **Effects** | Tap a moment (180, bust, game won…) and choose an animation, colors, speed and duration. |
-| **Settings** | WLED address, Board ID and LED count. Timing and recovery are tucked away under *Advanced*. |
+| **Effects** | Tap a moment (180, bust, game won…) and choose an animation, colors, speed and length, or *No effect*. Add or remove your own scores. |
+| **Settings** | WLED address, Board ID and LED count. Connection timing is tucked away under *Advanced*. |
 | **Maintenance** | Pause or start the lights, run a system check, go back to previous or standard settings, change password. |
 
 *Test* shows a change on your board for three seconds and then restores your lighting, without
@@ -128,6 +132,12 @@ Your settings, password and voice pack are kept. Add `--deps` if dependencies ch
 ---
 
 ## Technical details
+
+### Name
+
+DartGlow is the product name. The repository, the `autodarts-wled` command, the `awled-*`
+services and the settings folders keep their technical names, so existing installations keep working.
+DartGlow is an independent project, not made by or affiliated with Autodarts.
 
 ### Security
 

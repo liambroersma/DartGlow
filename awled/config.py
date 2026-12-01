@@ -26,6 +26,7 @@ DEFAULT = {
     "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600
 }
 ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms")
+OFF = "off"  # effect value for a moment without an effect
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
 

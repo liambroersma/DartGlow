@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from .config import CONFIG, ROOT, DEFAULT, load, save, validate, wled, led_count, color_label, color_key
+from .config import CONFIG, OFF, ROOT, DEFAULT, load, save, validate, wled, led_count, color_label, color_key
 from . import linux
 
 def diagnostics():
@@ -30,6 +30,7 @@ def effect_payload(c,event):
     if event in c['colors']:
         return {'on':True,'bri':c['brightness'],'transition':0,'seg':[{'id':0,'start':0,'stop':led_count(c),'fx':0,'col':[c['colors'][event]],'frz':False}]}
     expression=(c['effects'][event] if event in c['effects'] else c['boot_effect']).strip()
+    if expression.lower()==OFF: raise ValueError('This moment has no effect, so there is nothing to test')
     parts=[p.strip() for p in expression.split('|')]
     name=parts.pop(0).lower()
     if name=='ps':  # WLED preset or playlist
@@ -146,7 +147,7 @@ def edit():
 def menu():
     linux.supported()
     while True:
-        print('\nAutodarts WLED  (easiest: use the web app, see option 12)\n1 Quick setup (WLED + board)\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web app address and pairing code\n13 Advanced: edit every setting\n0 Exit')
+        print('\nDartGlow  (easiest: use the web app, see option 12)\n1 Quick setup (WLED + board)\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web app address and pairing code\n13 Advanced: edit every setting\n0 Exit')
         try:
             choice=input('Choice: ').strip()
             if choice=='0':return

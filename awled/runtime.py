@@ -4,7 +4,7 @@ import platform
 import subprocess
 import sys
 import time
-from .config import ROOT, load, wled
+from .config import OFF, ROOT, load, wled
 from .media import require_media
 
 def arguments(kind,c):
@@ -16,12 +16,15 @@ def arguments(kind,c):
           '--takeout_effect','solid|yellow1','-BSE','solid|red1','-CE','solid|blue']
     flags={'score_0':'-S0','score_26':'-S26','score_180':'-S180','high_finish':'-HF',
            'bust':'-B','game_won':'-G','match_won':'-M'}
-    for event,flag in flags.items(): args.extend([flag,c['effects'][event]])
+    on=lambda event: c['effects'][event].strip().lower()!=OFF  # switched-off moments get no flag
+    for event,flag in flags.items():
+        if on(event): args.extend([flag,c['effects'][event]])
     for event,effect in c['effects'].items():
-        if event.startswith('score_') and event[6:].isdigit() and event not in flags:
+        if event.startswith('score_') and event[6:].isdigit() and event not in flags and on(event):
             args.extend(['-S'+event[6:],effect])
-    args += ['-A1','100-139',c['effects']['score_100_139'],'-A2','140-179',c['effects']['score_140_179'],
-             '-HFO',str(c['high_finish_min']),'-OFF','0','-SOFF','0','-DEB','0','-WSD','0']
+    for flag,event,scores in (('-A1','score_100_139','100-139'),('-A2','score_140_179','140-179')):
+        if on(event): args.extend([flag,scores,c['effects'][event]])
+    args += ['-HFO',str(c['high_finish_min']),'-OFF','0','-SOFF','0','-DEB','0','-WSD','0']
     return args
 
 def main():

@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0f1513"><title>Autodarts WLED</title><link rel="stylesheet" href="/style.css"><script src="/i18n.js" defer></script><script src="/app.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0b0c10"><title>DartGlow</title><link rel="stylesheet" href="/style.css"><script src="/i18n.js" defer></script><script src="/ring.js" defer></script><script src="/app.js" defer></script></head>
 <body>
-<header><div class="brand">AW<span>LED</span></div><div class="headright"><select id="lang" aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select><button id="signout" class="link" hidden data-t>Sign out</button></div></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span><span class="word">Dart<span>Glow</span></span></div><div class="headright"><select id="lang" aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option></select><button id="signout" class="link" hidden data-t>Sign out</button></div></header>
 <main>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 
@@ -92,6 +92,7 @@
 
   <section data-panel="effects" class="panel" hidden>
     <div class="card"><h2 data-t>Moments</h2><p data-t>Choose what your ring does at each moment. Tap a moment to change it.</p>
+      <h3 class="sub" data-t>Standard length</h3><p class="hint" data-t>Used by every moment that has no length of its own.</p><div class="segmented" id="defaultDuration" role="radiogroup" aria-label="Standard length"></div>
       <div id="effects" class="moments"></div>
       <div class="add"><label><span data-t>Add a score</span><input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button" data-t>Add</button></div></div>
     <div class="card"><h2 data-t>Start-up animation</h2><p data-t>Plays while your board is starting.</p><div id="bootMoment" class="moments"></div></div>
@@ -126,6 +127,8 @@
       <small class="chiplabel" data-t>Main color</small><div class="chips" id="color1" role="radiogroup" aria-label="Main color"></div>
       <div id="color2Wrap"><small class="chiplabel" data-t>Second color</small><div class="chips" id="color2" role="radiogroup" aria-label="Second color"></div></div></div>
     <div id="speedWrap"><h3 data-t>Speed</h3><div class="segmented" id="speedSeg" role="radiogroup" aria-label="Speed"></div></div>
+    <div id="intensityWrap"><h3 data-t>Intensity</h3><div class="segmented" id="intensitySeg" role="radiogroup" aria-label="Intensity"></div></div>
+    <div id="finishWrap"><h3 data-t>Counts as a high finish from</h3><label class="inline"><input id="finishMin" type="range" min="1" max="170"><output id="finishValue"></output></label><p class="hint" data-t>A checkout of this score or higher plays this effect.</p></div>
     <div id="durationWrap"><h3 data-t>How long</h3><div class="segmented" id="durationSeg" role="radiogroup" aria-label="Duration"></div></div>
   </div>
   <p id="sheetAdvancedNote" class="hint" hidden data-t>This moment uses advanced options. You can change its code below.</p>

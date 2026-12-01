@@ -1,8 +1,10 @@
-# Autodarts WLED
+<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
 
-[English](README.md) | [Nederlands](README.nl.md) | Deutsch
+<h1 align="center">DartGlow</h1>
 
-**Ein Lichtring, der deinem Dartspiel folgt.** Grün, wenn du dran bist, gelb, während du deine
+<p align="center"><a href="README.md">English</a> | <a href="README.nl.md">Nederlands</a> | Deutsch</p>
+
+**Ein Lichtring, der deinem Autodarts-Spiel folgt.** Grün, wenn du dran bist, gelb, während du deine
 Darts holst, blau für deinen Gegner, und eine Animation bei einer 180, einem Bust oder einem
 gewonnenen Match. Du installierst es einmal auf dem Raspberry Pi deines Autodarts-Boards; danach
 richtest du alles vom Handy oder Computer aus ein.
@@ -54,6 +56,8 @@ dafür, dass alles beim Start des Pi automatisch läuft. Eventuell fragt er einm
 **3. Öffne die angezeigte Adresse** auf Handy oder Computer:
 
 ```text
+  DartGlow is ready.
+
   On your phone or computer (same Wi-Fi as the Pi), open:
       http://raspberrypi.local:8089
   or  http://192.168.1.20:8089
@@ -82,8 +86,8 @@ Farben, Helligkeit, Effekte und Zeiten beginnen mit Standardwerten; ändere sie,
 | --- | --- |
 | **Übersicht** | Sehen, ob dein Board bereit ist. Ist etwas nötig, zeigt sie den einen Schritt, den du tun musst. |
 | **Beleuchtung** | Helligkeit, die Farbe für *Mein Zug*, *Darts holen*, *Gegner*, *Offline* und *Kalibrierung*, und *Puls bei jedem Dart*. |
-| **Effekte** | Tippe auf einen Moment (180, Bust, Leg gewonnen…) und wähle Animation, Farben, Geschwindigkeit und Dauer. |
-| **Einstellungen** | WLED-Adresse, Board-ID und LED-Anzahl. Timing und Wiederherstellung stecken unter *Erweitert*. |
+| **Effekte** | Tippe auf einen Moment (180, Bust, Leg gewonnen…) und wähle Animation, Farben, Geschwindigkeit und Dauer oder *Kein Effekt*. Eigene Punktzahlen hinzufügen oder entfernen. |
+| **Einstellungen** | WLED-Adresse, Board-ID und LED-Anzahl. Verbindungs-Timing steckt unter *Erweitert*. |
 | **Wartung** | Beleuchtung pausieren oder starten, Systemprüfung, zurück zu vorherigen oder Standardeinstellungen, Passwort ändern. |
 
 *Testen* zeigt eine Änderung drei Sekunden auf deinem Board und stellt danach deine Beleuchtung
@@ -132,6 +136,9 @@ Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, we
   geschützt; der Kopplungscode funktioniert einmal und Fehlversuche werden gebremst. Im Netzwerk
   läuft der Verkehr über normales HTTP, wie bei den meisten Heimgeräten. Gib Port 8089 im Router
   nicht frei; nutze ein VPN nach Hause, wenn du von außen verwalten willst.
+- **Name:** DartGlow ist der Produktname; Repository, der Befehl `autodarts-wled` und die Dienste
+  behalten ihre technischen Namen, damit bestehende Installationen weiterlaufen. DartGlow ist ein
+  unabhängiges Projekt, nicht von Autodarts erstellt oder mit Autodarts verbunden.
 - **Terminalmenü** für Fortgeschrittene: `~/.local/bin/autodarts-wled` (Schnelleinrichtung,
   Diagnose, Zurücksetzen, Deinstallieren, Voicepack importieren und alle Einstellungen).
 - **Noch die alten V3.1-Dienste?** Folge zuerst der [Migration](docs/OPERATIONS.md).

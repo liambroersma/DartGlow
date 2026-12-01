@@ -42,7 +42,7 @@ const momentNames = {score_0: 'No score (0)', score_26: 'Score 26', score_100_13
   game_won: 'Game won', match_won: 'Match won'};
 const momentLabel = key => key in momentNames ? t(momentNames[key]) : t('Score {n}', {n: key.slice(6)});
 // WLED effect name (as written in effect codes) -> friendly name and preview style.
-const ANIMS = [['solid', 'Steady', 'solid'], ['breathe', 'Breathe', 'breathe'], ['blink', 'Blink', 'blink'],
+const ANIMS = [['off', 'No effect', 'off'], ['solid', 'Steady', 'solid'], ['breathe', 'Breathe', 'breathe'], ['blink', 'Blink', 'blink'],
   ['strobe', 'Strobe', 'strobe'], ['heartbeat', 'Heartbeat', 'heartbeat'], ['rainbow', 'Rainbow', 'rainbow'],
   ['colorloop', 'Color cycle', 'cycle'], ['dynamic', 'Random colors', 'dynamic'], ['running', 'Running light', 'running'],
   ['chase', 'Chase', 'running'], ['scan', 'Scanner', 'scan'], ['meteor', 'Meteor', 'scan'],
@@ -64,9 +64,6 @@ const fields = {
   wled_ip: ['WLED address', 'The IP address of your light ring, e.g. 192.168.1.50', null, null, 'connection'],
   board_id: ['Board ID', 'Your Autodarts board. Pasting a link that contains it also works.', null, null, 'connection'],
   led_count: ['Number of LEDs', '0 = detect automatically', 0, 8192, 'connection'],
-  effect_duration: ['Effect duration', 'How long an effect plays when no time is chosen', 1, 60, 'timers'],
-  high_finish_min: ['High finish from', 'Lowest checkout that counts as a high finish', 1, 170, 'timers'],
-  boot_intensity: ['Start-up animation intensity', '0–255', 0, 255, 'timers'],
   boot_ready_seconds: ['Start-up animation ends after', 'Seconds of stable status', 1, 120, 'timers'],
   sync_interval: ['Cloud sync', '', 1, 300, 'timers'], fallback_interval: ['Fallback check', '', 1, 60, 'timers'],
   reconnect_interval: ['Reconnect after', '', 1, 120, 'timers'], watchdog_interval: ['Light watchdog', '', 1, 20, 'timers'],
@@ -220,7 +217,7 @@ function renderStatus(s) {
   }));
   if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
   else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same Wi-Fi as the Pi. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
-  else if (!s.media) headline('One more step: a voice pack', 'Autodarts WLED needs a Darts-Caller voice pack. On the Pi, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
+  else if (!s.media) headline('One more step: a voice pack', 'DartGlow needs a Darts-Caller voice pack. On the Pi, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
   else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the Pi\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
@@ -270,6 +267,7 @@ function parseCode(code) {
   const parts = String(code).split('|').map(s => s.trim());
   const name = parts.shift().toLowerCase();
   if (!name || name === 'ps' || name === 'x') return null;
+  if (name === 'off') return {name, colors: [], s: null, i: null, p: null, d: null, extra: []};
   const r = {name, colors: [], s: null, i: null, p: null, d: null, extra: []};
   for (const part of parts) {
     const m = /^([sipd]):?(\d{1,3})$/i.exec(part);
@@ -280,30 +278,31 @@ function parseCode(code) {
   return r;
 }
 function buildCode(r) {
+  if (r.name === 'off') return 'off';
   const out = [r.name, ...r.colors];
   for (const k of ['s', 'i', 'p', 'd']) if (r[k] !== null) out.push(k + r[k]);
   return [...out, ...r.extra].join('|');
 }
-function preview(name, colors) {
-  const ring = element('span', '', 'ring anim-' + ((animInfo(name) || [])[2] || 'solid'));
-  ring.style.setProperty('--c1', colorHex(colors[0]) || '#bcf36b');
-  ring.style.setProperty('--c2', colorHex(colors[1]) || colorHex(colors[0]) || '#4d8cff');
-  ring.setAttribute('aria-hidden', 'true');
-  return ring;
-}
+const speedFactor = s => s === null || s === undefined ? 1 : s < 100 ? 0.55 : s > 170 ? 1.8 : 1;
+function preview(name, colors, s) { return ledRing(name, colors.map(colorHex), speedFactor(s)); }
 function momentRow(key, code, open) {
   const row = button('', open, 'moment');
   const r = parseCode(code), boot = key === 'boot';
   const name = r ? r.name : code;
-  const detail = !r ? t('Advanced effect') : [animName(r.name), ...r.colors.map(c => t((COLORS.find(x => x[0] === c) || [])[1]))]
-    .concat(r.d !== null ? [r.d + ' s'] : []).join(' · ');
+  const detail = !r ? t('Advanced effect') : r.name === 'off' ? t('No effect') :
+    [animName(r.name), ...r.colors.map(c => t((COLORS.find(x => x[0] === c) || [])[1]))]
+      .concat(r.d !== null ? [r.d + ' s'] : []).join(' · ');
   const text = element('span', '', 'mtext');
   text.append(element('strong', boot ? t('Start-up animation') : momentLabel(key)), element('small', detail));
-  row.append(preview(name, r ? r.colors : []), text, element('span', '›', 'chev'));
+  row.append(preview(name, r ? r.colors : [], boot ? config.boot_speed : r && r.s), text, element('span', '›', 'chev'));
+  if (r && r.name === 'off') row.classList.add('muted');
   row.setAttribute('aria-label', (boot ? t('Start-up animation') : momentLabel(key)) + ': ' + detail);
   return row;
 }
 function renderEffects() {
+  const durations = [[2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
+  if (!durations.some(([v]) => v === config.effect_duration)) durations.push([config.effect_duration, config.effect_duration + ' s']);
+  segmented($('defaultDuration'), durations, config.effect_duration, v => { config.effect_duration = v; changed(); renderEffects(); });
   $('effects').replaceChildren(...Object.entries(config.effects).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
   $('bootMoment').replaceChildren(momentRow('boot', config.boot_effect, () => openSheet('boot')));
 }
@@ -346,13 +345,20 @@ function renderSheet() {
   $('codeInput').value = code;
   $('sheetRemove').hidden = boot || sheet.key in momentNames;
   if (!r) return;
-  const available = name => !wledEffects || wledEffects.some(n => n.toLowerCase() === name) ;
-  $('animGrid').replaceChildren(...ANIMS.filter(([name]) => available(name) && (boot || name !== 'lighthouse')).map(([name, label]) => {
-    const b = button('', () => update(x => { x.name = name; }), 'anim');
+  const available = name => name === 'off' || !wledEffects || wledEffects.some(n => n.toLowerCase() === name);
+  const offered = ([name]) => available(name) && (boot ? name !== 'off' : name !== 'lighthouse');
+  $('animGrid').replaceChildren(...ANIMS.filter(offered).map(([name, label]) => {
+    const pick = name === 'off' ? () => setSheetCode('off') : () => update(x => { x.name = name; });
+    const b = button('', pick, 'anim');
     b.setAttribute('aria-pressed', String(r.name === name));
-    b.append(preview(name, boot ? [] : r.colors), element('span', t(label)));
+    b.append(preview(name, boot || r.name === 'off' ? [] : r.colors, boot ? config.boot_speed : r.s), element('span', t(label)));
     return b;
   }));
+  const off = r.name === 'off';
+  $('finishWrap').hidden = sheet.key !== 'high_finish' || off;
+  $('finishMin').value = config.high_finish_min; $('finishValue').textContent = config.high_finish_min;
+  $('intensityWrap').hidden = !boot;
+  $('sheetTest').hidden = off;
   const others = (wledEffects || []).filter(n => !animInfo(n) && !n.startsWith('RSVD') && n !== '-');
   $('otherWrap').hidden = !others.length && animInfo(r.name);
   const select = $('otherAnim');
@@ -362,11 +368,14 @@ function renderSheet() {
     if (![...select.options].some(o => o.value === r.name)) { const o = element('option', r.name); o.value = r.name; select.append(o); }
     select.value = r.name;
   }
-  $('colorWrap').hidden = boot; $('durationWrap').hidden = boot;
+  $('colorWrap').hidden = boot || off; $('durationWrap').hidden = boot || off; $('speedWrap').hidden = off;
+  if (off) return;
   if (boot) {
-    const sp = config.boot_speed;
+    const sp = config.boot_speed, ix = config.boot_intensity;
     segmented($('speedSeg'), [[80, t('Slow')], [150, t('Normal')], [220, t('Fast')]], sp < 115 ? 80 : sp > 185 ? 220 : 150,
-      v => { config.boot_speed = v; changed(); renderSheet(); });
+      v => { config.boot_speed = v; changed(); renderEffects(); renderSheet(); });
+    segmented($('intensitySeg'), [[64, t('Low')], [128, t('Medium')], [220, t('High')]], ix < 96 ? 64 : ix > 175 ? 220 : 128,
+      v => { config.boot_intensity = v; changed(); renderSheet(); });
     return;
   }
   chips($('color1'), r.colors[0] || null, false, n => update(x => { x.colors = n ? [n, ...x.colors.slice(1)] : []; }));
@@ -392,6 +401,7 @@ $('codeInput').onchange = () => {
 };
 $('sheetTest').onclick = () => test(sheet.key);
 $('sheetDone').onclick = () => $('effectSheet').close();
+$('finishMin').oninput = () => { config.high_finish_min = Number($('finishMin').value); $('finishValue').textContent = config.high_finish_min; changed(); };
 $('sheetRemove').onclick = () => { delete config.effects[sheet.key]; changed(); renderEffects(); $('effectSheet').close(); };
 $('effectSheet').addEventListener('close', () => { sheet = null; });
 

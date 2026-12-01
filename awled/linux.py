@@ -213,7 +213,7 @@ def welcome():
     from .discover import web_addresses
     addresses=web_addresses(8089)
     code=pairing_code()
-    print('\n  Autodarts WLED is ready.\n')
+    print('\n  DartGlow is ready.\n')
     print('  On your phone or computer (same Wi-Fi as the Pi), open:')
     print('      '+addresses[0])
     if len(addresses)>1: print('  or  '+addresses[1])

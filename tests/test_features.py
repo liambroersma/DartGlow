@@ -52,6 +52,22 @@ class PulseTests(unittest.TestCase):
         self.assertGreaterEqual(pulse.pulse_commands(1,90,300)[0]['bri'],1)
 
 
+class SwitchedOffMomentTests(unittest.TestCase):
+    def test_off_moments_get_no_upstream_flag(self):
+        from awled.runtime import arguments
+        c=copy.deepcopy(DEFAULT)
+        for key in ('score_26','score_100_139','bust'):c['effects'][key]='off'
+        c['effects']['score_42']='OFF'
+        args=arguments('effects',c)
+        for flag in ('-S26','-A1','-B','-S42'):self.assertNotIn(flag,args)
+        self.assertIn('-A2',args);self.assertIn('-S180',args)
+        self.assertNotIn('off',[a.lower() for a in args])
+
+    def test_off_moment_cannot_be_previewed(self):
+        c=copy.deepcopy(DEFAULT);c['effects']['bust']='off'
+        with self.assertRaisesRegex(ValueError,'no effect'):cli.effect_payload(c,'bust')
+
+
 class EffectPreviewTests(unittest.TestCase):
     def setUp(self):
         self.c=copy.deepcopy(DEFAULT);self.c['led_count']=153
