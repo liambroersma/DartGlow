@@ -42,7 +42,7 @@ failures before activation, Linux release switching, mocked preview recovery, un
 ownership/stop failures, legacy migration and protected media import.
 
 The first private GitHub upload passed Python 3.11 and 3.13 jobs, compilation, shell syntax
-and ShellCheck: [run 46547668641](https://github.com/liambroersma/autodarts_wled/actions/runs/46547668641).
+and ShellCheck: [run 46547668641](https://github.com/liambroersma/DartGlow/actions/runs/46547668641).
 Systemd/network are mostly mocked. Later changes require their own CI results; a prior
 passing run is not proof of a later revision.
 

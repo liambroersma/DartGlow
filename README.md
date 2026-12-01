@@ -41,7 +41,7 @@ Open a terminal on your Autodarts computer (for a Raspberry Pi usually through S
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/autodarts_wled "$HOME/autodarts-wled-source" -- --branch main --single-branch
+gh repo clone liambroersma/DartGlow "$HOME/autodarts-wled-source" -- --branch main --single-branch
 ```
 
 **2. Install.**
@@ -211,6 +211,8 @@ bust, leg won and match won follow the match.
 
 ### Documentation
 
+- [Roadmap: planned features, Windows and more Linux systems](docs/ROADMAP.md) and
+  [issues](https://github.com/liambroersma/DartGlow/issues)
 - [Web app, effects, dart pulse and access](docs/WEB-SETUP.md)
 - [Operations, migration and recovery](docs/OPERATIONS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)

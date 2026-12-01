@@ -77,10 +77,10 @@ def units(c,legacy_effects=False):
     for name,module in services:
         after=''
         if name=='effects': after='Wants=awled-caller.service awled-proxy.service\nAfter=awled-caller.service awled-proxy.service\n'
-        result[f'awled-{name}.service']=MARKER+f'[Unit]\nDescription=Autodarts WLED {name}\n{after}StartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
-    result['awled-auth.service']=MARKER+f'[Unit]\nDescription=Autodarts WLED auth recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
-    result[WEB_UNIT]=MARKER+f'[Unit]\nDescription=Autodarts WLED web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
-    result['awled-auth.timer']=MARKER+f'[Unit]\nDescription=Autodarts WLED auth timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
+        result[f'awled-{name}.service']=MARKER+f'[Unit]\nDescription=DartGlow {name}\n{after}StartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+    result['awled-auth.service']=MARKER+f'[Unit]\nDescription=DartGlow sign-in recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
+    result[WEB_UNIT]=MARKER+f'[Unit]\nDescription=DartGlow web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
+    result['awled-auth.timer']=MARKER+f'[Unit]\nDescription=DartGlow sign-in check timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
     return result
 
 def write_units(c,legacy_effects=False):
@@ -318,6 +318,8 @@ def rollback():
         (ROOT/'previous').unlink()
 
 def poweroff_unit():
+    # Keep this text unchanged: install and uninstall compare it byte for byte with the installed
+    # system unit, so a change would need sudo on update and block uninstall on older installations.
     import pwd
     user=pwd.getpwuid(os.getuid()).pw_name
     if not re.fullmatch('[a-zA-Z0-9_-]+',user): raise ValueError('Invalid username')

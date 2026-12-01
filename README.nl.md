@@ -41,7 +41,7 @@ Open een terminal op je Autodarts-computer (bij een Raspberry Pi meestal via SSH
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/autodarts_wled "$HOME/autodarts-wled-source" -- --branch main --single-branch
+gh repo clone liambroersma/DartGlow "$HOME/autodarts-wled-source" -- --branch main --single-branch
 ```
 
 **2. Installeren.**
@@ -158,6 +158,8 @@ daarvan, vooral dat van Tullaris.
 - **Naam:** DartGlow is de productnaam; de repository, het commando `autodarts-wled` en de
   services houden hun technische naam, zodat bestaande installaties blijven werken. DartGlow is
   een onafhankelijk project, niet gemaakt door of verbonden aan Autodarts.
+- **Plannen:** zie de [roadmap](docs/ROADMAP.md) en de
+  [issues](https://github.com/liambroersma/DartGlow/issues), onder andere Windows en meer Linux-systemen.
 - **Terminalmenu** voor gevorderden: `~/.local/bin/autodarts-wled` (snelle setup, diagnostiek,
   terugdraaien, verwijderen, voicepack importeren en alle instellingen).
 - **Al de oude V3.1-services?** Volg eerst de [migratie](docs/OPERATIONS.md).

@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Repository renamed to `liambroersma/DartGlow`; clone commands, links and service descriptions
+  updated. Roadmap added (docs/ROADMAP.md) with matching GitHub issues.
 - The *Caller voice* setting is removed. Darts-Caller downloads one voice only while none is installed
   (`-DL 1`), and never on later restarts (`-DL 0`), so the media folder no longer grows. The voice
   plays in a browser on `https://<computer>:8079`.

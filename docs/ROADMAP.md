@@ -1,0 +1,37 @@
+# Roadmap
+
+Planned work for DartGlow. Each item is also a GitHub issue, so progress and discussion live there.
+Nothing here is promised for a date; order within a group is a suggestion.
+
+## Platforms
+
+- **Windows release.** ([#1](https://github.com/liambroersma/DartGlow/issues/1)) An installable Windows app: installer, tray icon, start with Windows, and the
+  same web app in its own window (WebView2), still reachable from phones on the home network. Needs a
+  Windows lifecycle adapter (service management, autostart, shutdown lights-off, paths) next to
+  `linux.py`, and the Windows build of Darts-Caller.
+- **Linux-wide release.** ([#2](https://github.com/liambroersma/DartGlow/issues/2)) Beyond Debian 12/13 and Raspberry Pi OS: Ubuntu, Fedora, Arch and others,
+  with dependency installation that does not assume `apt`, and a clear supported-platforms list.
+
+## Effects
+
+- **Per-dart and per-field effects.** ([#3](https://github.com/liambroersma/DartGlow/issues/3)) For example triple 20, bullseye or a specific double, and
+  combinations of three fields in one turn.
+- **Configurable score ranges.** ([#4](https://github.com/liambroersma/DartGlow/issues/4)) More and adjustable ranges instead of only 100–139 and 140–179.
+- **Other game modes.** ([#5](https://github.com/liambroersma/DartGlow/issues/5)) Score effects for Cricket and other modes, and confirmed bust/win effects there.
+- **WLED presets in the picker.** ([#6](https://github.com/liambroersma/DartGlow/issues/6)) Show WLED presets and playlists by name, instead of typing `ps|3`.
+- **Several WLED controllers.** ([#7](https://github.com/liambroersma/DartGlow/issues/7)) More than one ring or strip, or separate segments.
+- **Per-player turn colors.** ([#8](https://github.com/liambroersma/DartGlow/issues/8)) A different "my turn" color per player on the same board.
+
+## Ease of use
+
+- **Caller voice from the web app.** ([#9](https://github.com/liambroersma/DartGlow/issues/9)) A button that opens the caller page (https, port 8079), an
+  optional "play on this computer's speakers" switch, and choosing the voice when several exist.
+- **No terminal after installation.** ([#10](https://github.com/liambroersma/DartGlow/issues/10)) Voice pack import, updates, rollback and uninstall from the
+  web app.
+- **Find the Board ID automatically.** ([#11](https://github.com/liambroersma/DartGlow/issues/11)) No more pasting it during setup.
+
+## Public release
+
+- **Release readiness.** ([#12](https://github.com/liambroersma/DartGlow/issues/12)) Choose a license, confirm with Autodarts that reading the match state is
+  within their terms, contact the Darts-Caller publisher about DartGlow downloading its releases,
+  make the repository public and publish a first tagged release.

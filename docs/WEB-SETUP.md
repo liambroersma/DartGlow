@@ -1,6 +1,6 @@
 # DartGlow web app
 
-The web app is the main way to set up and manage Autodarts WLED after installation. It runs as
+The web app is the main way to set up and manage DartGlow after installation. It runs as
 the `awled-web` user service on port **8089**, starts at boot together with the Pi, and is
 reachable from phones and computers on the same home network. No SSH tunnel or session link
 is needed any more.

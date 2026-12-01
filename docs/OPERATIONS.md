@@ -22,6 +22,11 @@ or network-response-to-shell pipeline is used.
 
 ## Install and update from GitHub
 
+The repository was renamed from `autodarts_wled` to `DartGlow`. GitHub forwards the old address,
+so existing clones keep updating. To use the new address in an existing clone (optional):
+`git -C "$HOME/autodarts-wled-source" remote set-url origin https://github.com/liambroersma/DartGlow.git`.
+The local folder name, the `autodarts-wled` command and the `awled-*` services keep their names.
+
 Follow the [README](../README.md#install-directly-from-github) on the Pi. Private downloads
 require GitHub access. Do not copy credentials into URLs, project files or support logs.
 The project is downloaded to `~/autodarts-wled-source`; runtime data is stored separately.

@@ -41,7 +41,7 @@ richtest du alles vom Handy oder Computer aus ein.
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/autodarts_wled "$HOME/autodarts-wled-source" -- --branch main --single-branch
+gh repo clone liambroersma/DartGlow "$HOME/autodarts-wled-source" -- --branch main --single-branch
 ```
 
 **2. Installieren.**
@@ -160,6 +160,8 @@ vor allem dem von Tullaris.
 - **Name:** DartGlow ist der Produktname; Repository, der Befehl `autodarts-wled` und die Dienste
   behalten ihre technischen Namen, damit bestehende Installationen weiterlaufen. DartGlow ist ein
   unabhängiges Projekt, nicht von Autodarts erstellt oder mit Autodarts verbunden.
+- **Pläne:** siehe [Roadmap](docs/ROADMAP.md) und
+  [Issues](https://github.com/liambroersma/DartGlow/issues), unter anderem Windows und weitere Linux-Systeme.
 - **Terminalmenü** für Fortgeschrittene: `~/.local/bin/autodarts-wled` (Schnelleinrichtung,
   Diagnose, Zurücksetzen, Deinstallieren, Voicepack importieren und alle Einstellungen).
 - **Noch die alten V3.1-Dienste?** Folge zuerst der [Migration](docs/OPERATIONS.md).

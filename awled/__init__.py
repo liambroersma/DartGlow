@@ -1,2 +1,2 @@
-"""DartGlow (internal name: autodarts-wled), the Autodarts WLED integration manager; Linux adapter is separate."""
+"""DartGlow (technical name: autodarts-wled): light ring integration for Autodarts. Linux adapter is separate."""
 __version__ = "3.1.0"
