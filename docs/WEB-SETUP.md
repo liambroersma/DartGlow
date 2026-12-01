@@ -84,6 +84,9 @@ it has no length of its own (`effect_duration`). The sheet for a moment offers:
   Random colors, Running light, Chase, Scanner, Meteor, Fire, Fireworks, Twinkle, Sparkle,
   Lightning, Fade) mapped to WLED effect names. Animations your WLED lacks are hidden once its effect
   list has loaded; every other WLED effect is under *Other WLED animation*.
+- **Your WLED presets**: presets and playlists saved in the WLED app, listed by name (read from
+  the controller's `/presets.json`). A preset plays as saved (stored as `ps|ID`, with an optional
+  length such as `ps|2|d5`); colors and speed then come from the preset itself.
 - **Colors**: main and optional second color, stored by their X11 names (`red1`, `darkorange1`,
   `orange`, `gold1`, `yellow1`, `green1`, `springgreen1`, `dodgerblue1`, `blue`, `purple1`,
   `magenta`, `deeppink1`, `white`), or *Automatic* for the animation's own colors.

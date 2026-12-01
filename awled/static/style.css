@@ -46,7 +46,8 @@ small,.hint{color:var(--muted);font-size:13px}small{display:block;margin-top:5px
 .progress li::before{content:counter(s) ". "}.progress li.done{border-color:var(--accent);color:var(--text)}
 .devices{display:grid;gap:8px;margin:12px 0}
 .device{display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--panel2)}
-.device small{margin:0}.device.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.device small{margin:0}.device[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.device.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .help ul{color:var(--muted);padding-left:20px}.help li{margin:6px 0}
 #wizAsk{margin-top:18px}
 /* tabs */

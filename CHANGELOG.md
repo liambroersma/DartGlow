@@ -2,6 +2,7 @@
 
 ## Unreleased — DartGlow
 
+- WLED presets and playlists can be chosen by name in the effect sheet (liambroersma/DartGlow#6).
 - Repository renamed to `liambroersma/DartGlow`; clone commands, links and service descriptions
   updated. Roadmap added (docs/ROADMAP.md) with matching GitHub issues.
 - The *Caller voice* setting is removed. Darts-Caller downloads one voice only while none is installed

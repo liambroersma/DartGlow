@@ -239,6 +239,26 @@ class WebSettingsTests(unittest.TestCase):
         self.assertNotIn('secret',web.friendly(RuntimeError('secret'))[1])
 
 
+class PresetTests(unittest.TestCase):
+    def test_presets_by_name_skipping_placeholder_and_junk(self):
+        import io
+        from awled import config
+        c=copy.deepcopy(DEFAULT);c['wled_ip']='192.0.2.1'
+        raw=json.dumps({'0':{},'2':{'n':'Evening','playlist':{'ps':[1]}},'1':{'n':'Party'},'3':{'on':True},
+                        'x':{'n':'bad'},'300':{'n':'too high'}}).encode()
+        with patch('urllib.request.build_opener') as opener:
+            opener.return_value.open.return_value=io.BytesIO(raw)
+            self.assertEqual(config.wled_presets(c),[{'id':1,'name':'Party','playlist':False},
+                                                     {'id':2,'name':'Evening','playlist':True},
+                                                     {'id':3,'name':'Preset 3','playlist':False}])
+            self.assertTrue(opener.return_value.open.call_args.args[0].endswith('/presets.json'))
+
+    def test_presets_action(self):
+        c=copy.deepcopy(DEFAULT);c.update(wled_ip='192.0.2.1',board_id='00000000-0000-0000-0000-000000000001')
+        with patch.object(web,'wled_presets',return_value=[{'id':1,'name':'Party','playlist':False}]):
+            self.assertEqual(web.perform('presets',{'config':c})['presets'][0]['name'],'Party')
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_scan_only_reports_wled(self):
         from awled import discover

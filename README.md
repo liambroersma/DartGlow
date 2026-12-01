@@ -196,8 +196,8 @@ DartGlow follows your match through Autodarts (with the sign-in Darts-Caller man
 moment's effect on WLED itself; no other effects program runs. Effects are stored as short codes in
 the format Darts-WLED introduced, so existing settings keep working: a WLED animation name, colors,
 and options `s` (speed), `i` (intensity), `p` (palette) and `d` (seconds), separated by `|`, for
-example `blink|red1|d5`, or `off` for no effect. Presets (`ps|3`) and random choices still work
-through *Advanced: effect code*.
+example `blink|red1|d5`, or `off` for no effect. Presets you saved in the WLED app can be picked by
+name (stored as `ps|3`); random choices between several codes still work through *Advanced: effect code*.
 
 The dart pulse is done by the status proxy: it watches the local board's dart count during your own
 turn and briefly lowers WLED brightness with a transition; color and running effect stay unchanged.

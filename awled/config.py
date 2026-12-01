@@ -140,6 +140,22 @@ def wled(c, endpoint="info", data=None, timeout=5):
     with opener.open(req,timeout=timeout) as r:
         return json.load(r)
 
+def wled_presets(c, timeout=5):
+    """Presets and playlists saved on the WLED controller: [{'id', 'name', 'playlist'}], by id."""
+    validate(c)
+    if not c['wled_ip']: raise ValueError('WLED IP is missing')
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    with opener.open(f"http://{c['wled_ip']}/presets.json",timeout=timeout) as r:
+        data=json.loads(r.read(1024*1024))
+    if not isinstance(data,dict): raise ValueError('Your WLED returned an unexpected preset list.')
+    presets=[]
+    for key,value in data.items():
+        if not str(key).isdigit() or not 1<=int(key)<=250 or not isinstance(value,dict) or not value:
+            continue  # id 0 is WLED's empty placeholder
+        name=value.get('n') if isinstance(value.get('n'),str) and value.get('n').strip() else f'Preset {key}'
+        presets.append({'id':int(key),'name':name.strip()[:60],'playlist':isinstance(value.get('playlist'),dict)})
+    return sorted(presets,key=lambda p:p['id'])
+
 def led_count(c):
     count=c['led_count'] or wled(c)['leds']['count']
     if type(count) is not int or not 1<=count<=8192: raise ValueError('Invalid LED count')

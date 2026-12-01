@@ -4,7 +4,7 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 let config = null, saved = null, revision = '', defaults = null, busy = false, selected = null, hsv = [0, 0, 100];
-let lastStatus = null, lastHeadline = null, wledEffects = null, sheet = null, device = '';
+let lastStatus = null, lastHeadline = null, wledEffects = null, wledPresets = null, sheet = null, device = '';
 function showDevice() { document.querySelectorAll('.devicename').forEach(el => { el.textContent = device ? t('Your Autodarts computer: {name}', {name: device}) : ''; }); }
 
 // ---------- language ----------
@@ -268,7 +268,17 @@ function test(event) {
 function parseCode(code) {
   const parts = String(code).split('|').map(s => s.trim());
   const name = parts.shift().toLowerCase();
-  if (!name || name === 'ps' || name === 'x') return null;
+  if (name === 'ps') {  // a WLED preset or playlist: ps|ID with an optional length
+    if (!/^\d{1,3}$/.test(parts[0] || '')) return null;
+    const r = {name, preset: Number(parts[0]), colors: [], s: null, i: null, p: null, d: null, extra: []};
+    for (const part of parts.slice(1)) {
+      const m = /^d?:?(\d{1,3})$/i.exec(part);
+      if (!m) return null;
+      r.d = Number(m[1]);
+    }
+    return r;
+  }
+  if (!name || name === 'x') return null;
   if (name === 'off') return {name, colors: [], s: null, i: null, p: null, d: null, extra: []};
   const r = {name, colors: [], s: null, i: null, p: null, d: null, extra: []};
   for (const part of parts) {
@@ -281,9 +291,14 @@ function parseCode(code) {
 }
 function buildCode(r) {
   if (r.name === 'off') return 'off';
+  if (r.name === 'ps') return 'ps|' + r.preset + (r.d !== null ? '|d' + r.d : '');
   const out = [r.name, ...r.colors];
   for (const k of ['s', 'i', 'p', 'd']) if (r[k] !== null) out.push(k + r[k]);
   return [...out, ...r.extra].join('|');
+}
+function presetName(id) {
+  const p = (wledPresets || []).find(x => x.id === id);
+  return p ? t('WLED preset: {name}', {name: p.name}) : t('WLED preset {n}', {n: id});
 }
 const speedFactor = s => s === null || s === undefined ? 1 : s < 100 ? 0.55 : s > 170 ? 1.8 : 1;
 function preview(name, colors, s) { return ledRing(name, colors.map(colorHex), speedFactor(s)); }
@@ -292,6 +307,7 @@ function momentRow(key, code, open) {
   const r = parseCode(code), boot = key === 'boot';
   const name = r ? r.name : code;
   const detail = !r ? t('Advanced effect') : r.name === 'off' ? t('No effect') :
+    r.name === 'ps' ? [presetName(r.preset), ...(r.d !== null ? [r.d + ' s'] : [])].join(' · ') :
     [animName(r.name), ...r.colors.map(c => t((COLORS.find(x => x[0] === c) || [])[1]))]
       .concat(r.d !== null ? [r.d + ' s'] : []).join(' · ');
   const text = element('span', '', 'mtext');
@@ -363,16 +379,25 @@ function renderSheet() {
   $('intensityWrap').hidden = !boot; $('bootColorWrap').hidden = !boot;
   $('swatch-boot').style.backgroundColor = hex(config.boot_color);
   $('sheetTest').hidden = off;
+  const preset = r.name === 'ps';
+  const presets = boot ? [] : (wledPresets || []);
+  $('presetWrap').hidden = !presets.length;
+  $('presetList').replaceChildren(...presets.map(p => {
+    const b = button('', () => update(x => { Object.assign(x, {name: 'ps', preset: p.id, colors: [], s: null, i: null, p: null, extra: []}); }), 'device');
+    b.setAttribute('aria-pressed', String(preset && r.preset === p.id));
+    b.append(element('strong', p.name), element('small', p.playlist ? t('Playlist') : t('Preset') + ' ' + p.id));
+    return b;
+  }));
   const others = (wledEffects || []).filter(n => !animInfo(n) && !n.startsWith('RSVD') && n !== '-');
-  $('otherWrap').hidden = !others.length && animInfo(r.name);
+  $('otherWrap').hidden = !others.length && (animInfo(r.name) || preset);
   const select = $('otherAnim');
   select.replaceChildren(element('option', t('Choose…')), ...others.map(n => { const o = element('option', n); o.value = n.toLowerCase(); return o; }));
   select.options[0].value = '';
-  if (!animInfo(r.name)) {
+  if (!animInfo(r.name) && !preset) {
     if (![...select.options].some(o => o.value === r.name)) { const o = element('option', r.name); o.value = r.name; select.append(o); }
     select.value = r.name;
   }
-  $('colorWrap').hidden = boot || off; $('durationWrap').hidden = boot || off; $('speedWrap').hidden = off;
+  $('colorWrap').hidden = boot || off || preset; $('durationWrap').hidden = boot || off; $('speedWrap').hidden = off || preset;
   if (off) return;
   if (boot) {
     const sp = config.boot_speed, ix = config.boot_intensity;
@@ -382,11 +407,13 @@ function renderSheet() {
       v => { config.boot_intensity = v; changed(); renderSheet(); });
     return;
   }
-  chips($('color1'), r.colors[0] || null, false, n => update(x => { x.colors = n ? [n, ...x.colors.slice(1)] : []; }));
-  $('color2Wrap').hidden = !r.colors[0];
-  chips($('color2'), r.colors[1] || null, true, n => update(x => { x.colors = n ? [x.colors[0], n] : x.colors.slice(0, 1); }));
-  const s = r.s === null ? null : r.s < 100 ? 60 : r.s > 170 ? 200 : 128;
-  segmented($('speedSeg'), [[60, t('Slow')], [null, t('Normal')], [200, t('Fast')]], s, v => update(x => { x.s = v; }));
+  if (!preset) {
+    chips($('color1'), r.colors[0] || null, false, n => update(x => { x.colors = n ? [n, ...x.colors.slice(1)] : []; }));
+    $('color2Wrap').hidden = !r.colors[0];
+    chips($('color2'), r.colors[1] || null, true, n => update(x => { x.colors = n ? [x.colors[0], n] : x.colors.slice(0, 1); }));
+    const s = r.s === null ? null : r.s < 100 ? 60 : r.s > 170 ? 200 : 128;
+    segmented($('speedSeg'), [[60, t('Slow')], [null, t('Normal')], [200, t('Fast')]], s, v => update(x => { x.s = v; }));
+  }
   const durations = [[null, t('Standard')], [2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
   if (r.d !== null && !durations.some(([v]) => v === r.d)) durations.push([r.d, r.d + ' s']);
   segmented($('durationSeg'), durations, r.d, v => update(x => { x.d = v; }));
@@ -395,6 +422,11 @@ async function openSheet(key) {
   sheet = {key}; renderSheet(); $('codeBox').open = !parseCode(sheetCode()); $('effectSheet').showModal();
   if (!wledEffects && config.wled_ip) {
     try { const d = await api('effects', {config}); wledEffects = d.effects; if (sheet) renderSheet(); } catch (e) { /* suggestions are optional */ }
+  }
+  if (!wledPresets && config.wled_ip && key !== 'boot') {
+    try { wledPresets = (await api('presets', {config})).presets; } catch (e) { wledPresets = []; }
+    if (sheet) renderSheet();
+    renderEffects();
   }
 }
 $('otherAnim').onchange = () => { if ($('otherAnim').value) update(x => { x.name = $('otherAnim').value; }); };

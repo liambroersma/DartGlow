@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from . import access, cli, discover, linux, media, pulse
-from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled
+from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
 PORT = 8089
@@ -28,7 +28,7 @@ COOKIE = 'awled_session'
 TOKENS = Path.home() / '.config/darts-caller/tokens.json'
 PUBLIC = ('session', 'pair', 'login')
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
-           'leds', 'effects', 'discover', 'diagnostics', 'start', 'stop')
+           'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop')
 
 
 def revision(settings):
@@ -119,6 +119,8 @@ def perform(action, body):
         if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
             raise ValueError('Your WLED returned an unexpected effect list.')
         return {'effects': names}
+    if action == 'presets':
+        return {'presets': wled_presets(c)}
     raise ValueError('Unknown action')
 
 

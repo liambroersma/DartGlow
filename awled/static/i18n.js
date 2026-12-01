@@ -293,7 +293,14 @@ const I18N = {
 "DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the maker of Darts-Caller. It works together with:": "DartGlow is een onafhankelijk project. Het is niet gemaakt of goedgekeurd door Autodarts, WLED of de maker van Darts-Caller. Het werkt samen met:",
 "DartGlow downloads the official Darts-Caller release during installation; it does not include it.": "DartGlow downloadt tijdens de installatie de officiële release van Darts-Caller; die zit er niet in.",
 "Effect codes follow the format of Darts-WLED by Peschi90 (originally lbormann), which DartGlow used before it played the effects itself. The standard effects are partly based on its community profiles, especially the one by Tullaris.": "Effectcodes volgen het formaat van Darts-WLED van Peschi90 (oorspronkelijk lbormann), dat DartGlow gebruikte voordat het de effecten zelf afspeelde. De standaardeffecten zijn deels gebaseerd op de communityprofielen daarvan, vooral dat van Tullaris.",
-"Effect code": "Effectcode"
+"Effect code": "Effectcode",
+"Your WLED presets": "Je WLED-presets",
+"Presets you saved in the WLED app. A preset plays as saved, with its own colors and speed.": "Presets die je in de WLED-app hebt opgeslagen. Een preset speelt zoals je hem hebt bewaard, met eigen kleuren en snelheid.",
+"Playlist": "Playlist",
+"Preset": "Preset",
+"WLED preset: {name}": "WLED-preset: {name}",
+"WLED preset {n}": "WLED-preset {n}",
+"Your WLED returned an unexpected preset list.": "Je WLED gaf een onverwachte presetlijst terug."
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -587,6 +594,13 @@ const I18N = {
 "DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the maker of Darts-Caller. It works together with:": "DartGlow ist ein unabhängiges Projekt. Es wird nicht von Autodarts, WLED oder dem Macher von Darts-Caller erstellt oder unterstützt. Es arbeitet zusammen mit:",
 "DartGlow downloads the official Darts-Caller release during installation; it does not include it.": "DartGlow lädt das offizielle Release von Darts-Caller bei der Installation herunter; es ist nicht enthalten.",
 "Effect codes follow the format of Darts-WLED by Peschi90 (originally lbormann), which DartGlow used before it played the effects itself. The standard effects are partly based on its community profiles, especially the one by Tullaris.": "Effektcodes folgen dem Format von Darts-WLED von Peschi90 (ursprünglich lbormann), das DartGlow nutzte, bevor es die Effekte selbst abspielte. Die Standardeffekte basieren teilweise auf dessen Community-Profilen, vor allem dem von Tullaris.",
-"Effect code": "Effektcode"
+"Effect code": "Effektcode",
+"Your WLED presets": "Deine WLED-Presets",
+"Presets you saved in the WLED app. A preset plays as saved, with its own colors and speed.": "Presets, die du in der WLED-App gespeichert hast. Ein Preset läuft so, wie du es gespeichert hast, mit eigenen Farben und eigener Geschwindigkeit.",
+"Playlist": "Playlist",
+"Preset": "Preset",
+"WLED preset: {name}": "WLED-Preset: {name}",
+"WLED preset {n}": "WLED-Preset {n}",
+"Your WLED returned an unexpected preset list.": "Dein WLED hat eine unerwartete Preset-Liste geliefert."
 }
 };

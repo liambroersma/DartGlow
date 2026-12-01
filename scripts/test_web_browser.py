@@ -33,6 +33,7 @@ def simulated(action,body):
     if action=='discover':return {'devices':[{'ip':'192.168.1.77','name':'Dart ring','leds':153,'version':'0.15.0'}]}
     if action=='leds':return {'count':153}
     if action=='effects':return {'effects':['Solid','Blink','Breathe','Rainbow','Lighthouse','Fire Flicker','Pacifica']}
+    if action=='presets':return {'presets':[{'id':1,'name':'Party','playlist':False},{'id':2,'name':'Evening glow','playlist':True}]}
     if action=='diagnostics':return {'message':'WLED : reachable\nLEDs : 153'}
     if action=='previous':return {'config':DEFAULT}
     if action=='start':state['running']=True;return {'message':'Your lights are running with the saved settings.'}
@@ -153,16 +154,26 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Close color picker').click()
             page.get_by_role('button',name='Done').click()
             page.screenshot(path=str(shots/'effects.png'),full_page=True)
+            # A WLED preset, chosen by name.
+            page.get_by_role('button',name='Match won: Rainbow · 10 s').click()
+            page.locator('#presetList').get_by_role('button',name='Evening glow').click()
+            expect(page.locator('#codeInput')).to_have_value('ps|2|d10')
+            expect(page.locator('#colorWrap')).to_be_hidden()
+            page.locator('#durationSeg').get_by_role('radio',name='5 s').click()
+            expect(page.locator('#codeInput')).to_have_value('ps|2|d5')
+            page.get_by_role('button',name='Done').click()
+            expect(page.get_by_role('button',name='Match won: WLED preset: Evening glow · 5 s')).to_be_visible()
             # Advanced codes stay editable.
             page.get_by_role('button',name='Bust: Blink · Red').click()
             page.locator('#codeBox summary').click()
-            page.locator('#codeInput').fill('ps|4');page.locator('#codeInput').press('Tab')
+            page.locator('#codeInput').fill('ps|1 ps|2');page.locator('#codeInput').press('Tab')
             expect(page.locator('#sheetAdvancedNote')).to_be_visible()
             page.get_by_role('button',name='Done').click()
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             expect(page.locator('#savebar')).to_be_hidden()
-            assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|4'
+            assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|1 ps|2'
+            assert settings['effects']['match_won']=='ps|2|d5'
             assert settings['effects']['score_26']=='off' and settings['high_finish_min']==120
             assert settings['effect_duration']==5 and settings['boot_intensity']==220 and settings['boot_color']==[255,0,0]
             assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
