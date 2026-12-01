@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Player colors match names regardless of capitals (Autodarts shows names in capitals). WLED
+  presets, own score ranges, a triple 20 effect and a player color were confirmed on the board.
 - A "my turn" color per player for several players on one board (liambroersma/DartGlow#8).
 - Effects for single darts (triple 20, bullseye, outer bull, miss, any field) and for combinations of
   three darts in one turn (liambroersma/DartGlow#3).

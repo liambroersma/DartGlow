@@ -269,7 +269,7 @@ function renderPlayers() {
 $('addPlayer').onclick = () => {
   const name = $('playerName').value.trim();
   if (!name) return notice(t('Type the player name first.'), true);
-  if (name in config.player_colors) return notice(t('This player already has a color.'), true);
+  if (Object.keys(config.player_colors).some(p => p.toLowerCase() === name.toLowerCase())) return notice(t('This player already has a color.'), true);
   if (Object.keys(config.player_colors).length >= 16) return notice(t('Up to 16 player colors'), true);
   config.player_colors[name] = clone(config.colors.GROEN); $('playerName').value = '';
   renderPlayers(); changed(); openPicker('player:' + name);

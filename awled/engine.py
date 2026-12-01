@@ -52,10 +52,13 @@ def score_moment(total, c):
 
 
 def player_rgb(mode, name, c):
-    """The player's own "my turn" color when one is set, otherwise None (use the status color)."""
+    """The player's own "my turn" color when one is set, otherwise None (use the status color).
+
+    Names match regardless of capitals and spaces around them: Autodarts shows names in capitals."""
     if mode != 'GROEN' or not isinstance(name, str):
         return None
-    return c['player_colors'].get(name)
+    wanted = name.strip().casefold()
+    return next((rgb for player, rgb in c['player_colors'].items() if player.strip().casefold() == wanted), None)
 
 
 def throw_points(throw):

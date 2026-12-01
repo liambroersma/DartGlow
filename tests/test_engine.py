@@ -262,6 +262,7 @@ class PlayerColorTests(unittest.TestCase):
         self.assertIsNone(engine.player_rgb('GROEN', 'Ben', c))
         self.assertIsNone(engine.player_rgb('BLAUW', 'Anna', c))
         self.assertIsNone(engine.player_rgb('GROEN', None, c))
+        self.assertEqual(engine.player_rgb('GROEN', ' ANNA ', c), [1, 2, 3])  # Autodarts uses capitals
 
     def test_player_colors_validated(self):
         for value, ok in (({'Anna': [1, 2, 3]}, True), ({}, True), ({'': [1, 2, 3]}, False),

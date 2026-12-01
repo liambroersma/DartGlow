@@ -328,13 +328,13 @@ const I18N = {
 "This combination already has an effect.": "Deze combinatie heeft al een effect.",
 "Turn color per player": "Beurtkleur per speler",
 "Playing with several people on this board? Give each player their own \"my turn\" color. Others keep the standard color.": "Speel je met meerdere mensen op dit bord? Geef elke speler een eigen kleur voor \"mijn beurt\". Anderen houden de standaardkleur.",
-"Player name, exactly as in Autodarts": "Spelersnaam, precies zoals in Autodarts",
 "My turn: {name}": "Mijn beurt: {name}",
 "Remove": "Verwijderen",
 "Type the player name first.": "Typ eerst de spelersnaam.",
 "This player already has a color.": "Deze speler heeft al een kleur.",
 "Up to 16 player colors": "Maximaal 16 spelerskleuren",
-"A player name needs 1 to 40 characters": "Een spelersnaam heeft 1 tot 40 tekens nodig"
+"A player name needs 1 to 40 characters": "Een spelersnaam heeft 1 tot 40 tekens nodig",
+"Player name as in Autodarts (capitals do not matter)": "Spelersnaam zoals in Autodarts (hoofdletters maken niet uit)"
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -663,12 +663,12 @@ const I18N = {
 "This combination already has an effect.": "Diese Kombination hat bereits einen Effekt.",
 "Turn color per player": "Zugfarbe pro Spieler",
 "Playing with several people on this board? Give each player their own \"my turn\" color. Others keep the standard color.": "Spielt ihr zu mehreren an diesem Board? Gib jedem Spieler eine eigene Farbe für \"mein Zug\". Andere behalten die Standardfarbe.",
-"Player name, exactly as in Autodarts": "Spielername, genau wie in Autodarts",
 "My turn: {name}": "Mein Zug: {name}",
 "Remove": "Entfernen",
 "Type the player name first.": "Gib zuerst den Spielernamen ein.",
 "This player already has a color.": "Dieser Spieler hat bereits eine Farbe.",
 "Up to 16 player colors": "Höchstens 16 Spielerfarben",
-"A player name needs 1 to 40 characters": "Ein Spielername braucht 1 bis 40 Zeichen"
+"A player name needs 1 to 40 characters": "Ein Spielername braucht 1 bis 40 Zeichen",
+"Player name as in Autodarts (capitals do not matter)": "Spielername wie in Autodarts (Groß- und Kleinschreibung egal)"
 }
 };
