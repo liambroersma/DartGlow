@@ -199,16 +199,6 @@ class WebSettingsTests(unittest.TestCase):
                 result=web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})
                 self.assertTrue(result['applied']);start.assert_called_once()
 
-    def test_apply_without_media_saves_but_does_not_start(self):
-        self.c['voice_download']=False
-        with tempfile.TemporaryDirectory() as d:
-            target=Path(d)/'config.json'
-            with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),\
-                 patch.object(web.media,'has_media',return_value=False),patch.object(web.linux,'start') as start:
-                result=web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})
-                self.assertFalse(result['applied']);start.assert_not_called()
-                self.assertEqual(json.loads(target.read_text()),self.c)
-
     def test_apply_starts_without_media_when_caller_downloads_voice(self):
         with tempfile.TemporaryDirectory() as d:
             target=Path(d)/'config.json'

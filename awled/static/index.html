@@ -103,15 +103,6 @@
   <section data-panel="settings" class="panel" hidden>
     <div class="card"><h2 data-t>Connection</h2><div id="connection" class="grid"></div>
       <div class="row"><button id="search" type="button" data-t>Search for WLED</button><button id="detect" type="button" data-t>Count my LEDs</button></div><div id="found" class="devices"></div><span id="ledResult"></span></div>
-    <div class="card">
-      <div class="switchrow"><div><h2 data-t>Caller voice</h2><p data-t>Darts-Caller needs a voice pack. It can download one by itself the first time it starts.</p></div>
-        <label class="switch"><input id="voiceDownload" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Download a voice automatically</span></label></div>
-      <label id="voiceLanguageWrap"><span data-t>Voice language</span><select id="voiceLanguage">
-        <option value="1">English</option><option value="6">Nederlands</option><option value="4">Deutsch</option>
-        <option value="2">Français</option><option value="5">Español</option><option value="3">Русский</option>
-        <option value="0" data-t>Any language</option></select></label>
-      <p class="hint" data-t>Have your own voice pack? Import it with option 11 in the terminal menu; it is used instead.</p>
-    </div>
     <details class="card"><summary data-t>Advanced: timing and recovery</summary><p data-t>The standard values work for most boards. Times are in seconds.</p><div id="timers" class="grid"></div></details>
   </section>
 

@@ -137,6 +137,8 @@ names).
 
 ## Caller voice
 
-*Settings → Caller voice* turns automatic voice download on or off and picks its language. When on,
-Darts-Caller downloads one voice pack itself at its next start (`-DL 1 -DLLA <language>`), so no
-import is needed. New installations have it on; settings from before this version keep it off.
+There is no setting. When no voice pack is installed yet, DartGlow starts Darts-Caller with
+`-DL 1 -DLLA 1`, so it downloads one (English) voice by itself; as soon as a voice exists it uses
+`-DL 0`, so restarts never add more. Your own voice pack can still be imported with menu option 11.
+The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
+computer's own speakers is off (`-LPB 0`, as in V3.1).

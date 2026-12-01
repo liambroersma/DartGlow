@@ -74,7 +74,7 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
 - Effect sheet codes on real WLED firmware, including colors from the offered list and `s`/`d` options.
 
 - A fully clean installation without existing tokens/media, including Darts-Caller downloading a
-  voice pack by itself (`-DL 1`) and starting without imported media.
+  voice pack by itself (`-DL 1` only while none is installed) and starting without imported media.
 - Fresh OAuth device login and forced token renewal.
 - Every normal takeout, status, score, bust, win and high-finish animation.
 - Real LED autodetection (the Pi used override 153), RGB edits and preview restoration.

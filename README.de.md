@@ -76,9 +76,10 @@ Das ist der letzte Terminal-Schritt für den Alltag.
 
 Farben, Helligkeit, Effekte und Zeiten beginnen mit Standardwerten; ändere sie, wann du willst.
 
-**Caller-Stimme:** Darts-Caller lädt beim ersten Start selbst eine Stimme herunter. Die Sprache wählst
-du unter *Einstellungen → Caller-Stimme*. Hast du schon ein eigenes Voicepack? Importiere es einmal mit
-Option **11** in `~/.local/bin/autodarts-wled`. Folge dann dem Schritt, den die Übersicht zeigt (meist *Bei Autodarts anmelden*).
+**Caller-Stimme:** nichts zu tun. Ist noch keine Stimme installiert, lädt Darts-Caller beim ersten Start
+selbst eine herunter. Um die Ansage zu hören, öffne `https://<dein-autodarts-computer>:8079` im Browser
+(achte auf **https**) und drücke *Start*. Folge dann dem Schritt, den die Übersicht zeigt (meist *Bei
+Autodarts anmelden*).
 
 ## Im Alltag
 

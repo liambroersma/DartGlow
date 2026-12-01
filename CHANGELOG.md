@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- The *Caller voice* setting is removed. Darts-Caller downloads one voice only while none is installed
+  (`-DL 1`), and never on later restarts (`-DL 0`), so the media folder no longer grows. The voice
+  plays in a browser on `https://<computer>:8079`.
 - **Darts-WLED removed.** DartGlow plays all effects itself from the Autodarts match state. The
   installer no longer downloads Darts-WLED; updates remove its old service. The engine switch is gone
   (the old `effects_engine` setting is dropped on load). Credits keep Darts-WLED for the effect-code

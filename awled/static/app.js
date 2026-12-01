@@ -211,7 +211,7 @@ function renderStatus(s) {
     [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
     [s.autodarts, 'Autodarts on this computer', t(s.autodarts ? 'Running' : 'Not reachable')],
-    [s.media || s.voice_download, 'Caller voice pack', t(s.media ? 'Installed' : s.voice_download ? 'Downloads automatically on first start' : 'Missing')],
+    [true, 'Caller voice pack', t(s.media ? 'Installed' : 'Downloads automatically on first start')],
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
@@ -220,7 +220,6 @@ function renderStatus(s) {
   }));
   if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
   else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same network as your Autodarts computer. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
-  else if (!s.media && !s.voice_download) headline('One more step: a voice pack', 'Darts-Caller needs a voice pack. Turn on automatic download under Settings, or import your own.', 'Open settings', () => openTab('settings'));
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
   else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
@@ -425,14 +424,7 @@ function addField(key) {
   label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
-function renderVoice() {
-  $('voiceDownload').checked = config.voice_download; $('voiceLanguageWrap').hidden = !config.voice_download;
-  $('voiceLanguage').value = String(config.voice_language);
-}
-$('voiceDownload').onchange = () => { config.voice_download = $('voiceDownload').checked; renderVoice(); changed(); };
-$('voiceLanguage').onchange = () => { config.voice_language = Number($('voiceLanguage').value); changed(); };
 function render() {
-  renderVoice();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); updateSavebar();
@@ -459,8 +451,7 @@ $('previous').onclick = () => operation(async () => {
   config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));
 });
 $('defaults').onclick = () => {
-  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
-    voice_download: config.voice_download, voice_language: config.voice_language};
+  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };

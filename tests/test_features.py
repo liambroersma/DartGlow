@@ -19,23 +19,25 @@ class MigrationTests(unittest.TestCase):
             self.assertFalse(c['dart_pulse']);self.assertEqual(c['dart_pulse_depth'],50)
             self.assertEqual(json.loads(path.read_text()),old)  # loading never rewrites the file
 
-    def test_older_files_keep_boot_color_and_manual_voice_packs(self):
+    def test_older_files_keep_boot_color_and_lose_voice_settings(self):
         old={k:v for k,v in copy.deepcopy(DEFAULT).items() if k not in ADDED_KEYS}
         old['colors']['PAARS']=[1,2,3]
+        old.update(voice_download=False,voice_language=6)
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'config.json';path.write_text(json.dumps(old))
             c=load(path)
         self.assertEqual(c['boot_color'],[1,2,3])
-        self.assertFalse(c['voice_download'])
-        self.assertTrue(DEFAULT['voice_download'])  # new installations download a voice
+        self.assertNotIn('voice_download',c);self.assertNotIn('voice_language',c)
 
-    def test_caller_voice_download_arguments(self):
-        from awled.runtime import arguments
-        c=copy.deepcopy(DEFAULT);c['voice_language']=6
-        args=arguments('caller',c)
-        self.assertEqual(args[args.index('-DL')+1],'1');self.assertEqual(args[args.index('-DLLA')+1],'6')
-        c['voice_download']=False
-        self.assertEqual(arguments('caller',c)[args.index('-DL')+1],'0')
+    def test_caller_downloads_a_voice_only_when_none_is_installed(self):
+        from awled import runtime
+        c=copy.deepcopy(DEFAULT)
+        with patch.object(runtime,'has_media',return_value=False):
+            args=runtime.arguments('caller',c)
+            self.assertEqual(args[args.index('-DL')+1],'1')
+        with patch.object(runtime,'has_media',return_value=True):
+            args=runtime.arguments('caller',c)
+            self.assertEqual(args[args.index('-DL')+1],'0')
 
     def test_boot_preview_uses_boot_color(self):
         c=copy.deepcopy(DEFAULT);c['led_count']=153;c['boot_color']=[9,8,7]

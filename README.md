@@ -76,9 +76,10 @@ That's the last terminal step for daily use.
 
 Colors, brightness, effects and timings start with standard values; change them whenever you like.
 
-**Caller voice:** Darts-Caller downloads a voice by itself the first time it starts. Choose its language
-under *Settings → Caller voice*. Already have your own voice pack? Import it once with option **11** in
-`~/.local/bin/autodarts-wled`. Then follow the next step the overview shows (usually *Sign in to Autodarts*).
+**Caller voice:** nothing to do. If no voice is installed yet, Darts-Caller downloads one by itself the
+first time it starts. To hear the caller, open `https://<your-autodarts-computer>:8079` in a browser
+(note the **https**) and press *Start*. Then follow the next step the overview shows (usually
+*Sign in to Autodarts*).
 
 ## Everyday use
 

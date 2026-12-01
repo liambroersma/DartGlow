@@ -41,9 +41,10 @@ keep working.
 
 - **Voice packs.** Darts-Caller needs voice packs in its media folder (`-M`). It can download them
   itself (`-DL <count>`, language filter `-DLLA`; README of Peschi90/darts-caller). The original V3.1
-  setup disabled this (`-DL 0`) and used imported packs. New DartGlow installations let Darts-Caller
-  download one pack (`-DL 1`, language from *Settings → Caller voice*); existing settings files keep
-  `-DL 0` until the owner turns it on. The download source and the packs' terms are Darts-Caller's;
+  setup disabled this (`-DL 0`) and used imported packs. DartGlow lets Darts-Caller download one
+  (English) pack only while none is installed (`-DL 1 -DLLA 1`), and `-DL 0` afterwards, because the
+  README describes downloading packs "that are not already installed" on each start. The download
+  source and the packs' terms are Darts-Caller's;
   DartGlow does not fetch, bundle or check voice packs. Imported packs (menu 11) still work.
 
 ## Licensing and distribution

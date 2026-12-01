@@ -5,14 +5,15 @@ import subprocess
 import sys
 import time
 from .config import ROOT, load, wled
-from .media import require_media
+from .media import has_media
 
 def arguments(kind,c):
     if kind=='caller':
-        # -DL: Darts-Caller downloads one voice pack itself into the media folder when enabled.
+        # Darts-Caller cannot start without a voice. Only when none is installed yet does it download
+        # one itself (-DL 1, English: -DLLA 1); otherwise nothing is downloaded on a restart.
+        download='0' if has_media() else '1'
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','0','-DL','1' if c['voice_download'] else '0','-DLLA',str(c['voice_language']),
-                '-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','0','-DL',download,'-DLLA','1','-DEB','0','-MLA','0','-CBA','0']
     raise ValueError('Unknown upstream component')
 
 def main():
@@ -23,7 +24,6 @@ def main():
         wled(c,'state',{'on':False,'transition':0,'nl':{'on':False}}); return
     c=load(ready=True)
     if kind=='caller':
-        if not c['voice_download']: require_media()
         deadline=time.monotonic()+60
         while time.monotonic()<deadline:
             result=subprocess.run(['timedatectl','show','-p','NTPSynchronized','--value'],capture_output=True,text=True)

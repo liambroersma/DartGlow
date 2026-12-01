@@ -178,14 +178,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             # Settings and maintenance.
             page.get_by_role('tab',name='Settings').click()
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
-            expect(page.locator('#voiceDownload')).to_be_checked()
-            page.locator('#voiceLanguage').select_option('6')
-            page.get_by_role('button',name='Save & apply').click()
-            expect(page.locator('#notice')).to_contain_text('Saved and applied')
-            assert settings['voice_language']==6 and settings['voice_download'] is True
-            page.locator('.card .switch').filter(has=page.locator('#voiceDownload')).click()
-            expect(page.locator('#voiceLanguageWrap')).to_be_hidden()
-            page.get_by_role('button',name='Discard').click()
+            expect(page.locator('#voiceDownload')).to_have_count(0)  # no voice setting: automatic
             page.get_by_role('tab',name='Maintenance').click()
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')

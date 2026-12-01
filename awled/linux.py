@@ -290,9 +290,7 @@ def ensure_boot():
         print('Note: automatic start at boot is not enabled yet ('+str(e)+'). Choose 6 in ~/.local/bin/autodarts-wled to retry.')
 
 def start():
-    from .media import require_media
     c=load(ready=True)
-    if not c['voice_download']: require_media()
     write_units(c)
     ctl('enable',*UNITS); ctl('restart',*UNITS)
 

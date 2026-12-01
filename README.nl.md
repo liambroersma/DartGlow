@@ -76,9 +76,10 @@ Dat is de laatste terminalstap voor dagelijks gebruik.
 
 Kleuren, helderheid, effecten en timers krijgen standaardwaarden; die pas je aan wanneer je wilt.
 
-**Caller-stem:** Darts-Caller downloadt bij de eerste start zelf een stem. De taal kies je onder
-*Instellingen → Caller-stem*. Heb je al een eigen voicepack? Importeer het één keer met optie **11** in
-`~/.local/bin/autodarts-wled`. Volg daarna de stap die het overzicht toont (meestal *Meld je aan bij Autodarts*).
+**Caller-stem:** niets aan doen. Is er nog geen stem, dan downloadt Darts-Caller er bij de eerste start
+zelf een. Wil je de omroep horen, open dan `https://<je-autodarts-computer>:8079` in een browser (let op
+de **https**) en druk op *Start*. Volg daarna de stap die het overzicht toont (meestal *Meld je aan bij
+Autodarts*).
 
 ## Dagelijks gebruik
 

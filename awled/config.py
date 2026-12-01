@@ -24,12 +24,12 @@ DEFAULT = {
     "high_finish_min": 100,
     # Added after V3.1; load() fills them in for older configuration files.
     "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600,
-    "boot_color": [214,188,250],
-    # Darts-Caller downloads a voice pack itself (-DL); language codes are Darts-Caller's -DLLA values.
-    "voice_download": True, "voice_language": 1
+    "boot_color": [214,188,250]
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "voice_download", "voice_language")
-REMOVED_KEYS = ("effects_engine",)  # DartGlow plays the effects itself since Darts-WLED was removed
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color")
+# effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
+# voice_download/voice_language: a voice is now downloaded automatically only when none exists.
+REMOVED_KEYS = ("effects_engine", "voice_download", "voice_language")
 OFF = "off"  # effect value for a moment without an effect
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
@@ -67,11 +67,11 @@ def validate(c, ready=False):
               "reconnect_interval": (1,120), "watchdog_interval": (1,20),
               "auth_confirm_seconds": (1,20), "auth_cooldown": (60,3600),
               "auth_interval": (60,3600), "effect_duration": (1,60), "high_finish_min": (1,170),
-              "dart_pulse_depth": (10,90), "dart_pulse_ms": (300,2000), "voice_language": (0,6)}
+              "dart_pulse_depth": (10,90), "dart_pulse_ms": (300,2000)}
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
-    for key in ("dart_pulse", "voice_download"):
+    for key in ("dart_pulse",):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):
@@ -92,12 +92,10 @@ def validate(c, ready=False):
 def migrate(c):
     """Fill settings added after V3.1 so older files keep working (schema stays 1)."""
     if isinstance(c, dict) and c.get("schema") == 1:
-        # Older files keep their behavior: the start-up animation used the calibration color,
-        # and voice packs were imported by hand (no automatic download).
+        # Older files keep their behavior: the start-up animation used the calibration color.
         colors = c.get("colors")
         if "boot_color" not in c and isinstance(colors, dict) and "PAARS" in colors:
             c["boot_color"] = copy.deepcopy(colors["PAARS"])
-        c.setdefault("voice_download", False)
         for key in REMOVED_KEYS:
             c.pop(key, None)
         for key in ADDED_KEYS:
