@@ -114,7 +114,8 @@ class MatchTracker:
     """Turns Autodarts match states into moments for this board's players.
 
     Each moment fires once: a field effect when a dart lands (field_t20, field_d25, ...), a
-    combination of three fields, a turn score after the third dart (X01), a bust, a won leg
+    combination of three fields, a turn score after the third dart (X01), the marks of a turn
+    (Cricket, marks_N), a bust, a won leg
     (high finish when its last turn reaches the threshold) or a won match. At the third dart a
     combination wins over a score, and a score over that dart's field. The first state of a
     match only sets the baseline, so reconnecting never replays an old moment."""
@@ -152,6 +153,8 @@ class MatchTracker:
             throws = turn.get('throws') if isinstance(turn.get('throws'), list) else []
             points = turn_points(turn)
             x01 = 'x01' in str(state.get('variant', 'x01')).lower()
+            # Cricket (15-20 and bull) and Tactics (10-20 and bull) both count marks.
+            cricket = any(v in str(state.get('variant', '')).lower() for v in ('cricket', 'tactics'))
             busted = bool(turn.get('busted'))
             complete = len(throws) >= 3 and points is not None
             fields = [field_key(t) for t in throws]
@@ -174,10 +177,13 @@ class MatchTracker:
                 elif not busted and complete and (key, 'score') not in self.done:
                     self.done.add((key, 'score'))
                     combo = combo_key(fields[:3]) if None not in fields[:3] else None
+                    marks = number(turn.get('marks'))
                     if combo and effect_on(c, combo):
                         moment = combo
                     elif x01:
                         moment = score_moment(points, c)
+                    elif cricket and marks is not None and effect_on(c, f'marks_{marks}'):
+                        moment = f'marks_{marks}'  # Cricket: marks in one turn (up to 9)
                 if moment is None and not busted and new_darts:
                     field = fields[new_darts[-1]]
                     if field and effect_on(c, 'field_' + field):
@@ -260,7 +266,7 @@ def describe(state, board_id):
     parts = [f"variant={str(state.get('variant'))[:12]}", f"player={state.get('player')}", f"own={own}",
              f"turns={len(turns)}", f"throws={len(throws)}", f"points={turn_points(turn) if turn else None}",
              f"busted={turn.get('busted')}", f"dart={throw_points(throws[-1]) if throws else None}",
-             f"field={field_key(throws[-1]) if throws else None}"]
+             f"field={field_key(throws[-1]) if throws else None}", f"marks={turn.get('marks') if number(turn.get('marks')) is not None else None}"]
     for key in ('gameWinner', 'winner', 'leg', 'set', 'round'):
         if key in state and isinstance(state.get(key), (int, float, str)) and number(state.get(key)) is not None:
             parts.append(f'{key}={state.get(key)}')

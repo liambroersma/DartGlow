@@ -49,9 +49,11 @@ function fieldName(f) {
   return t({t: 'Triple {n}', d: 'Double {n}', s: 'Single {n}'}[f[0]], {n: f.slice(1)});
 }
 const isDartMoment = key => /^(field|combo)_/.test(key);
+const isMarksMoment = key => /^marks_\d$/.test(key);
 function momentLabel(key) {
   if (key in momentNames) return t(momentNames[key]);
   if (key.startsWith('field_')) return fieldName(key.slice(6));
+  if (isMarksMoment(key)) return t('Cricket: {n} marks', {n: key.slice(6)});
   if (key.startsWith('combo_')) return t('Combination: {fields}', {fields: key.slice(6).split('_').map(fieldName).join(' · ')});
   const span = /^range_(\d+)_(\d+)$/.exec(key);
   return span ? t('Score {low}–{high}', {low: span[1], high: span[2]}) : t('Score {n}', {n: key.slice(6)});
@@ -356,7 +358,8 @@ function renderEffects() {
   if (!durations.some(([v]) => v === config.effect_duration)) durations.push([config.effect_duration, config.effect_duration + ' s']);
   segmented($('defaultDuration'), durations, config.effect_duration, v => { config.effect_duration = v; changed(); renderEffects(); });
   const entries = Object.entries(config.effects);
-  $('effects').replaceChildren(...entries.filter(([key]) => !isDartMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  $('effects').replaceChildren(...entries.filter(([key]) => !isDartMoment(key) && !isMarksMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  $('cricketMoments').replaceChildren(...entries.filter(([key]) => isMarksMoment(key)).sort().reverse().map(([key, code]) => momentRow(key, code, () => openSheet(key))));
   $('fieldMoments').replaceChildren(...entries.filter(([key]) => isDartMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
   for (const id of ['fieldPick', 'comboA', 'comboB', 'comboC']) fillFieldSelect($(id));
   $('bootMoment').replaceChildren(momentRow('boot', config.boot_effect, () => openSheet('boot')));
@@ -376,6 +379,11 @@ function fillFieldSelect(select) {
     group(t('Singles'), nums.map(n => 's' + n)), group(t('Bull'), ['d25', 's25']), group(t('Miss'), ['miss']));
   select.value = keep;
 }
+$('addMarks').onclick = () => {
+  const key = 'marks_' + $('marksPick').value;
+  if (key in config.effects) return notice(t('This number of marks already has an effect.'), true);
+  config.effects[key] = 'rainbow|d3'; renderEffects(); changed(); openSheet(key);
+};
 $('addField').onclick = () => {
   const key = 'field_' + $('fieldPick').value;
   if (key in config.effects) return notice(t('This field already has an effect.'), true);

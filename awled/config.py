@@ -100,6 +100,7 @@ def validate(c, ready=False):
         if re.fullmatch(rf'field_{field}',event): continue
         combo=re.fullmatch(rf'combo_({field})_({field})_({field})',event)
         if combo and list(combo.groups())==sorted(combo.groups()): continue
+        if re.fullmatch(r'marks_[1-9]',event): continue  # Cricket: marks in one turn
         raise ValueError('Use a score from 0 to 180, or a range whose first score is not higher than the second')
     for s in [c["boot_effect"], *c["effects"].values()]:
         if not isinstance(s,str) or not 1<=len(s)<=200 or any(ord(x)<32 for x in s) or s.startswith('-'):

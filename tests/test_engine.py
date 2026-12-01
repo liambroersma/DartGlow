@@ -275,3 +275,48 @@ class PlayerColorTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         validate(c)
+
+
+class CricketTests(unittest.TestCase):
+    def setUp(self):
+        self.c = copy.deepcopy(DEFAULT)
+        self.t = engine.MatchTracker()
+        self.t.handle(match(variant='Cricket'), BOARD, self.c)
+
+    def cricket_turn(self, tid, darts, marks):
+        t = turn(tid, darts, points=0); t['marks'] = marks
+        return self.t.handle(match([t], variant='Cricket'), BOARD, self.c)
+
+    def test_marks_moment_after_third_dart(self):
+        self.c['effects']['marks_9'] = 'rainbow|d3'
+        self.assertIsNone(self.cricket_turn('k1', [(20, 3)], 3))
+        self.assertIsNone(self.cricket_turn('k1', [(20, 3), (19, 3)], 6))
+        self.assertEqual(self.cricket_turn('k1', [(20, 3), (19, 3), (18, 3)], 9), 'marks_9')
+        self.assertIsNone(self.cricket_turn('k2', [(20, 1), (19, 1), (5, 1)], 2))  # no effect for 2
+
+    def test_x01_scores_do_not_play_in_cricket(self):
+        self.assertIsNone(self.cricket_turn('k3', [(20, 3)] * 3, 9))  # 180 points are not a Cricket moment
+
+    def test_fields_and_wins_still_play_in_cricket(self):
+        self.c['effects']['field_d25'] = 'solid'
+        self.assertEqual(self.cricket_turn('k4', [(25, 2)], 2), 'field_d25')
+        won = turn('k5', [(25, 2)]); won['marks'] = 2
+        self.assertEqual(self.t.handle(match([won], variant='Cricket', game_winner=0, winner=0), BOARD, self.c), 'match_won')
+
+    def test_marks_keys_validated(self):
+        for key, ok in (('marks_9', True), ('marks_1', True), ('marks_0', False), ('marks_10', False)):
+            with self.subTest(key=key):
+                c = copy.deepcopy(DEFAULT); c['effects'][key] = 'solid'
+                if ok:
+                    validate(c)
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(c)
+
+
+class TacticsTests(unittest.TestCase):
+    def test_marks_also_in_tactics(self):
+        c = copy.deepcopy(DEFAULT); c['effects']['marks_6'] = 'solid'
+        t = engine.MatchTracker(); t.handle(match(variant='Tactics'), BOARD, c)
+        done = turn('x1', [(10, 3), (11, 3), (12, 1)], points=0); done['marks'] = 6
+        self.assertEqual(t.handle(match([done], variant='Tactics'), BOARD, c), 'marks_6')

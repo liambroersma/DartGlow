@@ -91,6 +91,10 @@ At the third dart a combination wins over a score, and a score over that dart's 
 cameras also see the ring, so keep these effects short and calm. The field comes from the Autodarts
 match state (`segment.number` and `segment.multiplier`); the system check shows it as `field=…`.
 
+**Cricket** (and Tactics) count marks, not points: an effect can be set per number of marks in one turn
+(`marks_1` to `marks_9`, read from the turn's `marks` in the Autodarts match state). Score and range
+effects are for X01 only; field, combination, leg and match effects play in every game mode.
+
 At the top of the Effects tab, **Standard length** (2/3/5/8 s) sets how long a moment plays when
 it has no length of its own (`effect_duration`). The sheet for a moment offers:
 

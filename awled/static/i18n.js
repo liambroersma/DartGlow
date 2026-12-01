@@ -334,7 +334,13 @@ const I18N = {
 "This player already has a color.": "Deze speler heeft al een kleur.",
 "Up to 16 player colors": "Maximaal 16 spelerskleuren",
 "A player name needs 1 to 40 characters": "Een spelersnaam heeft 1 tot 40 tekens nodig",
-"Player name as in Autodarts (capitals do not matter)": "Spelersnaam zoals in Autodarts (hoofdletters maken niet uit)"
+"Player name as in Autodarts (capitals do not matter)": "Spelersnaam zoals in Autodarts (hoofdletters maken niet uit)",
+"Cricket": "Cricket",
+"In Cricket the marks count, not the score. Give a turn with many marks its own effect, for example 9 marks.": "In Cricket tellen de marks, niet de score. Geef een beurt met veel marks een eigen effect, bijvoorbeeld 9 marks.",
+"Add: marks in one turn": "Toevoegen: marks in één beurt",
+"Cricket: {n} marks": "Cricket: {n} marks",
+"This number of marks already has an effect.": "Dit aantal marks heeft al een effect.",
+"Also used for Tactics (10 to 20 and bull).": "Geldt ook voor Tactics (10 t/m 20 en de bull)."
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -669,6 +675,12 @@ const I18N = {
 "This player already has a color.": "Dieser Spieler hat bereits eine Farbe.",
 "Up to 16 player colors": "Höchstens 16 Spielerfarben",
 "A player name needs 1 to 40 characters": "Ein Spielername braucht 1 bis 40 Zeichen",
-"Player name as in Autodarts (capitals do not matter)": "Spielername wie in Autodarts (Groß- und Kleinschreibung egal)"
+"Player name as in Autodarts (capitals do not matter)": "Spielername wie in Autodarts (Groß- und Kleinschreibung egal)",
+"Cricket": "Cricket",
+"In Cricket the marks count, not the score. Give a turn with many marks its own effect, for example 9 marks.": "Im Cricket zählen die Marks, nicht die Punkte. Gib einer Aufnahme mit vielen Marks einen eigenen Effekt, zum Beispiel 9 Marks.",
+"Add: marks in one turn": "Hinzufügen: Marks in einer Aufnahme",
+"Cricket: {n} marks": "Cricket: {n} Marks",
+"This number of marks already has an effect.": "Diese Anzahl Marks hat bereits einen Effekt.",
+"Also used for Tactics (10 to 20 and bull).": "Gilt auch für Tactics (10 bis 20 und Bull)."
 }
 };

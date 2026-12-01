@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Cricket: effects per number of marks in one turn; fields, combinations and wins already play in
+  every game mode (liambroersma/DartGlow#5).
 - Player colors match names regardless of capitals (Autodarts shows names in capitals). WLED
   presets, own score ranges, a triple 20 effect and a player color were confirmed on the board.
 - A "my turn" color per player for several players on one board (liambroersma/DartGlow#8).
