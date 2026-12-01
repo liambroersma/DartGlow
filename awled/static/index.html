@@ -43,6 +43,7 @@
   <div data-page="2" hidden>
     <h1 data-t>Your Autodarts board</h1>
     <p data-t>Paste your Board ID. You can find it in Autodarts on your board's page. Pasting a link that contains it works too.</p>
+    <p id="wizBoardFound" class="status" hidden data-t>We found your board on this computer. Check it and choose Next.</p>
     <label><span data-t>Board ID</span><input id="wizBoard" spellcheck="false" placeholder="1a2b3c4d-…"></label>
     <div class="actions"><button id="wizBack2" type="button" data-t>Back</button><button id="wizNext2" class="primary" type="button" data-t>Next</button></div>
   </div>
@@ -122,7 +123,7 @@
 
   <section data-panel="settings" class="panel" hidden>
     <div class="card"><h2 data-t>Connection</h2><div id="connection" class="grid"></div>
-      <div class="row"><button id="search" type="button" data-t>Search for WLED</button><button id="detect" type="button" data-t>Count my LEDs</button></div><div id="found" class="devices"></div><span id="ledResult"></span></div>
+      <div class="row"><button id="search" type="button" data-t>Search for WLED</button><button id="findBoard" type="button" data-t>Find my board</button><button id="detect" type="button" data-t>Count my LEDs</button></div><div id="found" class="devices"></div><span id="ledResult"></span></div>
     <details class="card"><summary data-t>Advanced: timing and recovery</summary><p data-t>The standard values work for most boards. Times are in seconds.</p><div id="timers" class="grid"></div></details>
   </section>
 

@@ -71,7 +71,8 @@ Das ist der letzte Terminal-Schritt für den Alltag.
 
 1. **Koppeln.** Wähle oben rechts *Deutsch*, gib den Kopplungscode ein und wähle ein Passwort. Dein Browser merkt sich dich.
 2. **Beleuchtung finden.** Tippe auf *Mein Netzwerk durchsuchen* und wähle dein WLED, oder gib die Adresse ein.
-3. **Dein Board.** Füge deine Autodarts-Board-ID ein (ein Link, der sie enthält, funktioniert auch).
+3. **Dein Board.** DartGlow findet deine Autodarts-Board-ID selbst auf dem Computer; prüfe sie und mach weiter.
+   (Einfügen, auch als Link, funktioniert ebenfalls.)
 4. **Lichttest.** Der Ring leuchtet drei Sekunden grün. *Ja, es funktioniert* speichert und startet alles.
 
 Farben, Helligkeit, Effekte und Zeiten beginnen mit Standardwerten; ändere sie, wann du willst.

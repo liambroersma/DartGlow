@@ -71,7 +71,8 @@ Dat is de laatste terminalstap voor dagelijks gebruik.
 
 1. **Koppelen.** Kies rechtsboven *Nederlands*, vul de koppelcode in en kies een wachtwoord. Je browser onthoudt je.
 2. **Vind je verlichting.** Tik op *Zoek in mijn netwerk* en kies je WLED, of typ het adres.
-3. **Je bord.** Plak je Autodarts Board ID (een link waarin het staat werkt ook).
+3. **Je bord.** DartGlow vindt je Autodarts Board ID zelf op de computer; controleer het en ga verder.
+   (Plakken, of een link waarin het staat, werkt ook.)
 4. **Lichttest.** De ring wordt drie seconden groen. *Ja, het werkt* slaat alles op en start het.
 
 Kleuren, helderheid, effecten en timers krijgen standaardwaarden; die pas je aan wanneer je wilt.

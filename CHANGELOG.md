@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- The Board ID is found automatically from the Autodarts board software on the same computer (setup,
+  *Settings → Find my board* and the terminal quick setup); pasting still works
+  (liambroersma/DartGlow#11).
 - Updates and going back to the previous version from the web app (*Maintenance → Updates*);
   part of liambroersma/DartGlow#10. Existing installations update once in the terminal first.
 - Cricket: effects per number of marks in one turn; fields, combinations and wins already play in

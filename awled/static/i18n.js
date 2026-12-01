@@ -365,7 +365,11 @@ const I18N = {
 "An update is already running.": "Er loopt al een update.",
 "The downloaded DartGlow files were changed by hand, so the update was not started.": "De gedownloade DartGlow-bestanden zijn met de hand gewijzigd, dus de update is niet gestart.",
 "The update could not be applied to the downloaded files. Run the update once in the terminal.": "De update kon niet op de gedownloade bestanden worden toegepast. Voer de update één keer uit in de terminal.",
-"There is no previous version to go back to.": "Er is geen vorige versie om naar terug te gaan."
+"There is no previous version to go back to.": "Er is geen vorige versie om naar terug te gaan.",
+"We found your board on this computer. Check it and choose Next.": "We hebben je bord op deze computer gevonden. Controleer het en kies Volgende.",
+"Find my board": "Zoek mijn bord",
+"No board found on this computer. Paste the Board ID from Autodarts instead.": "Geen bord gevonden op deze computer. Plak in plaats daarvan de Board ID uit Autodarts.",
+"Board found. Choose Save & apply to use it.": "Bord gevonden. Kies Opslaan & toepassen om het te gebruiken."
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -731,6 +735,10 @@ const I18N = {
 "An update is already running.": "Es läuft bereits ein Update.",
 "The downloaded DartGlow files were changed by hand, so the update was not started.": "Die heruntergeladenen DartGlow-Dateien wurden von Hand geändert, daher wurde das Update nicht gestartet.",
 "The update could not be applied to the downloaded files. Run the update once in the terminal.": "Das Update konnte nicht auf die heruntergeladenen Dateien angewendet werden. Führe das Update einmal im Terminal aus.",
-"There is no previous version to go back to.": "Es gibt keine vorherige Version, zu der du zurückkehren kannst."
+"There is no previous version to go back to.": "Es gibt keine vorherige Version, zu der du zurückkehren kannst.",
+"We found your board on this computer. Check it and choose Next.": "Wir haben dein Board auf diesem Computer gefunden. Prüfe es und wähle Weiter.",
+"Find my board": "Mein Board finden",
+"No board found on this computer. Paste the Board ID from Autodarts instead.": "Kein Board auf diesem Computer gefunden. Füge stattdessen die Board-ID aus Autodarts ein.",
+"Board found. Choose Save & apply to use it.": "Board gefunden. Wähle Speichern & anwenden, um es zu nutzen."
 }
 };

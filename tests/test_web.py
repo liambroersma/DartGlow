@@ -265,6 +265,28 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(web.perform('presets',{'config':c})['presets'][0]['name'],'Party')
 
 
+class LocalBoardIdTests(unittest.TestCase):
+    def found(self, payload):
+        import io
+        from awled import config
+        with patch('urllib.request.build_opener') as opener:
+            opener.return_value.open.return_value=io.BytesIO(payload if isinstance(payload,bytes) else json.dumps(payload).encode())
+            result=config.local_board_id()
+            self.assertEqual(opener.return_value.open.call_args.args[0],'http://127.0.0.1:3180/api/config')
+            return result
+
+    def test_reads_only_the_board_id(self):
+        board='D4F36E3E-0000-4073-97A2-23511406DF03'
+        self.assertEqual(self.found({'auth':{'apiKey':'secret','boardId':board},'cam':{}}),board.lower())
+        for junk in ({'auth':{'boardId':'not-a-uuid'}},{'auth':'x'},[],{'auth':{}},b'not json'):
+            with self.subTest(junk=junk):
+                self.assertIsNone(self.found(junk))
+
+    def test_board_action_returns_nothing_else(self):
+        with patch.object(web,'local_board_id',return_value='00000000-0000-0000-0000-000000000001'):
+            self.assertEqual(web.perform('board',{}),{'board_id':'00000000-0000-0000-0000-000000000001'})
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_scan_only_reports_wled(self):
         from awled import discover

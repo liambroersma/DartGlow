@@ -30,7 +30,7 @@ Nothing here is promised for a date; order within a group is a suggestion.
 - **No terminal after installation.** ([#10](https://github.com/liambroersma/DartGlow/issues/10)) Updates and going back to the previous version
   are done in the web app. Still open: importing your own voice pack (uninstalling stays in the
   terminal because it needs sudo).
-- **Find the Board ID automatically.** ([#11](https://github.com/liambroersma/DartGlow/issues/11)) No more pasting it during setup.
+- ~~**Find the Board ID automatically.**~~ ([#11](https://github.com/liambroersma/DartGlow/issues/11)) Done: read from the board software on the same computer.
 
 ## Public release
 

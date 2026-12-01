@@ -56,6 +56,14 @@ were privately preserved before importing media. The import function rejects occ
 destinations and does not automatically move/replace them. A --help smoke test was not
 sufficient to prove runtime operation; the corrected build worked on the tested Pi.
 
+## Clean installation: confirmed by the owner
+
+On the Pi, after uninstalling and moving settings, data, voice packs and the Autodarts sign-in
+aside, a fresh clone of `liambroersma/DartGlow` was installed with `install.sh --deps
+--download-official`. The owner reported that it works: installer, pairing code, first setup in
+the browser, a fresh Autodarts device login, Darts-Caller downloading a voice by itself (no
+imported media) and normal play.
+
 ## Not separately confirmed on hardware
 
 - The home-network web app (awled-web service, pairing, sign-in, first-setup wizard, WLED
@@ -86,9 +94,7 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   Also unconfirmed: whether the dip disturbs camera detection at the default strength.
 - Effect sheet codes on real WLED firmware, including colors from the offered list and `s`/`d` options.
 
-- A fully clean installation without existing tokens/media, including Darts-Caller downloading a
-  voice pack by itself (`-DL 1` only while none is installed) and starting without imported media.
-- Fresh OAuth device login and forced token renewal.
+- Forced token renewal (a fresh device login was confirmed, see below).
 - Every normal takeout, status, score, bust, win and high-finish animation.
 - Real LED autodetection (the Pi used override 153), RGB edits and preview restoration.
 - DNS/network outage, forced 401, reconnect and watchdog timeout.

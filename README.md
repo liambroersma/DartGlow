@@ -71,7 +71,8 @@ That's the last terminal step for daily use.
 
 1. **Pair.** Enter the pairing code and choose a password for the page. Your browser remembers you.
 2. **Find your lights.** Tap *Search my network* and choose your WLED, or type its address.
-3. **Your board.** Paste your Autodarts Board ID (a link that contains it also works).
+3. **Your board.** DartGlow finds your Autodarts Board ID on the computer by itself; check it and continue.
+   (Pasting it, or a link that contains it, also works.)
 4. **Light test.** The ring lights up green for three seconds. *Yes, it works* saves and starts everything.
 
 Colors, brightness, effects and timings start with standard values; change them whenever you like.

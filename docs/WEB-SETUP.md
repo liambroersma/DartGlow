@@ -49,7 +49,10 @@ When the WLED address or Board ID is missing, the app shows a three-step setup:
 1. **Find your lights.** *Search my network* probes the Pi's own private /24 network for
    `http://<ip>/json/info` and lists devices that answer as WLED. Nothing is changed on any device.
    Typing an address works too.
-2. **Your board.** Paste the Board ID; any text that contains it (for example a link) is accepted.
+2. **Your board.** DartGlow fills in the Board ID from the Autodarts board software on the same
+   computer (`http://127.0.0.1:3180/api/config`, field `auth.boardId`; nothing else from that answer
+   is read or stored, such as `apiKey`). Pasting it, or any text that contains it, still works.
+   *Settings → Find my board* does the same later.
 3. **Light test.** Shows *My turn* green for three seconds, then restores. *Yes, it works* saves
    and starts the light services in one step. *No, help me* lists what to check.
 

@@ -30,6 +30,7 @@ def simulated(action,body):
     if action=='preview':
         previews.append(copy.deepcopy(body))
         return {'message':'Test finished. Your previous lighting is back.'}
+    if action=='board':return {'board_id':BOARD}
     if action=='discover':return {'devices':[{'ip':'192.168.1.77','name':'Dart ring','leds':153,'version':'0.15.0'}]}
     if action=='leds':return {'count':153}
     if action=='effects':return {'effects':['Solid','Blink','Breathe','Rainbow','Lighthouse','Fire Flicker','Pacifica']}
@@ -77,6 +78,8 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#wizIp')).to_have_value('192.168.1.77')
             page.screenshot(path=str(shots/'wizard-search.png'))
             page.get_by_role('button',name='Next').first.click()
+            expect(page.locator('#wizBoardFound')).to_be_visible()
+            expect(page.locator('#wizBoard')).to_have_value(BOARD)  # found on this computer
             page.locator('#wizBoard').fill('https://play.autodarts.io/boards/'+BOARD.upper())
             page.locator('[data-page="2"]').get_by_role('button',name='Next').click()
             page.get_by_role('button',name='Run light test').click()

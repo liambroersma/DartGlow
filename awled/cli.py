@@ -91,8 +91,11 @@ def quick_setup():
     answer=input(f'Your WLED: {hint}IP address{keep}: ').strip()
     if answer.isdigit() and 1<=int(answer)<=len(found): c['wled_ip']=found[int(answer)-1]['ip']
     elif answer: c['wled_ip']=answer
-    keep=' [Enter = keep current]' if c['board_id'] else ''
-    answer=input(f'Your Autodarts Board ID (paste it, or a link containing it){keep}: ').strip()
+    from .config import local_board_id
+    found=None if c['board_id'] else local_board_id()
+    if found: print('Board ID found on this computer.')
+    keep=' [Enter = keep current]' if c['board_id'] else ' [Enter = use the one found]' if found else ''
+    answer=input(f'Your Autodarts Board ID (paste it, or a link containing it){keep}: ').strip() or found or ''
     if answer: c['board_id']=board_id(answer)
     validate(c,ready=True)
     save(old,CONFIG.with_name('config.previous.json')); save(c)

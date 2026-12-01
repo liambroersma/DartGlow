@@ -158,6 +158,19 @@ def wled(c, endpoint="info", data=None, timeout=5):
     with opener.open(req,timeout=timeout) as r:
         return json.load(r)
 
+def local_board_id(timeout=3):
+    """The Board ID from the Autodarts board software on this computer, or None.
+
+    Only auth.boardId is read from its /api/config; every other field (such as apiKey) is ignored."""
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    try:
+        with opener.open('http://127.0.0.1:3180/api/config',timeout=timeout) as r:
+            data=json.loads(r.read(256*1024))
+        value=data.get('auth',{}).get('boardId') if isinstance(data,dict) and isinstance(data.get('auth'),dict) else None
+        return str(uuid.UUID(value)) if isinstance(value,str) else None
+    except (OSError,ValueError,AttributeError):
+        return None
+
 def wled_presets(c, timeout=5):
     """Presets and playlists saved on the WLED controller: [{'id', 'name', 'playlist'}], by id."""
     validate(c)

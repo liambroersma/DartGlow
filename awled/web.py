@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from . import access, cli, discover, linux, media, pulse, updates
-from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled, wled_presets
+from .config import CONFIG, DEFAULT, load, save, validate, led_count, local_board_id, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
 PORT = 8089
@@ -29,7 +29,7 @@ TOKENS = Path.home() / '.config/darts-caller/tokens.json'
 PUBLIC = ('session', 'pair', 'login')
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
            'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop',
-           'updates', 'update', 'rollback', 'update_status')
+           'updates', 'update', 'rollback', 'update_status', 'board')
 # The installer takes the lock itself, and status must stay readable while it runs.
 NO_LOCK = ('update', 'rollback', 'update_status')
 
@@ -97,6 +97,8 @@ def perform(action, body):
         return {'message': out.getvalue()}
     if action == 'discover':
         return {'devices': discover.scan()}
+    if action == 'board':
+        return {'board_id': local_board_id()}
     if action == 'updates':
         return updates.check()
     if action == 'update':

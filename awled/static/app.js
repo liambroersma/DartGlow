@@ -181,7 +181,16 @@ $('wizNext1').onclick = () => {
   const ip = $('wizIp').value.trim();
   if (!IPV4.test(ip)) return notice(t('Choose a found device, or type an address like 192.168.1.50.'), true);
   config.wled_ip = ip; notice(''); wizardStep(2);
+  if (!config.board_id) findBoard().then(id => { if (id) { $('wizBoard').value = id; $('wizBoardFound').hidden = false; } });
 };
+async function findBoard() {
+  try { return (await api('board')).board_id; } catch (e) { return null; }
+}
+$('findBoard').onclick = () => operation(async () => {
+  const id = await findBoard();
+  if (!id) return notice(t('No board found on this computer. Paste the Board ID from Autodarts instead.'), true);
+  config.board_id = id; $('field-board_id').value = id; changed(); notice(t('Board found. Choose Save & apply to use it.'));
+});
 $('wizBack2').onclick = () => wizardStep(1);
 $('wizNext2').onclick = () => {
   const m = $('wizBoard').value.match(UUID);
