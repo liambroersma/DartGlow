@@ -154,6 +154,13 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Close color picker').click()
             page.get_by_role('button',name='Done').click()
             page.screenshot(path=str(shots/'effects.png'),full_page=True)
+            # A score range of your own.
+            page.locator('#rangeLow').fill('60');page.locator('#rangeHigh').fill('99');page.locator('#addRange').click()
+            expect(page.locator('#sheetTitle')).to_have_text('Score 60–99')
+            page.get_by_role('button',name='Done').click()
+            expect(page.get_by_role('button',name='Score 60–99: Running light · Blue')).to_be_visible()
+            page.locator('#rangeLow').fill('90');page.locator('#rangeHigh').fill('80');page.locator('#addRange').click()
+            expect(page.locator('#notice')).to_contain_text('first not higher')
             # A WLED preset, chosen by name.
             page.get_by_role('button',name='Match won: Rainbow · 10 s').click()
             page.locator('#presetList').get_by_role('button',name='Evening glow').click()
@@ -173,7 +180,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             expect(page.locator('#savebar')).to_be_hidden()
             assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|1 ps|2'
-            assert settings['effects']['match_won']=='ps|2|d5'
+            assert settings['effects']['match_won']=='ps|2|d5' and settings['effects']['range_60_99']=='running|blue'
             assert settings['effects']['score_26']=='off' and settings['high_finish_min']==120
             assert settings['effect_duration']==5 and settings['boot_intensity']==220 and settings['boot_color']==[255,0,0]
             assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']

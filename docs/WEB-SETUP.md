@@ -76,6 +76,11 @@ text. Server messages are translated in the browser by the same table. Terminal 
 
 ## Effects
 
+Under the moments you can add an exact score (0–180) or a **score range** (for example 60–99,
+stored as `range_60_99`). An exact score wins over a range; when ranges overlap, the narrowest plays.
+The standard ranges 100–139 and 140–179 can be switched off with *No effect*; added scores and
+ranges can be removed.
+
 At the top of the Effects tab, **Standard length** (2/3/5/8 s) sets how long a moment plays when
 it has no length of its own (`effect_duration`). The sheet for a moment offers:
 

@@ -35,14 +35,20 @@ def effect_on(c, key):
     return key in c['effects'] and c['effects'][key].strip().lower() != OFF
 
 
+RANGE = re.compile(r'(?:score|range)_(\d{1,3})_(\d{1,3})')
+
+
 def score_moment(total, c):
-    """The moment for a turn total: an exact score first, then the 100–139 / 140–179 ranges."""
+    """The moment for a turn total: an exact score first, then the narrowest matching range
+    (the standard 100–139 / 140–179 and any range_LOW_HIGH the user added)."""
     if effect_on(c, f'score_{total}'):
         return f'score_{total}'
-    for key, low, high in (('score_100_139', 100, 139), ('score_140_179', 140, 179)):
-        if low <= total <= high and effect_on(c, key):
-            return key
-    return None
+    matches = []
+    for key in c['effects']:
+        span = RANGE.fullmatch(key)
+        if span and int(span[1]) <= total <= int(span[2]) and effect_on(c, key):
+            matches.append((int(span[2]) - int(span[1]), int(span[1]), key))
+    return min(matches)[2] if matches else None
 
 
 def throw_points(throw):

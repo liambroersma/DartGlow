@@ -112,7 +112,6 @@ const I18N = {
 "This moment uses advanced options. You can change its code below.": "Dit moment gebruikt geavanceerde opties. Je kunt de code hieronder wijzigen.",
 "Advanced: effect code": "Geavanceerd: effectcode",
 "For experts: WLED effect name, colors and options separated by |, for example rainbow|d6.": "Voor experts: WLED-effectnaam, kleuren en opties gescheiden door |, bijvoorbeeld rainbow|d6.",
-"Remove this score": "Deze score verwijderen",
 "Test on my board": "Test op mijn bord",
 "Done": "Klaar",
 "My turn": "Mijn beurt",
@@ -300,7 +299,15 @@ const I18N = {
 "Preset": "Preset",
 "WLED preset: {name}": "WLED-preset: {name}",
 "WLED preset {n}": "WLED-preset {n}",
-"Your WLED returned an unexpected preset list.": "Je WLED gaf een onverwachte presetlijst terug."
+"Your WLED returned an unexpected preset list.": "Je WLED gaf een onverwachte presetlijst terug.",
+"Score {low}–{high}": "Score {low}–{high}",
+"Add a range: from": "Bereik toevoegen: van",
+"to": "tot en met",
+"An exact score wins over a range; when ranges overlap, the narrowest one plays.": "Een exacte score gaat voor een bereik; overlappen bereiken, dan speelt het smalste.",
+"Enter two scores from 0 to 180, the first not higher than the second.": "Vul twee scores van 0 tot 180 in, de eerste niet hoger dan de tweede.",
+"This range already has an effect.": "Dit bereik heeft al een effect.",
+"Use a score from 0 to 180, or a range whose first score is not higher than the second": "Gebruik een score van 0 tot 180, of een bereik waarvan de eerste score niet hoger is dan de tweede",
+"Remove this moment": "Dit moment verwijderen"
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -413,7 +420,6 @@ const I18N = {
 "This moment uses advanced options. You can change its code below.": "Dieser Moment nutzt erweiterte Optionen. Du kannst den Code unten ändern.",
 "Advanced: effect code": "Erweitert: Effektcode",
 "For experts: WLED effect name, colors and options separated by |, for example rainbow|d6.": "Für Experten: WLED-Effektname, Farben und Optionen getrennt durch |, zum Beispiel rainbow|d6.",
-"Remove this score": "Diese Punktzahl entfernen",
 "Test on my board": "Auf meinem Board testen",
 "Done": "Fertig",
 "My turn": "Mein Zug",
@@ -601,6 +607,14 @@ const I18N = {
 "Preset": "Preset",
 "WLED preset: {name}": "WLED-Preset: {name}",
 "WLED preset {n}": "WLED-Preset {n}",
-"Your WLED returned an unexpected preset list.": "Dein WLED hat eine unerwartete Preset-Liste geliefert."
+"Your WLED returned an unexpected preset list.": "Dein WLED hat eine unerwartete Preset-Liste geliefert.",
+"Score {low}–{high}": "Punktzahl {low}–{high}",
+"Add a range: from": "Bereich hinzufügen: von",
+"to": "bis",
+"An exact score wins over a range; when ranges overlap, the narrowest one plays.": "Eine genaue Punktzahl hat Vorrang vor einem Bereich; überlappen Bereiche, spielt der schmalste.",
+"Enter two scores from 0 to 180, the first not higher than the second.": "Gib zwei Punktzahlen von 0 bis 180 ein, die erste nicht höher als die zweite.",
+"This range already has an effect.": "Dieser Bereich hat bereits einen Effekt.",
+"Use a score from 0 to 180, or a range whose first score is not higher than the second": "Nutze eine Punktzahl von 0 bis 180 oder einen Bereich, dessen erste Punktzahl nicht höher ist als die zweite",
+"Remove this moment": "Diesen Moment entfernen"
 }
 };

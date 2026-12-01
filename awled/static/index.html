@@ -96,7 +96,9 @@
     <div class="card"><h2 data-t>Moments</h2><p data-t>Choose what your ring does at each moment. Tap a moment to change it.</p>
       <h3 class="sub" data-t>Standard length</h3><p class="hint" data-t>Used by every moment that has no length of its own.</p><div class="segmented" id="defaultDuration" role="radiogroup" aria-label="Standard length"></div>
       <div id="effects" class="moments"></div>
-      <div class="add"><label><span data-t>Add a score</span><input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button" data-t>Add</button></div></div>
+      <div class="add"><label><span data-t>Add a score</span><input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button" data-t>Add</button></div>
+      <div class="add range"><label><span data-t>Add a range: from</span><input id="rangeLow" type="number" min="0" max="180" placeholder="0–180"></label><label><span data-t>to</span><input id="rangeHigh" type="number" min="0" max="180" placeholder="0–180"></label><button id="addRange" type="button" data-t>Add</button></div>
+      <p class="hint" data-t>An exact score wins over a range; when ranges overlap, the narrowest one plays.</p></div>
     <div class="card"><h2 data-t>Start-up animation</h2><p data-t>Plays while your board is starting.</p><div id="bootMoment" class="moments"></div></div>
   </section>
 
@@ -144,6 +146,6 @@
   </div>
   <p id="sheetAdvancedNote" class="hint" hidden data-t>This moment uses advanced options. You can change its code below.</p>
   <details id="codeBox"><summary data-t>Advanced: effect code</summary><label><span data-t>Effect code</span><input id="codeInput" spellcheck="false" maxlength="200"></label><p class="hint" data-t>For experts: WLED effect name, colors and options separated by |, for example rainbow|d6.</p></details>
-  <div class="actions"><button id="sheetRemove" type="button" class="link" data-t>Remove this score</button><button id="sheetTest" type="button" data-t>Test on my board</button><button id="sheetDone" type="button" class="primary" data-t>Done</button></div>
+  <div class="actions"><button id="sheetRemove" type="button" class="link" data-t>Remove this moment</button><button id="sheetTest" type="button" data-t>Test on my board</button><button id="sheetDone" type="button" class="primary" data-t>Done</button></div>
 </dialog>
 </body></html>

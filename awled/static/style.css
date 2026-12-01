@@ -83,6 +83,7 @@ h3.sub{font-size:14px;color:#d9dde4;margin:6px 0 0}h3.sub+.hint{margin:2px 0 8px
 .mtext{flex:1;display:flex;flex-direction:column;min-width:0}.mtext small{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chev{color:var(--muted);font-size:22px;line-height:1}
 .add{display:flex;align-items:flex-end;gap:10px;max-width:420px;margin-top:18px}.add label{flex:1;margin:0}
+.add.range{max-width:520px;margin-top:12px}
 /* LED ring preview (ring.js sets each LED's color) */
 .ring{position:relative;flex:none;display:inline-block;width:42px;height:42px;border-radius:50%;background:#050608;box-shadow:inset 0 0 0 1px #ffffff10}
 .ring i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#000;

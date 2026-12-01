@@ -82,8 +82,12 @@ def validate(c, ready=False):
     if not set(DEFAULT["effects"]).issubset(c["effects"]):
         raise ValueError("Unknown effect event")
     for event in set(c['effects'])-set(DEFAULT['effects']):
-        if not re.fullmatch(r'score_\d{1,3}',event) or not 0<=int(event[6:])<=180:
-            raise ValueError('Use score_0 through score_180 for additional score effects')
+        # Extra moments: an exact score (score_N) or a score range (range_LOW_HIGH), 0-180.
+        exact=re.fullmatch(r'score_(\d{1,3})',event)
+        span=re.fullmatch(r'range_(\d{1,3})_(\d{1,3})',event)
+        if exact and int(exact[1])<=180: continue
+        if span and int(span[1])<=int(span[2])<=180: continue
+        raise ValueError('Use a score from 0 to 180, or a range whose first score is not higher than the second')
     for s in [c["boot_effect"], *c["effects"].values()]:
         if not isinstance(s,str) or not 1<=len(s)<=200 or any(ord(x)<32 for x in s) or s.startswith('-'):
             raise ValueError("Invalid effect expression")

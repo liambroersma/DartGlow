@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Own score ranges (for example 60–99) next to the standard ranges; exact scores win, and the
+  narrowest overlapping range plays (liambroersma/DartGlow#4).
 - WLED presets and playlists can be chosen by name in the effect sheet (liambroersma/DartGlow#6).
 - Repository renamed to `liambroersma/DartGlow`; clone commands, links and service descriptions
   updated. Roadmap added (docs/ROADMAP.md) with matching GitHub issues.

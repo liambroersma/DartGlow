@@ -16,7 +16,7 @@ Nothing here is promised for a date; order within a group is a suggestion.
 
 - **Per-dart and per-field effects.** ([#3](https://github.com/liambroersma/DartGlow/issues/3)) For example triple 20, bullseye or a specific double, and
   combinations of three fields in one turn.
-- **Configurable score ranges.** ([#4](https://github.com/liambroersma/DartGlow/issues/4)) More and adjustable ranges instead of only 100–139 and 140–179.
+- ~~**Configurable score ranges.**~~ ([#4](https://github.com/liambroersma/DartGlow/issues/4)) Done: add your own ranges next to 100–139 and 140–179.
 - **Other game modes.** ([#5](https://github.com/liambroersma/DartGlow/issues/5)) Score effects for Cricket and other modes, and confirmed bust/win effects there.
 - ~~**WLED presets in the picker.**~~ ([#6](https://github.com/liambroersma/DartGlow/issues/6)) Done: presets and playlists are listed by name in the effect sheet.
 - **Several WLED controllers.** ([#7](https://github.com/liambroersma/DartGlow/issues/7)) More than one ring or strip, or separate segments.

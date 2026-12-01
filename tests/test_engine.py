@@ -170,3 +170,33 @@ class FirstTurnTests(unittest.TestCase):
         c = copy.deepcopy(DEFAULT); t = engine.MatchTracker()
         self.assertIsNone(t.handle(match([turn('a', [(20, 3)])], mid='new'), BOARD, c))
         self.assertEqual(t.handle(match([turn('a', [(20, 3)] * 3)], mid='new'), BOARD, c), 'score_180')
+
+
+class ScoreRangeTests(unittest.TestCase):
+    def setUp(self):
+        self.c = copy.deepcopy(DEFAULT)
+
+    def test_custom_ranges_and_priority(self):
+        c = self.c
+        c['effects']['range_60_99'] = 'running|green1'
+        c['effects']['range_120_130'] = 'blink|red1'
+        self.assertEqual(engine.score_moment(60, c), 'range_60_99')
+        self.assertEqual(engine.score_moment(99, c), 'range_60_99')
+        self.assertIsNone(engine.score_moment(59, c))
+        self.assertEqual(engine.score_moment(125, c), 'range_120_130')  # narrowest wins
+        self.assertEqual(engine.score_moment(110, c), 'score_100_139')
+        c['effects']['score_125'] = 'rainbow'
+        self.assertEqual(engine.score_moment(125, c), 'score_125')  # exact score first
+        c['effects']['range_120_130'] = 'off'
+        self.assertEqual(engine.score_moment(121, c), 'score_100_139')
+
+    def test_range_keys_are_validated(self):
+        for key, ok in (('range_60_99', True), ('range_0_180', True), ('range_99_60', False),
+                        ('range_100_181', False), ('range_a_b', False), ('score_181', False)):
+            with self.subTest(key=key):
+                c = copy.deepcopy(DEFAULT); c['effects'][key] = 'solid'
+                if ok:
+                    validate(c)
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(c)

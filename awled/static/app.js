@@ -42,7 +42,11 @@ const colorNames = {
 const momentNames = {score_0: 'No score (0)', score_26: 'Score 26', score_100_139: 'Score 100–139',
   score_140_179: 'Score 140–179', score_180: '180!', high_finish: 'High finish', bust: 'Bust',
   game_won: 'Game won', match_won: 'Match won'};
-const momentLabel = key => key in momentNames ? t(momentNames[key]) : t('Score {n}', {n: key.slice(6)});
+function momentLabel(key) {
+  if (key in momentNames) return t(momentNames[key]);
+  const span = /^range_(\d+)_(\d+)$/.exec(key);
+  return span ? t('Score {low}–{high}', {low: span[1], high: span[2]}) : t('Score {n}', {n: key.slice(6)});
+}
 // WLED effect name (as written in effect codes) -> friendly name and preview style.
 const ANIMS = [['off', 'No effect', 'off'], ['solid', 'Steady', 'solid'], ['breathe', 'Breathe', 'breathe'], ['blink', 'Blink', 'blink'],
   ['strobe', 'Strobe', 'strobe'], ['heartbeat', 'Heartbeat', 'heartbeat'], ['rainbow', 'Rainbow', 'rainbow'],
@@ -330,6 +334,14 @@ $('addScore').onclick = () => {
   if (!value || !Number.isInteger(n) || n < 0 || n > 180) return notice(t('Enter a score from 0 to 180.'), true);
   if ('score_' + n in config.effects) return notice(t('This score already has an effect.'), true);
   config.effects['score_' + n] = 'rainbow|d6'; $('score').value = ''; renderEffects(); changed(); openSheet('score_' + n);
+};
+$('addRange').onclick = () => {
+  const low = Number($('rangeLow').value), high = Number($('rangeHigh').value);
+  const ok = v => $(v).value !== '' && Number.isInteger(Number($(v).value)) && Number($(v).value) >= 0 && Number($(v).value) <= 180;
+  if (!ok('rangeLow') || !ok('rangeHigh') || low > high) return notice(t('Enter two scores from 0 to 180, the first not higher than the second.'), true);
+  const key = 'range_' + low + '_' + high;
+  if (key in config.effects || (low === 100 && high === 139) || (low === 140 && high === 179)) return notice(t('This range already has an effect.'), true);
+  config.effects[key] = 'running|blue'; $('rangeLow').value = $('rangeHigh').value = ''; renderEffects(); changed(); openSheet(key);
 };
 
 // ---------- effect sheet ----------
