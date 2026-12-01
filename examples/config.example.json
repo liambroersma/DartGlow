@@ -54,5 +54,8 @@
     "game_won": "colorloop|d5",
     "match_won": "rainbow|d10"
   },
-  "high_finish_min": 100
+  "high_finish_min": 100,
+  "dart_pulse": false,
+  "dart_pulse_depth": 50,
+  "dart_pulse_ms": 600
 }

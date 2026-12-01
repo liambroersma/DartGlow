@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — effects in plain language, dart pulse, languages
+
+- Effect sheet: friendly animation names with animated ring previews, color chips, speed and
+  duration choices; the Darts-WLED code moves to *Advanced*. Preview supports `s`, `i`, `p`, `d`,
+  more colors and presets.
+- Optional *Pulse on every dart*: a short brightness dip of the ring when a dart lands during your
+  turn, with strength, speed and a test button. Off by default.
+- Web app in English (default), Nederlands and Deutsch.
+- New settings `dart_pulse`, `dart_pulse_depth`, `dart_pulse_ms`; older settings files are filled in
+  on load. Rollback restores the previous release's settings file byte for byte.
+- README in English, Dutch and German with new screenshots.
+
 ## Unreleased — home-network web app
 
 - The web app is now a permanent `awled-web` service on port 8089, reachable from phones and

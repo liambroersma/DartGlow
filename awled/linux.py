@@ -13,7 +13,7 @@ import sys
 import tempfile
 import urllib.request
 import uuid
-from .config import ROOT, CONFIG, load, save, validate
+from .config import ROOT, CONFIG, load, save, validate, write_raw
 
 UNITS=['awled-caller.service','awled-proxy.service','awled-effects.service','awled-auth.timer']
 # The web app is not part of the light services: it keeps running while lights are stopped.
@@ -167,8 +167,10 @@ def install(source,download_ok=False):
                 result=run('ldd',str(executable),capture_output=True,text=True,check=False)
                 if 'not found' in result.stdout+result.stderr:
                     raise RuntimeError(f'{name}: missing system libraries; run install.sh --deps')
-            # Backup belongs to this release: rollback returns the prior settings.
-            save(c,stage/'previous-config.json')
+            # Backup belongs to this release: rollback returns the prior settings byte for byte,
+            # so an older release never sees settings keys it does not know.
+            if CONFIG.exists(): write_raw(CONFIG.read_bytes(),stage/'previous-config.json')
+            else: save(c,stage/'previous-config.json')
             (stage/'source.digest').write_text(fingerprint)
             (stage/'complete').write_text('verified\n')
             if release.exists(): raise RuntimeError('Release path unexpectedly exists; preserving existing files')
@@ -245,11 +247,12 @@ def rollback():
     with locked():
         old=Path((ROOT/'previous').read_text()).resolve()
         if old.parent!=ROOT/'releases' or not (old/'complete').exists(): raise RuntimeError('No valid previous release')
-        current=(ROOT/'current').resolve(); c=load(current/'previous-config.json'); present=load()
+        current=(ROOT/'current').resolve(); backup=current/'previous-config.json'
+        c=load(backup); raw=backup.read_bytes(); present=load()  # load() only validates
         active=[u for u in UNITS if ctl('is-active','--quiet',u,check=False).returncode==0]
         ctl('stop',*UNITS,'awled-auth.service')
         try:
-            switch(old); save(c); write_units(c)
+            switch(old); write_raw(raw); write_units(c)
             if active: ctl('start',*active)
             ctl('restart',WEB_UNIT,check=False)
         except BaseException:

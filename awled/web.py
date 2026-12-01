@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from . import access, cli, discover, linux, media
+from . import access, cli, discover, linux, media, pulse
 from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled
 
 STATIC = Path(__file__).with_name('static')
@@ -57,8 +57,11 @@ def status():
         except (OSError, ValueError, AttributeError):
             result['wled'] = False
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:3180/api/state', timeout=3):
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:3180/api/state', timeout=3) as r:
             result['autodarts'] = True
+            state = json.loads(r.read(65536))
+            # Whether the board reports single darts, which the dart pulse needs.
+            result['darts'] = isinstance(state, dict) and pulse.dart_count(state) is not None
     except (OSError, ValueError):
         pass
     return result
@@ -229,6 +232,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                 return self.respond(403, {'error': 'Invalid host'})
             files = {'/': ('index.html', 'text/html; charset=utf-8'),
                      '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+                     '/i18n.js': ('i18n.js', 'text/javascript; charset=utf-8'),
                      '/style.css': ('style.css', 'text/css; charset=utf-8')}
             if self.path not in files:
                 return self.respond(404, {'error': 'Not found'})

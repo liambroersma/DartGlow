@@ -23,6 +23,8 @@ Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, 
   `awled-web` service that keeps running while the light services are stopped.
 - `access.py`: pairing code, scrypt owner password and hashed session tokens for the web app.
 - `discover.py`: WLED search on the Pi's own private /24 network and the Pi's own addresses.
+- `pulse.py`: dart counting and the brightness-dip commands for the optional dart pulse
+  (used by the proxy and by the web preview).
 
 A future Windows version needs its own lifecycle adapter for service management, boot
 identity, runtime/cooldown paths, authentication storage, shutdown ordering and upstream

@@ -60,9 +60,16 @@ to decide status colors, and drives boot animation, heartbeat and recovery.
 - `discover.py` — WLED search over the Pi's private /24 and the Pi's own web addresses.
 - `media.py` — import of user-supplied Caller voice packs; refuses occupied destinations.
 
-The config schema is strict (`set(c) == set(DEFAULT)`): adding a key to `DEFAULT` breaks every
-existing installation's config unless a migration is added. Store unrelated state (like web
-access) in separate files.
+The config schema is strict (`set(c) == set(DEFAULT)`). A new setting must also be listed in
+`config.ADDED_KEYS` so `load()` fills it in for older files. Rollback writes the previous release's
+settings file back byte for byte (`write_raw`), because older code rejects unknown keys. Store
+unrelated state (like web access) in separate files.
+
+Web UI text: English strings are the translation keys. Static text uses `data-t` in
+`index.html`; dynamic text goes through `t()` in `app.js`; NL/DE live in `static/i18n.js`.
+Server messages are translated client-side by exact English text, so changing a message in
+Python means updating its key in `i18n.js` too. `pulse.py` holds the dart-pulse logic shared by
+the proxy and the preview.
 
 ## Invariants to preserve
 

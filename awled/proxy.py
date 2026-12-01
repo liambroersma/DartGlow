@@ -5,6 +5,7 @@ from aiohttp import web
 from pathlib import Path
 
 from awled.config import load, led_count, ROOT, color_label
+from awled.pulse import dart_count, dart_landed, pulse_commands
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -247,14 +248,19 @@ async def cloud_worker(session):
 
             await asyncio.sleep(FALLBACK_INTERVAL)
 
+latest_darts = None
+
 async def get_mode(session, fresh=False):
+    global latest_darts
     try:
         local = await get_json(
             session, "http://127.0.0.1:3180/api/state"
         )
     except Exception:
+        latest_darts = None
         return "ORANJE", "Board unreachable"
 
+    latest_darts = dart_count(local)
     status = local.get("status")
 
     if not local.get("connected"):
@@ -531,14 +537,43 @@ async def websocket_handler(request):
 
         lock = asyncio.Lock()
         last = None
+        seen_darts = None
+        reported_counts = False
 
         print("Darts-WLED connected", flush=True)
+
+        async def pulse():
+            down, up, wait = pulse_commands(
+                CFG["brightness"], CFG["dart_pulse_depth"], CFG["dart_pulse_ms"]
+            )
+            try:
+                async with lock:
+                    await upstream.send_json(down)
+                await asyncio.sleep(wait + 0.05)
+                async with lock:
+                    await upstream.send_json(up)
+            except Exception:
+                pass  # connection closed; the status color is resent on reconnect
+
+        def watch_darts(mode):
+            # Optional dart pulse: only during your own normal turn, never in boot mode.
+            nonlocal seen_darts, reported_counts
+            if not CFG["dart_pulse"]:
+                return
+            if mode == "GROEN" and not reported_counts:
+                print("Dart pulse:", "board reports darts" if latest_darts is not None
+                      else "board does not report darts; pulse unavailable", flush=True)
+                reported_counts = True
+            if mode == "GROEN" and dart_landed(seen_darts, latest_darts):
+                asyncio.create_task(pulse())
+            seen_darts = latest_darts if mode == "GROEN" else None
 
         async def refresh(fresh=False):
             if boot_pending:
                 return "BOOT"
             nonlocal last
             mode, name = await get_mode(session, fresh)
+            watch_darts(mode)
             current = (mode, name)
 
             if current != last:

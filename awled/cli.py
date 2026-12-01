@@ -29,32 +29,56 @@ def effect_payload(c,event):
     event=color_key(event)
     if event in c['colors']:
         return {'on':True,'bri':c['brightness'],'transition':0,'seg':[{'id':0,'start':0,'stop':led_count(c),'fx':0,'col':[c['colors'][event]],'frz':False}]}
-    expression=c['effects'][event] if event in c['effects'] else c['boot_effect']
-    parts=expression.split('|'); names=wled(c,'eff')
-    name=parts.pop(0).strip().lower()
+    expression=(c['effects'][event] if event in c['effects'] else c['boot_effect']).strip()
+    parts=[p.strip() for p in expression.split('|')]
+    name=parts.pop(0).lower()
+    if name=='ps':  # WLED preset or playlist
+        if not parts or not parts[0].isdigit(): raise ValueError('A preset needs its number, for example ps|3')
+        return {'on':True,'ps':int(parts[0])}
+    names=wled(c,'eff')
     fx=int(name) if name.isdigit() else next((i for i,n in enumerate(names) if n.strip().lower()==name),None)
-    if fx is None or not 0<=fx<len(names): raise ValueError('Effect is not available on this WLED firmware')
-    palette={'orange':[255,165,0],'red1':[255,0,0],'blue':[0,0,255],'purple1':[128,0,128],
-             'green1':[0,255,0],'yellow1':[255,255,0]}
+    if fx is None or not 0<=fx<len(names):
+        raise ValueError('This animation is not available on your WLED; it cannot be tested here')
+    segment={'id':0,'start':0,'stop':led_count(c),'fx':fx,'sx':c['boot_speed'],'ix':c['boot_intensity'],'frz':False}
     colors=[]
     for part in parts:
-        if part in palette: colors.append(palette[part])
-        elif part.startswith('d') and part[1:].isdigit(): continue
-        else: raise ValueError('This upstream effect syntax can only be tested during an actual game')
-    return {'on':True,'bri':c['brightness'],'transition':0,'seg':[{'id':0,'start':0,'stop':led_count(c),
-            'fx':fx,'sx':c['boot_speed'],'ix':c['boot_intensity'],'frz':False,
-            'col':colors or [c['colors']['PAARS'],[0,0,0],[0,0,0]]}]}
+        option=re.fullmatch(r'([sipd]):?(\d{1,3})',part)
+        if part.lower() in COLOR_NAMES: colors.append(COLOR_NAMES[part.lower()])
+        elif option and option.group(1)=='s': segment['sx']=min(255,int(option.group(2)))
+        elif option and option.group(1)=='i': segment['ix']=min(255,int(option.group(2)))
+        elif option and option.group(1)=='p': segment['pal']=int(option.group(2))
+        elif option: continue  # duration: the preview always lasts three seconds
+        else: raise ValueError('This effect code can only be tested during a real game')
+    segment['col']=colors or [c['colors']['PAARS'],[0,0,0],[0,0,0]]
+    return {'on':True,'bri':c['brightness'],'transition':0,'seg':[segment]}
+
+# Darts-WLED color names offered by the web app, with their X11 RGB values (for previews).
+COLOR_NAMES={'red1':[255,0,0],'darkorange1':[255,127,0],'orange':[255,165,0],'gold1':[255,215,0],
+    'yellow1':[255,255,0],'green1':[0,255,0],'springgreen1':[0,255,127],'dodgerblue1':[30,144,255],
+    'blue':[0,0,255],'purple1':[155,48,255],'magenta':[255,0,255],'deeppink1':[255,20,147],
+    'white':[255,255,255]}
+
+def pulse_preview(c):
+    from .pulse import pulse_commands
+    down,up,wait=pulse_commands(c['brightness'],c['dart_pulse_depth'],c['dart_pulse_ms'])
+    time.sleep(0.8)
+    for _ in range(3):
+        wled(c,'state',down); time.sleep(wait+0.05)
+        wled(c,'state',up); time.sleep(0.9)
 
 def preview(event, settings=None):
     c=load(ready=True) if settings is None else validate(copy.deepcopy(settings), ready=True)
-    if color_key(event) not in [*c['colors'], *c['effects'], 'boot']:
+    if color_key(event) not in [*c['colors'], *c['effects'], 'boot', 'dart_pulse']:
         raise ValueError('Unknown event')
-    payload=effect_payload(c,event)  # preflight before stopping anything
+    # Preflight before stopping anything. The dart pulse is shown on your turn color.
+    payload=effect_payload(c,'GROEN' if event=='dart_pulse' else event)
     original=wled(c,'state')
     active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
     try:
         linux.ctl('stop',*active,'awled-auth.service')
-        wled(c,'state',payload); time.sleep(3)
+        wled(c,'state',payload)
+        if event=='dart_pulse': pulse_preview(c)
+        else: time.sleep(3)
     finally:
         try:
             # Only writable state fields; no preset saves or firmware configuration.

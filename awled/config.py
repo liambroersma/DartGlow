@@ -21,8 +21,11 @@ DEFAULT = {
                 "score_100_139": "running|blue", "score_140_179": "running|purple1",
                 "score_180": "rainbow|d6", "high_finish": "fire flicker|d5",
                 "bust": "blink|red1", "game_won": "colorloop|d5", "match_won": "rainbow|d10"},
-    "high_finish_min": 100
+    "high_finish_min": 100,
+    # Added after V3.1; load() fills them in for older configuration files.
+    "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600
 }
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms")
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
 
@@ -58,10 +61,13 @@ def validate(c, ready=False):
               "sync_interval": (1,300), "fallback_interval": (1,60),
               "reconnect_interval": (1,120), "watchdog_interval": (1,20),
               "auth_confirm_seconds": (1,20), "auth_cooldown": (60,3600),
-              "auth_interval": (60,3600), "effect_duration": (1,60), "high_finish_min": (1,170)}
+              "auth_interval": (60,3600), "effect_duration": (1,60), "high_finish_min": (1,170),
+              "dart_pulse_depth": (10,90), "dart_pulse_ms": (300,2000)}
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
+    if type(c["dart_pulse"]) is not bool:
+        raise ValueError("dart_pulse: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):
         raise ValueError("Unknown status color")
     for rgb in c["colors"].values():
@@ -77,9 +83,26 @@ def validate(c, ready=False):
             raise ValueError("Invalid effect expression")
     return c
 
+def migrate(c):
+    """Fill settings added after V3.1 so older files keep working (schema stays 1)."""
+    if isinstance(c, dict) and c.get("schema") == 1:
+        for key in ADDED_KEYS:
+            c.setdefault(key, copy.deepcopy(DEFAULT[key]))
+    return c
+
 def load(path=CONFIG, ready=False):
     c=json.loads(path.read_text()) if path.exists() else copy.deepcopy(DEFAULT)
-    return validate(c, ready)
+    return validate(migrate(c), ready)
+
+def write_raw(data, path=CONFIG):
+    """Atomically write settings bytes unchanged (rollback keeps the old release's format)."""
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    tmp=path.with_suffix('.tmp')
+    fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+    with os.fdopen(fd,'wb') as f:
+        f.write(data); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp,path)
+    path.chmod(0o600)
 
 def save(c, path=CONFIG):
     validate(c)

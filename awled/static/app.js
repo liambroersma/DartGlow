@@ -4,25 +4,70 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 let config = null, saved = null, revision = '', defaults = null, busy = false, selected = null, hsv = [0, 0, 100];
+let lastStatus = null, lastHeadline = null, wledEffects = null, sheet = null;
 
+// ---------- language ----------
+let lang = localStorage.getItem('awled-lang') || 'en';
+if (!['en', 'nl', 'de'].includes(lang)) lang = 'en';
+function t(text, vars) {
+  let r = (lang !== 'en' && I18N[lang] && I18N[lang][text]) || text;
+  for (const [k, v] of Object.entries(vars || {})) r = r.split('{' + k + '}').join(v);
+  return r;
+}
+function serverText(message) {
+  const wait = /^Too many attempts\. Try again in (\d+) seconds\.$/.exec(message || '');
+  return wait ? t('Too many attempts. Try again in {n} seconds.', {n: wait[1]}) : t(message);
+}
+function translatePage() {
+  document.documentElement.lang = lang;
+  $('lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    if (!el.dataset.key) el.dataset.key = el.textContent.trim();
+    el.textContent = t(el.dataset.key);
+  });
+  if (config) render();
+  if (lastStatus) renderStatus(lastStatus);
+  else if (lastHeadline) headline(...lastHeadline);
+  if (sheet) renderSheet();
+}
+$('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('awled-lang', lang); translatePage(); };
+
+// ---------- names ----------
 const colorNames = {
   GROEN: ['My turn', 'Your normal turn'], GEEL: ['Pick up darts', 'Takeout after your turn'],
   BLAUW: ['Opponent', 'Their turn'], ORANJE: ['Offline', 'Board stopped or not connected'],
   PAARS: ['Calibration', 'Board is calibrating']};
-const effectNames = {score_0: 'No score (0)', score_26: 'Score 26', score_100_139: 'Score 100–139',
+const momentNames = {score_0: 'No score (0)', score_26: 'Score 26', score_100_139: 'Score 100–139',
   score_140_179: 'Score 140–179', score_180: '180!', high_finish: 'High finish', bust: 'Bust',
   game_won: 'Game won', match_won: 'Match won'};
-const effectLabel = key => effectNames[key] || 'Score ' + key.slice(6);
+const momentLabel = key => key in momentNames ? t(momentNames[key]) : t('Score {n}', {n: key.slice(6)});
+// WLED effect name (as written in effect codes) -> friendly name and preview style.
+const ANIMS = [['solid', 'Steady', 'solid'], ['breathe', 'Breathe', 'breathe'], ['blink', 'Blink', 'blink'],
+  ['strobe', 'Strobe', 'strobe'], ['heartbeat', 'Heartbeat', 'heartbeat'], ['rainbow', 'Rainbow', 'rainbow'],
+  ['colorloop', 'Color cycle', 'cycle'], ['dynamic', 'Random colors', 'dynamic'], ['running', 'Running light', 'running'],
+  ['chase', 'Chase', 'running'], ['scan', 'Scanner', 'scan'], ['meteor', 'Meteor', 'scan'],
+  ['lighthouse', 'Lighthouse', 'scan'], ['fire flicker', 'Fire', 'fire'], ['fireworks', 'Fireworks', 'sparkle'],
+  ['twinkle', 'Twinkle', 'sparkle'], ['sparkle', 'Sparkle', 'sparkle'], ['lightning', 'Lightning', 'strobe'],
+  ['fade', 'Fade', 'breathe']];
+const animInfo = name => ANIMS.find(a => a[0] === String(name).toLowerCase());
+const animName = name => { const a = animInfo(name); return a ? t(a[1]) : name; };
+// Darts-WLED color names (from its color list) with their RGB.
+const COLORS = [['red1', 'Red', '#ff0000'], ['darkorange1', 'Orange', '#ff7f00'], ['orange', 'Amber', '#ffa500'],
+  ['gold1', 'Gold', '#ffd700'], ['yellow1', 'Yellow', '#ffff00'], ['green1', 'Green', '#00ff00'],
+  ['springgreen1', 'Mint', '#00ff7f'], ['dodgerblue1', 'Sky blue', '#1e90ff'], ['blue', 'Blue', '#0000ff'],
+  ['purple1', 'Purple', '#9b30ff'], ['magenta', 'Magenta', '#ff00ff'], ['deeppink1', 'Pink', '#ff1493'],
+  ['white', 'White', '#ffffff']];
+const colorHex = name => (COLORS.find(c => c[0] === name) || [])[2];
+
 // key: [label, help, min, max, group]
 const fields = {
   wled_ip: ['WLED address', 'The IP address of your light ring, e.g. 192.168.1.50', null, null, 'connection'],
   board_id: ['Board ID', 'Your Autodarts board. Pasting a link that contains it also works.', null, null, 'connection'],
   led_count: ['Number of LEDs', '0 = detect automatically', 0, 8192, 'connection'],
-  boot_effect: ['Animation', 'WLED effect name', null, null, 'boot'],
-  boot_speed: ['Speed', '0–255', 0, 255, 'boot'], boot_intensity: ['Intensity', '0–255', 0, 255, 'boot'],
-  boot_ready_seconds: ['Ends after', 'Seconds of stable status before the animation stops', 1, 120, 'boot'],
-  effect_duration: ['Effect duration', 'How long an effect plays', 1, 60, 'timers'],
+  effect_duration: ['Effect duration', 'How long an effect plays when no time is chosen', 1, 60, 'timers'],
   high_finish_min: ['High finish from', 'Lowest checkout that counts as a high finish', 1, 170, 'timers'],
+  boot_intensity: ['Start-up animation intensity', '0–255', 0, 255, 'timers'],
+  boot_ready_seconds: ['Start-up animation ends after', 'Seconds of stable status', 1, 120, 'timers'],
   sync_interval: ['Cloud sync', '', 1, 300, 'timers'], fallback_interval: ['Fallback check', '', 1, 60, 'timers'],
   reconnect_interval: ['Reconnect after', '', 1, 120, 'timers'], watchdog_interval: ['Light watchdog', '', 1, 20, 'timers'],
   auth_confirm_seconds: ['Sign-in recheck delay', 'Between two failed checks', 1, 20, 'timers'],
@@ -44,20 +89,20 @@ function show(view) {
   $('signout').hidden = !['app', 'wizard'].includes(view);
   updateSavebar();
 }
-function controls() { document.querySelectorAll('button, input').forEach(el => { if (!el.closest('#notice')) el.disabled = busy; }); }
+function controls() { document.querySelectorAll('button, input, select').forEach(el => { el.disabled = busy; }); }
 async function api(action, body = {}) {
   const r = await fetch('/api/' + action, {method: 'POST', credentials: 'same-origin',
     headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   let d = {};
   try { d = await r.json(); } catch (e) { /* keep default message */ }
   if (r.status === 401 && d.signin) show('loginView');
-  if (!r.ok) throw Error(d.error || 'Something went wrong. Please try again.');
+  if (!r.ok) throw Error(serverText(d.error || 'Something went wrong. Please try again.'));
   return d;
 }
 async function operation(fn, waiting) {
   if (busy) return;
   busy = true; controls();
-  if (waiting) notice(waiting);
+  if (waiting) notice(t(waiting));
   try { await fn(); } catch (e) { notice(e.message, true); } finally { busy = false; controls(); }
 }
 function isDirty() { return config && saved && JSON.stringify(config) !== JSON.stringify(saved); }
@@ -73,23 +118,22 @@ async function start() {
     await loadConfig();
     if (config.wled_ip && config.board_id) { show('app'); openTab('overview'); }
     else { show('wizard'); wizardStep(1); }
-  } catch (e) { show('loading'); notice('Cannot reach your Pi. Check that it is switched on and that you use the address shown after installation.', true); }
+  } catch (e) { show('loading'); notice(t('Cannot reach your Pi. Check that it is switched on and that you use the address shown after installation.'), true); }
 }
 async function loadConfig() {
   const d = await api('config');
   config = d.config; saved = clone(d.config); revision = d.revision; defaults = d.defaults;
   render();
 }
-
 $('pairForm').onsubmit = e => { e.preventDefault();
-  if ($('pairPassword').value !== $('pairPassword2').value) return notice('The two passwords are not the same.', true);
+  if ($('pairPassword').value !== $('pairPassword2').value) return notice(t('The two passwords are not the same.'), true);
   operation(async () => { await api('pair', {code: $('pairCode').value, password: $('pairPassword').value}); notice(''); await start(); });
 };
 $('loginForm').onsubmit = e => { e.preventDefault();
   operation(async () => { await api('login', {password: $('loginPassword').value}); $('loginPassword').value = ''; notice(''); await start(); });
 };
 $('signout').onclick = () => {
-  if (isDirty() && !confirm('You have unsaved changes. Sign out anyway?')) return;
+  if (isDirty() && !confirm(t('You have unsaved changes. Sign out anyway?'))) return;
   operation(async () => { await api('logout'); saved = config = null; show('loginView'); });
 };
 
@@ -113,20 +157,20 @@ function search(target, choose) {
     const d = await api('discover');
     deviceList(target, d.devices, choose);
     if (d.devices.length === 1) target.querySelector('button').click();
-    notice(d.devices.length ? 'Found ' + d.devices.length + ' WLED device' + (d.devices.length > 1 ? 's' : '') + '. Tap yours.' :
-      'No WLED found. Is it switched on? You can also type its address (shown in the WLED app).', !d.devices.length);
+    notice(d.devices.length ? t('Found {n} WLED device(s). Tap yours.', {n: d.devices.length}) :
+      t('No WLED found. Is it switched on? You can also type its address (shown in the WLED app).'), !d.devices.length);
   }, 'Searching your network… this takes a few seconds.');
 }
 $('wizSearch').onclick = () => search($('wizFound'), ip => { $('wizIp').value = ip; });
 $('wizNext1').onclick = () => {
   const ip = $('wizIp').value.trim();
-  if (!IPV4.test(ip)) return notice('Choose a found device, or type an address like 192.168.1.50.', true);
+  if (!IPV4.test(ip)) return notice(t('Choose a found device, or type an address like 192.168.1.50.'), true);
   config.wled_ip = ip; notice(''); wizardStep(2);
 };
 $('wizBack2').onclick = () => wizardStep(1);
 $('wizNext2').onclick = () => {
   const m = $('wizBoard').value.match(UUID);
-  if (!m) return notice('That does not look like a Board ID. It looks like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f.', true);
+  if (!m) return notice(t('That does not look like a Board ID. It looks like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f.'), true);
   config.board_id = m[0].toLowerCase(); notice(''); wizardStep(3);
 };
 $('wizBack3').onclick = () => wizardStep(2);
@@ -144,131 +188,262 @@ $('wizRestart').onclick = () => wizardStep(1);
 $('wizYes').onclick = () => operation(async () => {
   const d = await api('apply', {config, revision});
   revision = d.revision; saved = clone(config); render();
-  show('app'); openTab('overview'); notice(d.message, !d.applied);
+  show('app'); openTab('overview'); notice(serverText(d.message), !d.applied);
 });
 
 // ---------- tabs ----------
 function openTab(name) {
-  document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+  document.querySelectorAll('[role=tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === name)));
   document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
   if (name === 'overview') refreshStatus();
 }
-document.querySelectorAll('[role=tab]').forEach(t => { t.onclick = () => openTab(t.dataset.tab); });
+document.querySelectorAll('[role=tab]').forEach(tab => { tab.onclick = () => openTab(tab.dataset.tab); });
 
 // ---------- overview ----------
 function headline(title, text, action, fn) {
-  $('headTitle').textContent = title; $('headText').textContent = text;
-  $('headAction').hidden = !action; $('headAction').textContent = action || ''; $('headAction').onclick = fn;
+  lastHeadline = [title, text, action, fn];
+  $('headTitle').textContent = t(title); $('headText').textContent = t(text);
+  $('headAction').hidden = !action; $('headAction').textContent = action ? t(action) : ''; $('headAction').onclick = fn;
+}
+function renderStatus(s) {
+  const running = Object.values(s.services).every(Boolean);
+  const checks = [
+    [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
+    [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
+    [s.autodarts, 'Autodarts on this Pi', t(s.autodarts ? 'Running' : 'Not reachable')],
+    [s.media, 'Caller voice pack', t(s.media ? 'Installed' : 'Missing')],
+    [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
+    [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
+  if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
+  $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
+    const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
+  }));
+  if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
+  else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same Wi-Fi as the Pi. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
+  else if (!s.media) headline('One more step: a voice pack', 'Autodarts WLED needs a Darts-Caller voice pack. On the Pi, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
+  else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
+  else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the Pi\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
+  else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
+  renderPulseSupport();
 }
 function refreshStatus() {
   if (busy) { setTimeout(refreshStatus, 300); return; }  // runs once the current action is done
-  return operation(async () => {
-    const s = await api('status');
-    const running = Object.values(s.services).every(Boolean);
-    const checks = [
-      [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : 'Not responding at ' + config.wled_ip],
-      [s.configured, 'Board', s.configured ? 'Board ID set' : 'Board ID missing'],
-      [s.autodarts, 'Autodarts on this Pi', s.autodarts ? 'Running' : 'Not reachable'],
-      [s.media, 'Caller voice pack', s.media ? 'Installed' : 'Missing'],
-      [running, 'Light services', running ? 'Running' : 'Paused or stopped'],
-      [s.signed_in, 'Autodarts sign-in', s.signed_in ? 'Signed in' : 'Not signed in yet']];
-    $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
-      const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', label), element('span', detail)); return li;
-    }));
-    if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
-    else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same Wi-Fi as the Pi. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
-    else if (!s.media) headline('One more step: a voice pack', 'Autodarts WLED needs a Darts-Caller voice pack. On the Pi, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
-    else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
-    else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the Pi\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
-    else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
-  });
+  if (!lastStatus) headline('Checking your board…', '', null);
+  return operation(async () => { lastStatus = await api('status'); renderStatus(lastStatus); });
 }
 $('refresh').onclick = refreshStatus;
-function startLights() { return operation(async () => { notice((await api('start')).message); }, 'Starting your lights…').then(() => { if (!$('app').hidden && !document.querySelector('[data-panel=overview]').hidden) refreshStatus(); }); }
+function startLights() {
+  return operation(async () => { notice(serverText((await api('start')).message)); }, 'Starting your lights…')
+    .then(() => { if (!$('app').hidden && !document.querySelector('[data-panel=overview]').hidden) refreshStatus(); });
+}
 
-// ---------- editor rendering ----------
+// ---------- lights ----------
+function renderPulseSupport() {
+  const s = lastStatus;
+  $('pulseSupport').textContent = !s || s.darts === undefined ? '' :
+    t(s.darts ? 'Your board reports each dart, so the pulse can work.' : 'Your board did not report single darts yet. Check again during a game.');
+}
+function renderLights() {
+  $('brightness').value = config.brightness; $('brightnessValue').textContent = Math.round(config.brightness / 2.55) + '%';
+  $('colors').replaceChildren(...Object.entries(colorNames).map(([key, [name, help]]) => {
+    const card = element('div', '', 'colorcard');
+    const swatch = button('', () => openPicker(key), 'swatch');
+    swatch.id = 'swatch-' + key; swatch.setAttribute('aria-label', t('Choose {name} color', {name: t(name)})); swatch.style.backgroundColor = hex(config.colors[key]);
+    card.append(swatch, element('h3', t(name)), element('small', t(help)), button(t('Test'), () => test(key)));
+    return card;
+  }));
+  $('pulseOn').checked = config.dart_pulse; $('pulseOptions').hidden = !config.dart_pulse;
+  $('pulseDepth').value = config.dart_pulse_depth; $('pulseSpeed').value = config.dart_pulse_ms;
+  renderPulseSupport();
+}
+$('brightness').oninput = () => { config.brightness = Number($('brightness').value); $('brightnessValue').textContent = Math.round(config.brightness / 2.55) + '%'; changed(); };
+$('pulseOn').onchange = () => { config.dart_pulse = $('pulseOn').checked; $('pulseOptions').hidden = !config.dart_pulse; changed(); };
+$('pulseDepth').oninput = () => { config.dart_pulse_depth = Number($('pulseDepth').value); changed(); };
+$('pulseSpeed').oninput = () => { config.dart_pulse_ms = Number($('pulseSpeed').value); changed(); };
+$('testPulse').onclick = () => operation(async () => { notice(serverText((await api('preview', {config, event: 'dart_pulse'})).message)); }, 'Watch your ring: three dart pulses…');
+function test(event) {
+  return operation(async () => { notice(serverText((await api('preview', {config, event})).message)); }, 'Testing on your board for three seconds…');
+}
+
+// ---------- effects: parse and build Darts-WLED codes ----------
+function parseCode(code) {
+  const parts = String(code).split('|').map(s => s.trim());
+  const name = parts.shift().toLowerCase();
+  if (!name || name === 'ps' || name === 'x') return null;
+  const r = {name, colors: [], s: null, i: null, p: null, d: null, extra: []};
+  for (const part of parts) {
+    const m = /^([sipd]):?(\d{1,3})$/i.exec(part);
+    if (colorHex(part.toLowerCase())) r.colors.push(part.toLowerCase());
+    else if (m) r[m[1].toLowerCase()] = Number(m[2]);
+    else r.extra.push(part);
+  }
+  return r;
+}
+function buildCode(r) {
+  const out = [r.name, ...r.colors];
+  for (const k of ['s', 'i', 'p', 'd']) if (r[k] !== null) out.push(k + r[k]);
+  return [...out, ...r.extra].join('|');
+}
+function preview(name, colors) {
+  const ring = element('span', '', 'ring anim-' + ((animInfo(name) || [])[2] || 'solid'));
+  ring.style.setProperty('--c1', colorHex(colors[0]) || '#bcf36b');
+  ring.style.setProperty('--c2', colorHex(colors[1]) || colorHex(colors[0]) || '#4d8cff');
+  ring.setAttribute('aria-hidden', 'true');
+  return ring;
+}
+function momentRow(key, code, open) {
+  const row = button('', open, 'moment');
+  const r = parseCode(code), boot = key === 'boot';
+  const name = r ? r.name : code;
+  const detail = !r ? t('Advanced effect') : [animName(r.name), ...r.colors.map(c => t((COLORS.find(x => x[0] === c) || [])[1]))]
+    .concat(r.d !== null ? [r.d + ' s'] : []).join(' · ');
+  const text = element('span', '', 'mtext');
+  text.append(element('strong', boot ? t('Start-up animation') : momentLabel(key)), element('small', detail));
+  row.append(preview(name, r ? r.colors : []), text, element('span', '›', 'chev'));
+  row.setAttribute('aria-label', (boot ? t('Start-up animation') : momentLabel(key)) + ': ' + detail);
+  return row;
+}
+function renderEffects() {
+  $('effects').replaceChildren(...Object.entries(config.effects).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  $('bootMoment').replaceChildren(momentRow('boot', config.boot_effect, () => openSheet('boot')));
+}
+$('addScore').onclick = () => {
+  const value = $('score').value, n = Number(value);
+  if (!value || !Number.isInteger(n) || n < 0 || n > 180) return notice(t('Enter a score from 0 to 180.'), true);
+  if ('score_' + n in config.effects) return notice(t('This score already has an effect.'), true);
+  config.effects['score_' + n] = 'rainbow|d6'; $('score').value = ''; renderEffects(); changed(); openSheet('score_' + n);
+};
+
+// ---------- effect sheet ----------
+function sheetCode() { return sheet.key === 'boot' ? config.boot_effect : config.effects[sheet.key]; }
+function setSheetCode(code) {
+  if (sheet.key === 'boot') config.boot_effect = code; else config.effects[sheet.key] = code;
+  changed(); renderEffects(); renderSheet();
+}
+function update(fn) { const r = parseCode(sheetCode()); if (!r) return; fn(r); setSheetCode(buildCode(r)); }
+function segmented(target, options, current, choose) {
+  target.replaceChildren(...options.map(([value, label]) => {
+    const b = button(label, () => choose(value));
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(value === current));
+    return b;
+  }));
+}
+function chips(target, current, allowNone, choose) {
+  const items = [[null, t(allowNone ? 'None' : 'Automatic'), null], ...COLORS.map(([n, label, h]) => [n, t(label), h])];
+  target.replaceChildren(...items.map(([name, label, h]) => {
+    const b = button('', () => choose(name), 'chip');
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(name === current)); b.setAttribute('aria-label', label); b.title = label;
+    if (h) b.style.setProperty('--chip', h); else b.textContent = label;
+    return b;
+  }));
+}
+function renderSheet() {
+  const boot = sheet.key === 'boot', code = sheetCode(), r = parseCode(code);
+  $('sheetTitle').textContent = boot ? t('Start-up animation') : momentLabel(sheet.key);
+  $('sheetSimple').hidden = !r;
+  $('sheetAdvancedNote').hidden = !!r && !r.extra.length;
+  if (!r) $('codeBox').open = true;
+  $('codeInput').value = code;
+  $('sheetRemove').hidden = boot || sheet.key in momentNames;
+  if (!r) return;
+  const available = name => !wledEffects || wledEffects.some(n => n.toLowerCase() === name) ;
+  $('animGrid').replaceChildren(...ANIMS.filter(([name]) => available(name) && (boot || name !== 'lighthouse')).map(([name, label]) => {
+    const b = button('', () => update(x => { x.name = name; }), 'anim');
+    b.setAttribute('aria-pressed', String(r.name === name));
+    b.append(preview(name, boot ? [] : r.colors), element('span', t(label)));
+    return b;
+  }));
+  const others = (wledEffects || []).filter(n => !animInfo(n) && !n.startsWith('RSVD') && n !== '-');
+  $('otherWrap').hidden = !others.length && animInfo(r.name);
+  const select = $('otherAnim');
+  select.replaceChildren(element('option', t('Choose…')), ...others.map(n => { const o = element('option', n); o.value = n.toLowerCase(); return o; }));
+  select.options[0].value = '';
+  if (!animInfo(r.name)) {
+    if (![...select.options].some(o => o.value === r.name)) { const o = element('option', r.name); o.value = r.name; select.append(o); }
+    select.value = r.name;
+  }
+  $('colorWrap').hidden = boot; $('durationWrap').hidden = boot;
+  if (boot) {
+    const sp = config.boot_speed;
+    segmented($('speedSeg'), [[80, t('Slow')], [150, t('Normal')], [220, t('Fast')]], sp < 115 ? 80 : sp > 185 ? 220 : 150,
+      v => { config.boot_speed = v; changed(); renderSheet(); });
+    return;
+  }
+  chips($('color1'), r.colors[0] || null, false, n => update(x => { x.colors = n ? [n, ...x.colors.slice(1)] : []; }));
+  $('color2Wrap').hidden = !r.colors[0];
+  chips($('color2'), r.colors[1] || null, true, n => update(x => { x.colors = n ? [x.colors[0], n] : x.colors.slice(0, 1); }));
+  const s = r.s === null ? null : r.s < 100 ? 60 : r.s > 170 ? 200 : 128;
+  segmented($('speedSeg'), [[60, t('Slow')], [null, t('Normal')], [200, t('Fast')]], s, v => update(x => { x.s = v; }));
+  const durations = [[null, t('Standard')], [2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
+  if (r.d !== null && !durations.some(([v]) => v === r.d)) durations.push([r.d, r.d + ' s']);
+  segmented($('durationSeg'), durations, r.d, v => update(x => { x.d = v; }));
+}
+async function openSheet(key) {
+  sheet = {key}; renderSheet(); $('codeBox').open = !parseCode(sheetCode()); $('effectSheet').showModal();
+  if (!wledEffects && config.wled_ip) {
+    try { const d = await api('effects', {config}); wledEffects = d.effects; if (sheet) renderSheet(); } catch (e) { /* suggestions are optional */ }
+  }
+}
+$('otherAnim').onchange = () => { if ($('otherAnim').value) update(x => { x.name = $('otherAnim').value; }); };
+$('codeInput').onchange = () => {
+  const code = $('codeInput').value.trim();
+  if (!code) return notice(t('The effect code cannot be empty.'), true);
+  setSheetCode(code);
+};
+$('sheetTest').onclick = () => test(sheet.key);
+$('sheetDone').onclick = () => $('effectSheet').close();
+$('sheetRemove').onclick = () => { delete config.effects[sheet.key]; changed(); renderEffects(); $('effectSheet').close(); };
+$('effectSheet').addEventListener('close', () => { sheet = null; });
+
+// ---------- settings ----------
 function addField(key) {
   const [name, help, min, max, group] = fields[key];
-  const label = element('label', name), input = element('input');
+  const label = element('label'), input = element('input');
+  label.append(element('span', t(name)));
   input.id = 'field-' + key; input.value = config[key];
   input.type = typeof config[key] === 'number' ? 'number' : 'text';
   if (min !== null) { input.min = min; input.max = max; input.step = 1; input.inputMode = 'numeric'; }
-  if (key === 'boot_effect') input.setAttribute('list', 'effectNames');
   if (key === 'wled_ip') input.inputMode = 'decimal';
   input.spellcheck = false;
   input.oninput = () => { config[key] = input.type === 'number' ? Number(input.value) : input.value.trim(); changed(); };
   if (key === 'board_id') input.onchange = () => { const m = input.value.match(UUID); if (m) { input.value = config.board_id = m[0].toLowerCase(); changed(); } };
-  label.append(input); if (help) label.append(element('small', help));
+  label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
 function render() {
-  for (const id of ['connection', 'colors', 'effects', 'boot', 'timers']) $(id).replaceChildren();
+  for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
-  $('brightness').value = config.brightness; $('brightnessValue').textContent = Math.round(config.brightness / 2.55) + '%';
-  for (const [key, [name, help]] of Object.entries(colorNames)) {
-    const card = element('div', '', 'colorcard');
-    const swatch = button('', () => openPicker(key), 'swatch');
-    swatch.id = 'swatch-' + key; swatch.setAttribute('aria-label', 'Choose ' + name + ' color'); swatch.style.backgroundColor = hex(config.colors[key]);
-    card.append(swatch, element('h3', name), element('small', help), button('Test', () => test(key)));
-    $('colors').append(card);
-  }
-  renderEffects(); updateSavebar();
+  renderLights(); renderEffects(); updateSavebar();
 }
-function renderEffects() {
-  $('effects').replaceChildren(...Object.entries(config.effects).map(([key, value]) => {
-    const card = element('div', '', 'effect'), label = element('label', effectLabel(key)), input = element('input');
-    input.value = value; input.maxLength = 200; input.spellcheck = false; input.setAttribute('list', 'effectNames');
-    input.oninput = () => { config.effects[key] = input.value; changed(); };
-    label.append(input); card.append(label, button('Test', () => test(key)));
-    if (!(key in effectNames)) card.append(button('Remove', () => { delete config.effects[key]; renderEffects(); changed(); }, 'link'));
-    return card;
-  }));
-}
-function test(event) {
-  return operation(async () => { notice((await api('preview', {config, event})).message); }, 'Testing on your board for three seconds…');
-}
-$('brightness').oninput = () => { config.brightness = Number($('brightness').value); $('brightnessValue').textContent = Math.round(config.brightness / 2.55) + '%'; changed(); };
-$('testBoot').onclick = () => test('boot');
-$('addScore').onclick = () => {
-  const value = $('score').value, n = Number(value);
-  if (!value || !Number.isInteger(n) || n < 0 || n > 180) return notice('Enter a score from 0 to 180.', true);
-  if ('score_' + n in config.effects) return notice('This score already has an effect.', true);
-  config.effects['score_' + n] = 'rainbow|d6'; $('score').value = ''; renderEffects(); changed();
-};
-$('fetchEffects').onclick = () => operation(async () => {
-  const d = await api('effects', {config});
-  $('effectNames').replaceChildren(...d.effects.map(name => { const o = element('option'); o.value = name; return o; }));
-  notice('Effect names loaded: start typing in an effect field to see them.');
-});
 $('search').onclick = () => search($('found'), ip => { config.wled_ip = ip; $('field-wled_ip').value = ip; changed(); });
 $('detect').onclick = () => operation(async () => {
   const d = await api('leds', {config});
-  $('ledResult').textContent = 'Your ring has ' + d.count + ' LEDs.';
-  notice('Detected ' + d.count + ' LEDs. Keep “Number of LEDs” at 0 to detect automatically.');
+  $('ledResult').textContent = t('Your ring has {n} LEDs.', {n: d.count});
+  notice(t('Detected {n} LEDs. Keep “Number of LEDs” at 0 to detect automatically.', {n: d.count}));
 });
 
 // ---------- save bar ----------
-$('discard').onclick = () => { config = clone(saved); render(); notice('Changes discarded.'); };
+$('discard').onclick = () => { config = clone(saved); render(); notice(t('Changes discarded.')); };
 $('apply').onclick = () => operation(async () => {
   const d = await api('apply', {config, revision});
-  revision = d.revision; saved = clone(config); updateSavebar(); notice(d.message, !d.applied);
+  revision = d.revision; saved = clone(config); updateSavebar(); notice(serverText(d.message), !d.applied);
 }, 'Saving and applying…');
 
 // ---------- maintenance ----------
 $('start').onclick = () => startLights();
-$('stop').onclick = () => operation(async () => notice((await api('stop')).message));
+$('stop').onclick = () => operation(async () => notice(serverText((await api('stop')).message)));
 $('diagnostics').onclick = () => operation(async () => { $('report').hidden = false; $('report').textContent = (await api('diagnostics')).message; notice(''); }, 'Running the system check…');
 $('previous').onclick = () => operation(async () => {
-  config = (await api('previous')).config; render(); notice('Previous settings loaded. Choose Save & apply to use them, or Discard.');
+  config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));
 });
 $('defaults').onclick = () => {
   const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count};
   config = Object.assign(clone(defaults), keep); render();
-  notice('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.');
+  notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };
 $('passwordForm').onsubmit = e => { e.preventDefault();
   operation(async () => { await api('password', {old: $('oldPassword').value, new: $('newPassword').value});
-    $('oldPassword').value = $('newPassword').value = ''; notice('Password changed. Other browsers are signed out.'); });
+    $('oldPassword').value = $('newPassword').value = ''; notice(t('Password changed. Other browsers are signed out.')); });
 };
 
 // ---------- color picker ----------
@@ -288,10 +463,10 @@ function syncPicker(mark = true) {
   ['red', 'green', 'blue'].forEach((id, i) => { $(id).value = exact[i]; });
   $('swatch-' + selected).style.backgroundColor = hex(exact); drawWheel();
 }
-function openPicker(key) { selected = key; hsv = toHsv(config.colors[key]); $('pickerTitle').textContent = colorNames[key][0]; syncPicker(false); $('picker').showModal(); }
+function openPicker(key) { selected = key; hsv = toHsv(config.colors[key]); $('pickerTitle').textContent = t(colorNames[key][0]); syncPicker(false); $('picker').showModal(); }
 ['hue', 'saturation', 'value'].forEach((id, i) => { $(id).oninput = () => { hsv[i] = Number($(id).value); syncPicker(); }; });
 $('hex').onchange = () => {
-  if (!/^#[\da-f]{6}$/i.test($('hex').value)) return notice('Use a hex color such as #20dc00.', true);
+  if (!/^#[\da-f]{6}$/i.test($('hex').value)) return notice(t('Use a hex color such as #20dc00.'), true);
   config.colors[selected] = [1, 3, 5].map(i => parseInt($('hex').value.slice(i, i + 2), 16)); syncPicker(false); changed();
 };
 ['red', 'green', 'blue'].forEach(id => { $(id).onchange = () => {
@@ -307,4 +482,5 @@ wheel.onpointerup = e => { if (wheel.hasPointerCapture(e.pointerId)) wheel.relea
 $('testColor').onclick = () => test(selected);
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+translatePage();
 start();

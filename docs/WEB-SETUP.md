@@ -59,13 +59,47 @@ Every other setting starts at its standard value.
 
 - **Overview** checks WLED, Board ID, local Autodarts, voice pack, light services and Caller
   sign-in, and names the single next action (for example *Start lights* or *Open sign-in page*).
-- **Lights**: brightness and the five status colors with a color wheel, RGB and hex input.
-- **Effects**: per-event and per-score effects in Darts-WLED syntax, WLED effect-name suggestions,
-  additional scores 0–180 and the start-up animation.
+- **Lights**: brightness, the five status colors with a color wheel, RGB and hex input, and the
+  optional *Pulse on every dart*.
+- **Effects**: each moment (scores, high finish, bust, game/match won, extra scores 0–180) and the
+  start-up animation, shown with an animated ring preview. Tapping a moment opens a sheet; see below.
 - **Settings**: WLED address with search, Board ID, LED count with detection, and an *Advanced*
   section for timers and recovery.
 - **Maintenance**: start/pause lights, system check, load previous or standard settings into the
   editor, change password.
+
+## Language
+
+English is the default. The menu at the top switches to Nederlands or Deutsch; the choice is kept
+in the browser (`localStorage`). Translations live in `awled/static/i18n.js`, keyed by the English
+text. Server messages are translated in the browser by the same table. Terminal output stays English.
+
+## Effects
+
+The sheet for a moment offers:
+
+- **Animation**: friendly names (Steady, Breathe, Blink, Strobe, Heartbeat, Rainbow, Color cycle,
+  Random colors, Running light, Chase, Scanner, Meteor, Fire, Fireworks, Twinkle, Sparkle,
+  Lightning, Fade) mapped to WLED effect names. Animations your WLED lacks are hidden once its effect
+  list has loaded; every other WLED effect is under *Other WLED animation*.
+- **Colors**: main and optional second color from Darts-WLED's color list (`red1`, `darkorange1`,
+  `orange`, `gold1`, `yellow1`, `green1`, `springgreen1`, `dodgerblue1`, `blue`, `purple1`,
+  `magenta`, `deeppink1`, `white`), or *Automatic* for the animation's own colors.
+- **Speed**: Slow (`s60`), Normal (no option) or Fast (`s200`).
+- **How long**: Standard (the *Effect duration* setting) or 2/3/5/8 seconds (`d…`).
+- **Advanced: effect code**: the generated Darts-WLED code, editable. Codes the sheet cannot
+  represent (presets `ps|3`, random `x`, endpoints `e:…`, unknown colors) are kept as-is.
+
+For the start-up animation the sheet sets the WLED effect name and the start-up speed.
+
+## Pulse on every dart
+
+When enabled, the status proxy compares the local board's dart count (`numThrows`, or the length of
+`throws`, from `http://127.0.0.1:3180/api/state`) between polls during your own turn (green). Each
+increase sends WLED a brightness dip with a transition and then restores the brightness; the color
+and any running effect stay. *Strength* is how much dimmer (10–90 %), *Speed* the total time
+(0.3–2 s). The proxy logs once whether the board reports darts, and the overview shows it.
+The board's cameras also see the ring, so keep the pulse subtle if darts are missed.
 
 ## Editing, testing and saving
 

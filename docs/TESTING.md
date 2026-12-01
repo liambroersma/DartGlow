@@ -35,7 +35,7 @@ with an installed shutdown unit. WSL is not native Windows support.
 
 ## Automated tests and GitHub Actions
 
-Tests cover web access (pairing, password, sessions, throttling, host/origin checks),
+Tests cover settings migration, dart-pulse logic, effect-code previews, web access (pairing, password, sessions, throttling, host/origin checks),
 Save & apply, WLED search filtering, status priority/takeout, repeated 401/token comparison/cooldown, settings,
 mocked LED autodetection and overrides, upstream arguments, manifests/hashes/architecture,
 failures before activation, Linux release switching, mocked preview recovery, uninstall
@@ -64,6 +64,10 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
+- **Dart pulse dart detection.** Whether the local board API reports a per-turn dart count
+  (`numThrows` or `throws`) is not yet confirmed; the proxy logs it once and the overview shows it.
+  Also unconfirmed: whether the dip disturbs camera detection at the default strength.
+- Effect sheet codes on real WLED firmware, including colors from the offered list and `s`/`d` options.
 
 - A fully clean installation without existing tokens/media; a valid voice pack is required.
 - Fresh OAuth device login and forced token renewal.

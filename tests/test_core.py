@@ -60,7 +60,8 @@ def functions_from_proxy():
     # Execute exact production functions without starting hardware or reading /proc.
     tree=ast.parse((Path(__file__).parents[1]/'awled/proxy.py').read_text(encoding='utf-8'))
     subset=ast.Module(body=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name in ('get_mode','color_command','is_status_command')],type_ignores=[])
-    ns={};exec(compile(subset,'proxy.py','exec'),ns);return ns
+    from awled import pulse
+    ns={'dart_count':pulse.dart_count};exec(compile(subset,'proxy.py','exec'),ns);return ns
 
 class TakeoutTests(unittest.IsolatedAsyncioTestCase):
     async def mode(self,status,own,connected=True,running=True):

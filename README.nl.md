@@ -1,21 +1,26 @@
 # Autodarts WLED
 
-[English](README.md) | Nederlands
+[English](README.md) | Nederlands | [Deutsch](README.de.md)
 
 **Een lichtring die je dartspel volgt.** Groen als jij aan de beurt bent, geel terwijl je je
 pijlen pakt, blauw voor je tegenstander, en een animatie bij een 180, een bust of een gewonnen
 match. Je installeert het één keer op de Raspberry Pi van je Autodarts-bord; daarna stel je
 alles in vanaf je telefoon of computer.
 
-![Overzichtspagina: "Your board is ready" met een statuslijst](docs/images/overview.png)
+<p align="center">
+  <img src="docs/images/overview.png" width="49%" alt="Overzicht met statuslijst">
+  <img src="docs/images/effect-sheet.png" width="49%" alt="Animatie, kleuren, snelheid en duur kiezen">
+</p>
 
 ## Wat het doet
 
 - **Direct zien wie er gooit.** De ring toont wiens beurt het is en wanneer je je pijlen pakt.
 - **Effecten voor de grote momenten.** 180, high finish, bust, gewonnen leg en match, of elke score die je kiest.
+  Kies een animatie, kleuren, snelheid en duur door te tikken; codes zijn niet nodig.
+- **Zie elke pijl landen.** Optioneel: je ring dimt even en komt terug bij elke pijl.
 - **Een opstartanimatie** terwijl het bord opstart, en lichten uit als de Pi afsluit.
 - **Herstelt zichzelf** na wifi-haperingen, Autodarts-aanmeldproblemen of een herstart van WLED.
-- **Een eenvoudige webpagina** met kleurenwiel, testknoppen voor effecten en een statusoverzicht.
+- **Een eenvoudige webpagina** op je telefoon of computer, in het Nederlands, Engels of Duits.
 - **Laat Autodarts met rust.** Je bestaande Autodarts-installatie en -instellingen blijven zoals ze zijn.
 
 ## Wat je nodig hebt
@@ -60,31 +65,38 @@ Dat is de laatste terminalstap voor dagelijks gebruik.
 
 ## Eerste setup (ongeveer twee minuten)
 
-1. **Koppelen.** Vul de koppelcode in en kies een wachtwoord voor de pagina. Je browser onthoudt je.
-2. **Vind je verlichting.** Tik op *Search my network* en kies je WLED, of typ het adres.
+1. **Koppelen.** Kies rechtsboven *Nederlands*, vul de koppelcode in en kies een wachtwoord. Je browser onthoudt je.
+2. **Vind je verlichting.** Tik op *Zoek in mijn netwerk* en kies je WLED, of typ het adres.
 3. **Je bord.** Plak je Autodarts Board ID (een link waarin het staat werkt ook).
-4. **Lichttest.** De ring wordt drie seconden groen. *Yes, it works* slaat alles op en start het.
+4. **Lichttest.** De ring wordt drie seconden groen. *Ja, het werkt* slaat alles op en start het.
 
 Kleuren, helderheid, effecten en timers krijgen standaardwaarden; die pas je aan wanneer je wilt.
 
 **Voicepack (eenmalig):** meldt het overzicht dat een voicepack ontbreekt, start dan op de Pi
 `~/.local/bin/autodarts-wled` en kies **11** om je voicepackmap te importeren. Open daarna het
-overzicht opnieuw en volg de stap die het toont (meestal *Sign in to Autodarts*).
+overzicht opnieuw en volg de stap die het toont (meestal *Meld je aan bij Autodarts*).
 
 ## Dagelijks gebruik
 
 | Pagina | Wat je er doet |
 | --- | --- |
-| **Overview** | Zien of je bord klaar is. Is er iets nodig, dan toont het de ene stap die je moet doen. |
-| **Lights** | Helderheid en de kleur voor *My turn*, *Pick up darts*, *Opponent*, *Offline* en *Calibration*. |
-| **Effects** | Animaties per score of gebeurtenis, plus de opstartanimatie. Alles heeft een *Test*-knop. |
-| **Settings** | WLED-adres, Board ID en aantal leds. Timers en herstel staan ingeklapt onder *Advanced*. |
-| **Maintenance** | Verlichting pauzeren of starten, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
+| **Overzicht** | Zien of je bord klaar is. Is er iets nodig, dan toont het de ene stap die je moet doen. |
+| **Verlichting** | Helderheid, de kleur voor *Mijn beurt*, *Pijlen pakken*, *Tegenstander*, *Offline* en *Kalibratie*, en *Puls bij elke pijl*. |
+| **Effecten** | Tik op een moment (180, bust, leg gewonnen…) en kies animatie, kleuren, snelheid en duur. |
+| **Instellingen** | WLED-adres, Board ID en aantal leds. Timers en herstel staan ingeklapt onder *Geavanceerd*. |
+| **Onderhoud** | Verlichting pauzeren of starten, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
 
 *Test* laat een wijziging drie seconden op je bord zien en zet daarna je verlichting terug,
-zonder op te slaan. Tevreden? Eén knop — **Save & apply** — slaat het op en activeert het.
+zonder op te slaan. Tevreden? Eén knop — **Opslaan & toepassen** — slaat het op en activeert het.
 
-De webpagina is voorlopig Engelstalig; een Nederlandse taalkeuze staat gepland.
+<p align="center"><img src="docs/images/effects.png" width="70%" alt="Effectenpagina met een voorbeeld per moment"></p>
+
+### Puls bij elke pijl
+
+Zet hem aan onder *Verlichting*. Landt er tijdens jouw beurt een pijl, dan dimt de ring even en
+komt terug, zodat je de treffer ziet. Met *Sterkte* en *Snelheid* stel je het gevoel in; *Test de
+puls* laat het drie keer zien. De camera's van je bord zien de ring ook: worden er pijlen gemist
+terwijl de puls aan staat, maak hem dan subtieler. Het overzicht laat zien of je bord losse pijlen meldt.
 
 ## Als iets niet werkt
 
@@ -92,8 +104,8 @@ De webpagina is voorlopig Engelstalig; een Nederlandse taalkeuze staat gepland.
   Controleer dat je telefoon op hetzelfde wifi zit als de Pi, niet op mobiele data.
 - **Koppelcode of adres kwijt.** Op de Pi: `~/.local/bin/autodarts-wled web`
 - **Wachtwoord vergeten.** Op de Pi: `~/.local/bin/autodarts-wled reset-password`, en koppel opnieuw.
-- **Verlichting reageert niet.** Controleer stroom en wifi van de ring, dan *Settings → Search for WLED*.
-- **Kom je er niet uit?** *Maintenance → Run system check* laat zien wat er niet werkt.
+- **Verlichting reageert niet.** Controleer stroom en wifi van de ring, dan *Instellingen → Zoek WLED*.
+- **Kom je er niet uit?** *Onderhoud → Systeemcontrole uitvoeren* laat zien wat er niet werkt.
 
 ## Bijwerken
 

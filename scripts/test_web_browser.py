@@ -21,7 +21,7 @@ def simulated(action,body):
     if action=='config':return {'config':settings,'revision':web.revision(settings),'defaults':DEFAULT}
     if action=='status':
         return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
-                'media':state['media'],'signed_in':True,'autodarts':True,
+                'media':state['media'],'signed_in':True,'autodarts':True,'darts':True,
                 'services':{u:state['running'] for u in web.linux.UNITS}}
     if action in ('save','apply'):
         if body['revision']!=web.revision(settings):raise web.Conflict('Reload required')
@@ -32,7 +32,7 @@ def simulated(action,body):
         return {'message':'Test finished. Your previous lighting is back.'}
     if action=='discover':return {'devices':[{'ip':'192.168.1.77','name':'Dart ring','leds':153,'version':'0.15.0'}]}
     if action=='leds':return {'count':153}
-    if action=='effects':return {'effects':['Solid','Rainbow','Lighthouse']}
+    if action=='effects':return {'effects':['Solid','Blink','Breathe','Rainbow','Lighthouse','Fire Flicker','Pacifica']}
     if action=='diagnostics':return {'message':'WLED : reachable\nLEDs : 153'}
     if action=='previous':return {'config':DEFAULT}
     if action=='start':state['running']=True;return {'message':'Your lights are running with the saved settings.'}
@@ -98,16 +98,51 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.screenshot(path=str(shots/'color-picker.png'))
             page.get_by_role('button',name='Close color picker').click()
             expect(page.locator('#savebar')).to_be_visible()
-            # Effects: add a score, then save everything with one button.
+            # Dart pulse: switch on, adjust and test without saving.
+            page.locator('.switch').click()
+            expect(page.locator('#pulseOptions')).to_be_visible()
+            page.locator('#pulseDepth').fill('70')
+            page.get_by_role('button',name='Test pulse').click()
+            expect(page.locator('#notice')).to_contain_text('Test finished')
+            assert previews[-1]['event']=='dart_pulse' and previews[-1]['config']['dart_pulse_depth']==70
+            expect(page.locator('#pulseSupport')).to_contain_text('reports each dart')
+            # Effects: add a score and build its effect without typing codes.
             page.get_by_role('tab',name='Effects').click()
+            expect(page.get_by_role('button',name='180!: Rainbow · 6 s')).to_be_visible()
             page.locator('#score').fill('42');page.locator('#addScore').click()
-            expect(page.get_by_label('Score 42',exact=True)).to_have_value('rainbow|d6')
-            page.get_by_label('Score 42',exact=True).fill('blink|red1')
+            expect(page.locator('#sheetTitle')).to_have_text('Score 42')
+            page.locator('#animGrid').get_by_role('button',name='Blink').click()
+            page.locator('#color1').get_by_role('radio',name='Red').click()
+            page.locator('#durationSeg').get_by_role('radio',name='5 s').click()
+            expect(page.locator('#codeInput')).to_have_value('blink|red1|d5')
+            expect(page.locator('#otherAnim option')).to_have_count(2)  # Choose… + Pacifica
+            page.screenshot(path=str(shots/'effect-sheet.png'))
+            page.get_by_role('button',name='Test on my board').click()
+            expect(page.locator('#notice')).to_contain_text('Test finished')
+            assert previews[-1]['event']=='score_42'
+            page.get_by_role('button',name='Done').click()
+            expect(page.get_by_role('button',name='Score 42: Blink · Red · 5 s')).to_be_visible()
+            page.screenshot(path=str(shots/'effects.png'),full_page=True)
+            # Advanced codes stay editable.
+            page.get_by_role('button',name='Score 26: Random colors').click()
+            page.locator('#codeBox summary').click()
+            page.locator('#codeInput').fill('ps|4');page.locator('#codeInput').press('Tab')
+            expect(page.locator('#sheetAdvancedNote')).to_be_visible()
+            page.get_by_role('button',name='Done').click()
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             expect(page.locator('#savebar')).to_be_hidden()
-            assert settings['effects']['score_42']=='blink|red1' and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
-            page.locator('#fetchEffects').click();expect(page.locator('#effectNames option')).to_have_count(3)
+            assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['score_26']=='ps|4'
+            assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
+            # Language: Dutch and German, remembered after reload.
+            page.locator('#lang').select_option('nl')
+            expect(page.get_by_role('tab',name='Overzicht')).to_be_visible()
+            expect(page.get_by_role('button',name='180!: Regenboog · 6 s')).to_be_visible()
+            page.reload();expect(page.get_by_role('tab',name='Effecten')).to_be_visible()
+            page.screenshot(path=str(shots/'dutch.png'),full_page=True)
+            page.locator('#lang').select_option('de')
+            expect(page.get_by_role('tab',name='Übersicht')).to_be_visible()
+            page.locator('#lang').select_option('en')
             # Settings and maintenance.
             page.get_by_role('tab',name='Settings').click()
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
@@ -120,6 +155,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#savebar')).to_be_hidden()
             page.get_by_role('tab',name='Overview').click()
             expect(page.locator('#headTitle')).to_have_text('Your lights are paused')
+            expect(page.locator('#checks')).to_contain_text('Board reports darts')
             page.get_by_role('button',name='Start lights').click()
             expect(page.locator('#headTitle')).to_have_text('Your board is ready')
             page.screenshot(path=str(shots/'web-desktop.png'),full_page=True)
@@ -138,6 +174,6 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(other.locator('#loginView')).to_be_visible()
             assert not errors,errors
             browser.close()
-            print('Browser smoke tests passed: pairing, first setup, light test, colors, effects, save & apply, maintenance, sign-in and mobile layout.')
+            print('Browser smoke tests passed: pairing, first setup, light test, colors, dart pulse, effect picker, languages, save & apply, maintenance, sign-in and mobile layout.')
     finally:
         server.shutdown();server.server_close();thread.join()

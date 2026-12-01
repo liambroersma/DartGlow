@@ -1,21 +1,26 @@
 # Autodarts WLED
 
-English | [Nederlands](README.nl.md)
+English | [Nederlands](README.nl.md) | [Deutsch](README.de.md)
 
 **A light ring that follows your darts game.** Green when it's your turn, yellow while you
 pull your darts, blue for your opponent, and an animation for a 180, a bust or a won match.
 Install it once on the Raspberry Pi of your Autodarts board; after that you set everything
 up from your phone or computer.
 
-![Overview page: "Your board is ready" with a status checklist](docs/images/overview.png)
+<p align="center">
+  <img src="docs/images/overview.png" width="49%" alt="Overview: “Your board is ready” with a status checklist">
+  <img src="docs/images/effect-sheet.png" width="49%" alt="Choosing an animation, colors, speed and duration for a moment">
+</p>
 
 ## What it does
 
 - **Your turn, at a glance.** The ring shows whose turn it is and when to collect your darts.
 - **Effects for the big moments.** 180, high finish, bust, game and match won, or any score you choose.
+  Pick an animation, colors, speed and duration by tapping; no codes needed.
+- **See every dart land.** Optional: your ring briefly dims and comes back on each dart.
 - **A start-up animation** while the board starts, and lights off when the Pi shuts down.
 - **Recovers by itself** after Wi-Fi hiccups, Autodarts sign-in problems or a WLED restart.
-- **A simple web page** to pick colors with a color wheel, test effects on your board and check status.
+- **A simple web page** on your phone or computer, in English, Nederlands or Deutsch.
 - **Leaves Autodarts alone.** Your existing Autodarts installation and settings stay as they are.
 
 ## What you need
@@ -76,13 +81,24 @@ Then open the overview again and follow the next step it shows (usually *Sign in
 | Page | What you do there |
 | --- | --- |
 | **Overview** | See whether your board is ready. If something needs attention, it shows the one thing to do. |
-| **Lights** | Brightness, and the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*. |
-| **Effects** | Animations per score or event, plus the start-up animation. Every item has a *Test* button. |
+| **Lights** | Brightness, the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*, and *Pulse on every dart*. |
+| **Effects** | Tap a moment (180, bust, game won…) and choose an animation, colors, speed and duration. |
 | **Settings** | WLED address, Board ID and LED count. Timing and recovery are tucked away under *Advanced*. |
 | **Maintenance** | Pause or start the lights, run a system check, go back to previous or standard settings, change password. |
 
 *Test* shows a change on your board for three seconds and then restores your lighting, without
 saving. When you are happy, one button — **Save & apply** — saves and activates it.
+
+The language menu at the top switches between English, Nederlands and Deutsch.
+
+<p align="center"><img src="docs/images/effects.png" width="70%" alt="Effects page: each moment with a live preview of its animation"></p>
+
+### Pulse on every dart
+
+Switch it on under *Lights*. When a dart lands during your turn, the ring briefly dims and comes
+back, so you see the hit. *Strength* and *Speed* set how it feels; *Test pulse* shows it three times.
+Your board's cameras also see the ring: if darts are missed while the pulse is on, make it more
+subtle. The overview tells you whether your board reports single darts.
 
 ## If something doesn't work
 
@@ -143,6 +159,16 @@ The installer enables *linger* for your user (services start at boot without a l
 `awled-poweroff.service`, which switches WLED off at shutdown. Uninstall (menu 10, type **REMOVE**)
 removes the services and menu and keeps settings, releases, media and tokens.
 
+### Effects under the hood
+
+The web app writes [Darts-WLED effect codes](https://github.com/Peschi90/darts-wled): a WLED
+animation name, colors from Darts-WLED's color list, and options `s` (speed), `i` (intensity),
+`p` (palette) and `d` (seconds), separated by `|`, for example `blink|red1|d5`. Presets (`ps|3`),
+random choices and endpoints still work through *Advanced: effect code*.
+
+The dart pulse is done by the status proxy: it watches the local board's dart count during your own
+turn and briefly lowers WLED brightness with a transition; color and running effect stay unchanged.
+
 ### Status colors and behavior
 
 Priority: offline/stopped → orange; calibration → purple; opponent during takeout → blue;
@@ -152,7 +178,7 @@ syntax such as `rainbow|d6` and `blink|red1`; complex expressions can only be fu
 
 ### Documentation
 
-- [Web app and access](docs/WEB-SETUP.md)
+- [Web app, effects, dart pulse and access](docs/WEB-SETUP.md)
 - [Operations, migration and recovery](docs/OPERATIONS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)
 - [Upstream versions and distribution rights](docs/UPSTREAM.md)
