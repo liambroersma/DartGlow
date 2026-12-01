@@ -4,11 +4,11 @@
 Local Autodarts :3180 ----------------------------+
 Autodarts cloud (match state) <-- Caller sign-in  |
                 |                                 |
-        DartGlow light service (awled-proxy): status colors, effects,
+        DartGlow light service (dartglow-lights): status colors, effects,
         dart pulse, start-up animation, heartbeat, recovery --> WLED
 
-Darts-Caller (awled-caller): Autodarts sign-in (tokens) and the caller voice
-Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, systemctl --user
+Darts-Caller (dartglow-caller): Autodarts sign-in (tokens) and the caller voice
+Phone / PC on home network --> web app :8089 (dartglow-web) --> settings, preview, systemctl --user
 ```
 
 DartGlow decides the status color from the local board state and the Autodarts match state, and
@@ -24,7 +24,7 @@ other program connects to it any more.
 - `cli.py`: setup, settings, diagnostics and preview with finally-based recovery.
 - `media.py`: protected import of user-provided voice packs.
 - `web.py` + `static/`: home-network web app (first setup, dashboard, Save & apply). Separate
-  `awled-web` service that keeps running while the light services are stopped.
+  `dartglow-web` service that keeps running while the light services are stopped.
 - `access.py`: pairing code, scrypt owner password and hashed session tokens for the web app.
 - `discover.py`: WLED search on the Pi's own private /24 network and the Pi's own addresses.
 - `engine.py`: DartGlow's effect engine, an independent implementation (no Darts-WLED code):

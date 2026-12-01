@@ -2,15 +2,15 @@
 
 ## Files and permissions
 
-- `~/.local/share/autodarts-wled/releases/<content-hash>`: integration code and verified binaries.
-- `~/.local/share/autodarts-wled/current`: atomically switched active-release symlink.
-- `~/.local/share/autodarts-wled/previous`: previous release checkpoint.
-- `~/.config/autodarts-wled/config.json`: settings, mode 0600.
-- `~/.config/autodarts-wled/web-access.json`: web app password/session hashes and pairing code, mode 0600.
-- `~/.config/systemd/user/awled-*`: integration user services only.
-- `~/.config/systemd/user/awled-web.service`: the web app; enabled and started by the installer.
-- `/etc/systemd/system/awled-poweroff.service`: integration shutdown service; installed by the installer.
-- `~/.local/bin/autodarts-wled`: menu; add `~/.local/bin` to PATH for the short command.
+- `~/.local/share/dartglow/releases/<content-hash>`: integration code and verified binaries.
+- `~/.local/share/dartglow/current`: atomically switched active-release symlink.
+- `~/.local/share/dartglow/previous`: previous release checkpoint.
+- `~/.config/dartglow/config.json`: settings, mode 0600.
+- `~/.config/dartglow/web-access.json`: web app password/session hashes and pairing code, mode 0600.
+- `~/.config/systemd/user/dartglow-*`: integration user services only.
+- `~/.config/systemd/user/dartglow-web.service`: the web app; enabled and started by the installer.
+- `/etc/systemd/system/dartglow-poweroff.service`: integration shutdown service; installed by the installer.
+- `~/.local/bin/dartglow`: menu; add `~/.local/bin` to PATH for the short command.
 
 Run as the regular installation user with a working systemd user manager, for example
 through a normal SSH login. Home paths containing spaces or special characters are
@@ -24,12 +24,22 @@ or network-response-to-shell pipeline is used.
 
 The repository was renamed from `autodarts_wled` to `DartGlow`. GitHub forwards the old address,
 so existing clones keep updating. To use the new address in an existing clone (optional):
-`git -C "$HOME/autodarts-wled-source" remote set-url origin https://github.com/liambroersma/DartGlow.git`.
-The local folder name, the `autodarts-wled` command and the `awled-*` services keep their names.
+`git -C "$HOME/dartglow" remote set-url origin https://github.com/liambroersma/DartGlow.git`.
+Since the rename, the menu command is `~/.local/bin/dartglow`, the services are `dartglow-caller`,
+`dartglow-lights`, `dartglow-signin` (timer and service) and `dartglow-web`, the folders are
+`~/.config/dartglow` and `~/.local/share/dartglow`, and the shutdown unit is
+`/etc/systemd/system/dartglow-poweroff.service`. The first update with this version moves an
+installation that still uses the old names (`autodarts-wled`, `awled-*`): it moves both folders and
+leaves a link at each old name, rewrites the release links, replaces the old units (services that
+were running or enabled stay so) and the old menu command. Replacing the old shutdown unit needs
+sudo, so after an update from the web app run `~/.local/bin/dartglow` once and choose 6; until then
+the old shutdown unit keeps working through the folder link. A rollback to a release from before the
+rename gets the old unit and command names back. If both an old and a new folder exist with content,
+nothing is moved and the installer stops; move one aside by hand.
 
 Follow the [README](../README.md#install-directly-from-github) on the Pi. Private downloads
 require GitHub access. Do not copy credentials into URLs, project files or support logs.
-The project is downloaded to `~/autodarts-wled-source`; runtime data is stored separately.
+The project is downloaded to `~/dartglow`; runtime data is stored separately.
 A clone is not an installation and does not change the running services until install.sh runs.
 
 For updates, fetch and review changes, then fast-forward and rerun the installer as shown
@@ -76,7 +86,7 @@ imported from the original backup.
 Select menu option 9, or run as the installation user:
 
 ```bash
-cd ~/.local/share/autodarts-wled/current
+cd ~/.local/share/dartglow/current
 python3 -m awled.linux rollback
 ```
 
@@ -87,11 +97,11 @@ For settings-only changes, select Restore settings, then Start/restart.
 
 ## Uninstall
 
-Open `~/.local/bin/autodarts-wled`, select **10 — Uninstall** and type **REMOVE**.
+Open `~/.local/bin/dartglow`, select **10 — Uninstall** and type **REMOVE**.
 The menu describes what will be removed and retained. If the menu is unavailable:
 
 ```bash
-cd ~/.local/share/autodarts-wled/current
+cd ~/.local/share/dartglow/current
 python3 -m awled.linux uninstall
 ```
 
@@ -124,7 +134,7 @@ report connectivity, LED count and service states without printing names, Board 
 For local investigation:
 
 ```bash
-journalctl --user -u awled-proxy -u awled-caller -u awled-web --since '-10 min'
+journalctl --user -u dartglow-lights -u dartglow-caller -u dartglow-web --since '-10 min'
 ```
 
 Runtime/upstream logs may contain player names or temporary login information; redact them

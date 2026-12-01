@@ -1,4 +1,4 @@
-"""Linux lifecycle adapter. Only awled-* units and our own directories are managed."""
+"""Linux lifecycle adapter. Only DartGlow's own units, launcher and folders are managed."""
 import contextlib
 import hashlib
 import json
@@ -15,18 +15,37 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from .config import ROOT, CONFIG, load, save, validate, write_raw
+from .config import ROOT, CONFIG, LEGACY_ROOT, LEGACY_CONFIG_DIR, load, save, validate, write_raw
 
-UNITS=['awled-caller.service','awled-proxy.service','awled-auth.timer']
-# Darts-WLED ran here until DartGlow played the effects itself. Kept only to retire it on update,
-# to remove it on uninstall, and to restore it when rolling back to a release that still needs it.
-LEGACY_EFFECTS_UNIT='awled-effects.service'
-
+CALLER_UNIT='dartglow-caller.service'
+LIGHTS_UNIT='dartglow-lights.service'   # status colors, effects and boot animation (awled.proxy)
+SIGNIN_UNIT='dartglow-signin.service'   # Autodarts sign-in recovery (awled.auth)
+SIGNIN_TIMER='dartglow-signin.timer'
+UNITS=[CALLER_UNIT,LIGHTS_UNIT,SIGNIN_TIMER]
 # The web app is not part of the light services: it keeps running while lights are stopped.
-WEB_UNIT='awled-web.service'
+WEB_UNIT='dartglow-web.service'
 UNITDIR=Path.home()/'.config/systemd/user'
-POWEROFF_PATH=Path('/etc/systemd/system/awled-poweroff.service')
-MARKER='# Managed by autodarts-wled integration manager\n'
+POWEROFF_PATH=Path('/etc/systemd/system/dartglow-poweroff.service')
+MARKER='# Managed by DartGlow\n'
+
+# Names before the rename to DartGlow. Kept to move existing installations, to uninstall them and
+# to roll back to a release that still uses them.
+LEGACY_NAMES={'awled-caller.service':CALLER_UNIT,'awled-proxy.service':LIGHTS_UNIT,
+              'awled-auth.timer':SIGNIN_TIMER,'awled-auth.service':SIGNIN_UNIT,'awled-web.service':WEB_UNIT}
+# Darts-WLED ran as this service until DartGlow played the effects itself.
+LEGACY_EFFECTS_UNIT='awled-effects.service'
+LEGACY_POWEROFF_PATH=Path('/etc/systemd/system/awled-poweroff.service')
+LEGACY_MARKER='# Managed by autodarts-wled integration manager\n'
+
+def owned(text):
+    return text.startswith(MARKER) or text.startswith(LEGACY_MARKER)
+
+def launcher_path(legacy=False):
+    return Path.home()/'.local/bin'/('autodarts-wled' if legacy else 'dartglow')
+
+def legacy_unit(name):
+    """The pre-rename name of a unit (for rollback to an older release)."""
+    return next((old for old,new in LEGACY_NAMES.items() if new==name),name)
 
 def run(*args,check=True,**kw): return subprocess.run(list(args),check=check,**kw)
 def ctl(*args,**kw): return run('systemctl','--user',*args,**kw)
@@ -55,6 +74,29 @@ def locked():
         fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
         yield
 
+def migrate_home():
+    """Move the pre-rename folders to their DartGlow names, leaving a link at each old name so
+    older releases (rollback) and an older shutdown unit keep finding everything."""
+    moved=False
+    for old,new in ((LEGACY_ROOT,ROOT),(LEGACY_CONFIG_DIR,CONFIG.parent)):
+        if old.is_symlink() or not old.is_dir(): continue
+        if new.exists():
+            if new.is_dir() and not any(new.iterdir()): new.rmdir()
+            else: raise RuntimeError(f'Both {old} and {new} exist; nothing moved. See docs/OPERATIONS.md.')
+        new.parent.mkdir(parents=True,exist_ok=True)
+        os.rename(old,new)
+        old.symlink_to(new,target_is_directory=True)
+        moved=True
+    # Absolute paths written before the move point into the old folder.
+    prefix=str(LEGACY_ROOT)+'/'
+    current=ROOT/'current'
+    if current.is_symlink() and os.readlink(current).startswith(prefix):
+        switch(ROOT/os.readlink(current)[len(prefix):])
+    previous=ROOT/'previous'
+    if previous.is_file() and previous.read_text().strip().startswith(prefix):
+        previous.write_text(str(ROOT/previous.read_text().strip()[len(prefix):]))
+    if moved: print('Folders renamed to DartGlow; the old names now link to them.',flush=True)
+
 def conflict_check():
     for name in ['darts-caller','darts-wled','wled-proxy','darts-auth-watchdog']:
         p=ctl('show',name+'.service','-p','LoadState','--value',capture_output=True,text=True,check=False)
@@ -68,51 +110,75 @@ def conflict_check():
             try: s.bind(('127.0.0.1',port))
             except OSError: raise RuntimeError(f'Port {port} is in use; nothing changed')
 
-def units(c,legacy_effects=False):
+def units(c,legacy_effects=False,legacy_names=False):
+    """Unit files by name. legacy_names writes the pre-rename names (and marker) for rolling back
+    to an older release; legacy_effects adds that release's Darts-WLED service."""
+    name=legacy_unit if legacy_names else (lambda n:n)
+    marker=LEGACY_MARKER if legacy_names else MARKER
     current=ROOT/'current'
     common=f'WorkingDirectory={current}\nEnvironment=PYTHONUNBUFFERED=1\nUMask=0077\nNoNewPrivileges=yes\nTimeoutStopSec=10\n'
     result={}
-    services=[('caller','runtime caller'),('proxy','proxy')]
-    if legacy_effects: services.append(('effects','runtime effects'))
-    for name,module in services:
-        after=''
-        if name=='effects': after='Wants=awled-caller.service awled-proxy.service\nAfter=awled-caller.service awled-proxy.service\n'
-        result[f'awled-{name}.service']=MARKER+f'[Unit]\nDescription=DartGlow {name}\n{after}StartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
-    result['awled-auth.service']=MARKER+f'[Unit]\nDescription=DartGlow sign-in recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
-    result[WEB_UNIT]=MARKER+f'[Unit]\nDescription=DartGlow web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
-    result['awled-auth.timer']=MARKER+f'[Unit]\nDescription=DartGlow sign-in check timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
+    services=[(CALLER_UNIT,'caller','runtime caller'),(LIGHTS_UNIT,'lights','proxy')]
+    for unit,label,module in services:
+        result[name(unit)]=marker+f'[Unit]\nDescription=DartGlow {label}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+    if legacy_effects:
+        deps=f'{name(CALLER_UNIT)} {name(LIGHTS_UNIT)}'
+        result[LEGACY_EFFECTS_UNIT]=marker+f'[Unit]\nDescription=DartGlow effects (Darts-WLED)\nWants={deps}\nAfter={deps}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.runtime effects\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+    result[name(SIGNIN_UNIT)]=marker+f'[Unit]\nDescription=DartGlow sign-in recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
+    result[name(WEB_UNIT)]=marker+f'[Unit]\nDescription=DartGlow web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
+    result[name(SIGNIN_TIMER)]=marker+f'[Unit]\nDescription=DartGlow sign-in check timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
     return result
 
-def write_units(c,legacy_effects=False):
+def all_unit_names():
+    return [*UNITS,SIGNIN_UNIT,WEB_UNIT,*LEGACY_NAMES,LEGACY_EFFECTS_UNIT]
+
+def write_units(c,legacy_effects=False,legacy_names=False):
     UNITDIR.mkdir(parents=True,exist_ok=True)
-    wanted=units(c,legacy_effects)
+    wanted=units(c,legacy_effects,legacy_names)
     for name,content in wanted.items():
         p=UNITDIR/name
-        if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}')
+        if p.exists() and not owned(p.read_text()): raise RuntimeError(f'Unknown unit: {name}')
     for name,content in wanted.items():
         p=UNITDIR/name; tmp=p.with_suffix('.tmp'); tmp.write_text(content); os.replace(tmp,p)
-    if not legacy_effects: retire_legacy_effects()
+    retire([n for n in all_unit_names() if n not in wanted])
     ctl('daemon-reload')
 
-def retire_legacy_effects():
-    """Stop and remove the Darts-WLED service of older releases (only our own unit file)."""
-    p=UNITDIR/LEGACY_EFFECTS_UNIT
-    if p.is_symlink() or not p.exists() or not p.read_text().startswith(MARKER): return
-    ctl('disable','--now',LEGACY_EFFECTS_UNIT,check=False)
-    p.unlink()
-    print('Darts-WLED service removed; DartGlow plays the effects itself.',flush=True)
+def retire(names):
+    """Stop, disable and remove our own unit files with these names (other names, renamed units or
+    the Darts-WLED service of older releases). Files that are not ours are left alone."""
+    for name in names:
+        p=UNITDIR/name
+        if p.is_symlink() or not p.exists() or not owned(p.read_text()): continue
+        ctl('disable','--now',name,check=False)
+        p.unlink()
+        if name==LEGACY_EFFECTS_UNIT: print('Darts-WLED service removed; DartGlow plays the effects itself.',flush=True)
+
+def light_state():
+    """(active, enabled) light units as DartGlow names, also when they still run under old names."""
+    active,enabled=set(),set()
+    for unit in UNITS:
+        for name in (unit,legacy_unit(unit)):
+            if ctl('is-active','--quiet',name,check=False).returncode==0: active.add(unit)
+            if ctl('is-enabled','--quiet',name,check=False).returncode==0: enabled.add(unit)
+    return [u for u in UNITS if u in active],[u for u in UNITS if u in enabled]
 
 def switch(target):
     temp=ROOT/'current.new'
     temp.unlink(missing_ok=True); temp.symlink_to(target,target_is_directory=True)
     os.replace(temp,ROOT/'current')
 
-def create_launcher():
-    bindir=Path.home()/'.local/bin'; bindir.mkdir(parents=True,exist_ok=True)
-    launcher=bindir/'autodarts-wled'
-    if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Existing command will not be overwritten')
-    launcher.write_text(f'#!/bin/sh\n{MARKER}cd "{ROOT}/current"\nexec /usr/bin/python3 -m awled.cli "$@"\n')
+def launcher_owned(path):
+    return not path.is_symlink() and path.exists() and (MARKER in path.read_text() or LEGACY_MARKER in path.read_text())
+
+def create_launcher(legacy=False):
+    """The menu command: dartglow (or autodarts-wled for an older release); the other one is removed."""
+    launcher,other=launcher_path(legacy),launcher_path(not legacy)
+    launcher.parent.mkdir(parents=True,exist_ok=True)
+    if launcher.exists() and not launcher_owned(launcher): raise RuntimeError('Existing command will not be overwritten')
+    marker=LEGACY_MARKER if legacy else MARKER
+    launcher.write_text(f'#!/bin/sh\n{marker}cd "{ROOT}/current"\nexec /usr/bin/python3 -m awled.cli "$@"\n')
     launcher.chmod(0o700)
+    if launcher_owned(other): other.unlink()
 
 def download(asset,destination,arch,repo,tag):
     url=asset['url']; digest=asset['sha256']
@@ -179,15 +245,16 @@ def install(source,download_ok=False):
     arch=supported()
     import aiohttp, requests  # dependency preflight before modifications
     source=source.resolve()
+    migrate_home()
     with locked():
         current=ROOT/'current'; old=current.resolve() if current.exists() else None
         if old is None: conflict_check()
         c=load(); validate(c)
-        launcher=Path.home()/'.local/bin/autodarts-wled'
-        if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Existing command will not be overwritten')
+        for launcher in (launcher_path(),launcher_path(True)):
+            if launcher.exists() and not launcher_owned(launcher): raise RuntimeError('Existing command will not be overwritten')
         for name in units(c):
             p=UNITDIR/name
-            if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}')
+            if p.exists() and not owned(p.read_text()): raise RuntimeError(f'Unknown unit: {name}')
         manifest=json.loads((source/'upstream.lock.json').read_text())
         # A content fingerprint makes an identical reinstall a no-op.
         h=hashlib.sha256()
@@ -229,30 +296,32 @@ def install(source,download_ok=False):
             stage.rename(release)
         except BaseException:
             shutil.rmtree(stage,ignore_errors=True); raise
-        before={p.name:p.read_bytes() for p in UNITDIR.glob('awled-*') if p.is_file()}
+        before={p.name:p.read_bytes() for p in UNITDIR.iterdir() if p.name in all_unit_names() and p.is_file()} if UNITDIR.exists() else {}
         previous=(ROOT/'previous').read_bytes() if (ROOT/'previous').exists() else None
-        active=[u for u in UNITS if ctl('is-active','--quiet',u,check=False).returncode==0] if old else []
+        running=[n for n in all_unit_names() if ctl('is-active','--quiet',n,check=False).returncode==0] if old else []
+        active,enabled=light_state() if old else ([],[])
         try:
-            if old: ctl('stop',*UNITS,'awled-auth.service')
-            switch(release); save(c); write_units(c)
+            if old: ctl('stop',*UNITS,SIGNIN_UNIT)
+            switch(release); save(c); write_units(c)  # also retires units under their old names
             create_launcher()
             for folder in ('media','media-shared'): (ROOT/folder).mkdir(exist_ok=True)
             if old:
                 (ROOT/'previous').write_text(str(old))
+                if enabled: ctl('enable',*enabled)
                 if active: ctl('start',*active)
         except BaseException:
-            ctl('stop',*UNITS,'awled-auth.service',check=False)
+            ctl('stop',*UNITS,SIGNIN_UNIT,check=False)
             if old: switch(old)
             else: current.unlink(missing_ok=True)
-            for name in units(c):
+            for name in all_unit_names():
                 p=UNITDIR/name
                 if name in before: p.write_bytes(before[name])
-                elif p.exists() and p.read_text().startswith(MARKER): p.unlink()
+                elif p.exists() and owned(p.read_text()): p.unlink()
             ctl('daemon-reload')
             if previous is None: (ROOT/'previous').unlink(missing_ok=True)
             else: (ROOT/'previous').write_bytes(previous)
             shutil.rmtree(release)
-            if old and active: ctl('start',*active)
+            if old and running: ctl('start',*running,check=False)
             raise
         record_source(source); start_web(); ensure_boot(); welcome()
 
@@ -277,8 +346,8 @@ def welcome():
         print('\n  Your one-time pairing code:  '+code)
         print('  Enter it on that page and choose your own password. Do not share it.')
     else:
-        print('\n  Sign in with the password you chose. Forgot it? Run: ~/.local/bin/autodarts-wled reset-password')
-    print('\n  Show this again any time with: ~/.local/bin/autodarts-wled web\n')
+        print('\n  Sign in with the password you chose. Forgot it? Run: ~/.local/bin/dartglow reset-password')
+    print('\n  Show this again any time with: ~/.local/bin/dartglow web\n')
 
 def linger_enabled():
     r=run('loginctl','show-user',str(os.getuid()),'-p','Linger','--value',capture_output=True,text=True,check=False)
@@ -288,11 +357,11 @@ def ensure_boot():
     """Start at boot without login, and switch WLED off on shutdown. Asks sudo only when needed."""
     try:
         current=POWEROFF_PATH.exists() and POWEROFF_PATH.read_text()==poweroff_unit()
-        if linger_enabled() and current: return
+        if linger_enabled() and current and not LEGACY_POWEROFF_PATH.exists(): return
         print('Enabling start at boot (no login needed) and lights-off at shutdown; sudo may ask your password.')
         enable_boot()
     except (OSError,RuntimeError,ValueError,subprocess.CalledProcessError) as e:
-        print('Note: automatic start at boot is not enabled yet ('+str(e)+'). Choose 6 in ~/.local/bin/autodarts-wled to retry.')
+        print('Note: automatic start at boot is not enabled yet ('+str(e)+'). Choose 6 in ~/.local/bin/dartglow to retry.')
 
 def start():
     c=load(ready=True)
@@ -300,6 +369,7 @@ def start():
     ctl('enable',*UNITS); ctl('restart',*UNITS)
 
 def rollback():
+    migrate_home()
     with locked():
         old=Path((ROOT/'previous').read_text()).resolve()
         if old.parent!=ROOT/'releases' or not (old/'complete').exists(): raise RuntimeError('No valid previous release')
@@ -309,27 +379,34 @@ def rollback():
         try: old_engine=json.loads(raw).get('effects_engine','darts-wled')
         except ValueError: old_engine='darts-wled'
         legacy=(old/'bin'/'darts-wled').is_dir() and old_engine!='dartglow'
-        active=[u for u in UNITS if ctl('is-active','--quiet',u,check=False).returncode==0]
-        ctl('stop',*UNITS,'awled-auth.service')
+        # Releases from before the rename to DartGlow use the old unit and command names.
+        code=old/'awled'/'linux.py'
+        old_names=not code.exists() or 'dartglow-caller' not in code.read_text()
+        named=legacy_unit if old_names else (lambda n:n)
+        active,enabled=light_state()
+        ctl('stop',*UNITS,SIGNIN_UNIT)
         try:
-            switch(old); write_raw(raw); write_units(c,legacy)
-            if active: ctl('start',*active,*([LEGACY_EFFECTS_UNIT] if legacy else []))
-            ctl('restart',WEB_UNIT,check=False)
+            switch(old); write_raw(raw); write_units(c,legacy,old_names); create_launcher(old_names)
+            extra=[LEGACY_EFFECTS_UNIT] if legacy else []
+            if enabled: ctl('enable',*map(named,enabled),*extra)
+            if active: ctl('start',*map(named,active),*extra)
+            ctl('restart',named(WEB_UNIT),check=False)
         except BaseException:
-            ctl('stop',*UNITS,'awled-auth.service',check=False)
-            switch(current); save(present); write_units(present)
+            ctl('stop',*map(named,UNITS),named(SIGNIN_UNIT),check=False)
+            switch(current); save(present); write_units(present); create_launcher()
             if active: ctl('start',*active)
+            ctl('restart',WEB_UNIT,check=False)
             raise
         (ROOT/'previous').unlink()
 
 def poweroff_unit():
-    # Keep this text unchanged: install and uninstall compare it byte for byte with the installed
-    # system unit, so a change would need sudo on update and block uninstall on older installations.
+    # Install and uninstall compare this text with the installed system unit. The pre-rename
+    # awled-poweroff.service is replaced by enable_boot() (needs sudo, so only from a terminal).
     import pwd
     user=pwd.getpwuid(os.getuid()).pw_name
     if not re.fullmatch('[a-zA-Z0-9_-]+',user): raise ValueError('Invalid username')
     return MARKER+f'''[Unit]
-Description=Autodarts WLED shutdown
+Description=DartGlow lights off at shutdown
 After=network.target NetworkManager.service
 Before=user@{os.getuid()}.service
 [Service]
@@ -351,37 +428,46 @@ def enable_boot():
         f.write(poweroff_unit()); f.flush()
         run('sudo','install','-m','644',f.name,str(target))
     run('sudo','systemctl','daemon-reload'); run('sudo','systemctl','enable','--now',target.name)
+    legacy=LEGACY_POWEROFF_PATH
+    if legacy.exists() and not legacy.is_symlink() and owned(legacy.read_text()):
+        # Disable without stopping: stopping would switch the lights off now.
+        run('sudo','systemctl','disable',legacy.name); run('sudo','rm','--',str(legacy))
+        run('sudo','systemctl','daemon-reload')
     run('sudo','loginctl','enable-linger',str(os.getuid()))
     print('Startup without login and shutdown enabled. Uninstall preserves linger because other services may use it.')
 
 def uninstall():
+    migrate_home()
     with locked():
         # Inspect ownership before stopping anything. No valid config is required.
-        owned=[]
-        for name in [*UNITS,'awled-auth.service',WEB_UNIT,LEGACY_EFFECTS_UNIT]:
+        mine=[]
+        for name in all_unit_names():
             p=UNITDIR/name
             if p.is_symlink(): raise RuntimeError(f'Unknown unit symlink: {name}; nothing changed')
             if p.exists():
-                if not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}; nothing changed')
-                owned.append(name)
-        p=Path.home()/'.local/bin/autodarts-wled'
-        if p.is_symlink() or (p.exists() and MARKER not in p.read_text()):
-            raise RuntimeError('Unknown menu command; nothing changed')
-        target=POWEROFF_PATH
-        if target.is_symlink(): raise RuntimeError('Unknown poweroff symlink; nothing changed')
-        if target.exists():
-            if target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
-        if owned:
-            ctl('stop',*owned)
-            enabled=[name for name in [*UNITS,WEB_UNIT,LEGACY_EFFECTS_UNIT] if name in owned]
+                if not owned(p.read_text()): raise RuntimeError(f'Unknown unit: {name}; nothing changed')
+                mine.append(name)
+        for p in (launcher_path(),launcher_path(True)):
+            if p.is_symlink() or (p.exists() and not launcher_owned(p)):
+                raise RuntimeError('Unknown menu command; nothing changed')
+        targets=[]
+        for target in (POWEROFF_PATH,LEGACY_POWEROFF_PATH):
+            if target.is_symlink(): raise RuntimeError('Unknown poweroff symlink; nothing changed')
+            if target.exists():
+                if target==POWEROFF_PATH and target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
+                if target==LEGACY_POWEROFF_PATH and not owned(target.read_text()): raise RuntimeError('Unknown poweroff unit; nothing removed')
+                targets.append(target)
+        if mine:
+            ctl('stop',*mine)
+            enabled=[name for name in mine if not name.endswith('signin.service') and name!='awled-auth.service']
             if enabled: ctl('disable',*enabled)
-        if target.exists():
+        for target in targets:
             run('sudo','systemctl','disable','--now',target.name)
             run('sudo','rm','--',str(target)); run('sudo','systemctl','daemon-reload')
-        for name in owned: (UNITDIR/name).unlink()
+        for name in mine: (UNITDIR/name).unlink()
         ctl('daemon-reload')
-        p=Path.home()/'.local/bin/autodarts-wled'
-        if p.exists(): p.unlink()
+        for p in (launcher_path(),launcher_path(True)):
+            if p.exists(): p.unlink()
         print('Services removed. Configuration, releases and tokens preserved for recovery.')
 
 def main():

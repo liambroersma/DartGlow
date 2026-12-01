@@ -51,7 +51,7 @@ class ConfigTests(unittest.TestCase):
         self.assertIn('-m awled.web',units(self.c)[WEB_UNIT])
     def test_units_namespace(self):
         for name,value in units(self.c).items():
-            self.assertTrue(name.startswith('awled-'));self.assertTrue(value.startswith(MARKER))
+            self.assertTrue(name.startswith('dartglow-'));self.assertTrue(value.startswith(MARKER))
             self.assertNotIn('autodarts.service',value)
 
 def functions_from_proxy():

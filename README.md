@@ -41,13 +41,13 @@ Open a terminal on your Autodarts computer (for a Raspberry Pi usually through S
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/DartGlow "$HOME/autodarts-wled-source" -- --branch main --single-branch
+gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
 ```
 
 **2. Install.**
 
 ```bash
-bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
+bash "$HOME/dartglow/install.sh" --deps --download-official
 ```
 
 The installer checks your system, installs what it needs, chooses standard settings and makes
@@ -110,8 +110,8 @@ subtle. The overview tells you whether your board reports single darts.
 
 - **The page doesn't open.** Use the address with numbers (the second one the installer showed).
   Make sure your phone is on the same network as your Autodarts computer, not on mobile data.
-- **Lost the pairing code or the address.** On your Autodarts computer: `~/.local/bin/autodarts-wled web`
-- **Forgot your password.** On your Autodarts computer: `~/.local/bin/autodarts-wled reset-password`, then pair again.
+- **Lost the pairing code or the address.** On your Autodarts computer: `~/.local/bin/dartglow web`
+- **Forgot your password.** On your Autodarts computer: `~/.local/bin/dartglow reset-password`, then pair again.
 - **Lights not responding.** Check the ring has power and Wi-Fi, then *Settings → Search for WLED*.
 - **Still stuck?** *Maintenance → Run system check* explains what is not working.
 
@@ -125,13 +125,13 @@ In the terminal instead:
 On your Autodarts computer, look at what changed first, then apply it:
 
 ```bash
-git -C "$HOME/autodarts-wled-source" fetch origin main &&
-git -C "$HOME/autodarts-wled-source" diff HEAD..origin/main
+git -C "$HOME/dartglow" fetch origin main &&
+git -C "$HOME/dartglow" diff HEAD..origin/main
 ```
 
 ```bash
-git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
-bash "$HOME/autodarts-wled-source/install.sh" --download-official
+git -C "$HOME/dartglow" merge --ff-only origin/main &&
+bash "$HOME/dartglow/install.sh" --download-official
 ```
 
 Your settings, password and voice pack are kept. Add `--deps` if dependencies changed.
@@ -162,9 +162,11 @@ Tullaris.
 
 ### Name
 
-DartGlow is the product name. The repository, the `autodarts-wled` command, the `awled-*`
-services and the settings folders keep their technical names, so existing installations keep working.
-DartGlow is an independent project, not made by or affiliated with Autodarts.
+Everything is called DartGlow: the `dartglow` command, the `dartglow-*` services and the folders
+`~/.config/dartglow` and `~/.local/share/dartglow`. Installations from before the rename (named
+`autodarts-wled` / `awled-*`) are moved automatically at their next update; the old folder names then
+link to the new ones, so a rollback to an older version keeps working. Only the internal Python package
+keeps its short name `awled`. DartGlow is an independent project, not made by or affiliated with Autodarts.
 
 ### Security
 
@@ -172,16 +174,16 @@ DartGlow is an independent project, not made by or affiliated with Autodarts.
   code works once. Wrong guesses are slowed down. Browsers stay signed in for 90 days.
 - It uses plain HTTP inside your network, like most home devices. Do not forward port 8089 on your
   router or expose it to the internet; use a VPN to your home network if you need remote access.
-- Only password and session hashes are stored, in `~/.config/autodarts-wled/web-access.json`.
+- Only password and session hashes are stored, in `~/.config/dartglow/web-access.json`.
 - The Autodarts device sign-in page (port 8079) belongs to Darts-Caller and is separate.
 
 ### Terminal menu
 
-`~/.local/bin/autodarts-wled` opens a menu for headless or advanced use: quick setup (1),
+`~/.local/bin/dartglow` opens a menu for headless or advanced use: quick setup (1),
 diagnostics (2), preview (3), start/stop (4/5), start at boot + shutdown (6), Autodarts sign-in
 help (7), restore previous settings (8), roll back the software (9), uninstall (10), import
 voice pack (11), web address and pairing code (12) and every setting (13).
-Shortcuts: `autodarts-wled setup`, `autodarts-wled web`, `autodarts-wled reset-password`.
+Shortcuts: `dartglow setup`, `dartglow web`, `dartglow reset-password`.
 
 ### Requirements in detail
 
@@ -193,7 +195,7 @@ architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
 If you still run the original V3.1 services, follow the [migration](docs/OPERATIONS.md) first.
 
 The installer enables *linger* for your user (services start at boot without a login) and installs
-`awled-poweroff.service`, which switches WLED off at shutdown. Uninstall (menu 10, type **REMOVE**)
+`dartglow-poweroff.service`, which switches WLED off at shutdown. Uninstall (menu 10, type **REMOVE**)
 removes the services and menu and keeps settings, releases, media and tokens.
 
 ### Effects under the hood

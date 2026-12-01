@@ -2,6 +2,10 @@
 
 ## Unreleased — DartGlow
 
+- Everything renamed to DartGlow: command `dartglow`, services `dartglow-*` (caller, lights, signin,
+  web, poweroff) and folders `~/.config/dartglow` and `~/.local/share/dartglow`. The first update moves
+  existing installations and leaves links at the old folder names; a rollback to an older release gets
+  the old names back.
 - The Board ID is found automatically from the Autodarts board software on the same computer (setup,
   *Settings → Find my board* and the terminal quick setup); pasting still works
   (liambroersma/DartGlow#11).

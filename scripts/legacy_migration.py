@@ -46,10 +46,11 @@ def paths():
 
 def no_new_units():
     for name in ('awled-caller.service','awled-proxy.service','awled-effects.service',
-                 'awled-auth.service','awled-auth.timer'):
+                 'awled-auth.service','awled-auth.timer','dartglow-caller.service','dartglow-lights.service',
+                 'dartglow-signin.service','dartglow-signin.timer'):
         if (UNITDIR/name).exists() or (UNITDIR/name).is_symlink():
             raise RuntimeError('New integration is present. Uninstall it before restoring the old integration.')
-    if (SYSTEMDIR/'awled-poweroff.service').exists():
+    if (SYSTEMDIR/'awled-poweroff.service').exists() or (SYSTEMDIR/'dartglow-poweroff.service').exists():
         raise RuntimeError('New shutdown service is present; uninstall the new integration first.')
 
 def verify_backup(backup):

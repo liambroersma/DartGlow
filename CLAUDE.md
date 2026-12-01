@@ -4,8 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-User-facing product name: **DartGlow**. Technical names stay `autodarts-wled` / `awled-*` /
-`awled` package so existing installations keep working; don't rename those without a migration.
+Product name: **DartGlow**, also for the command (`dartglow`), services (`dartglow-caller`,
+`dartglow-lights`, `dartglow-signin`, `dartglow-web`, `dartglow-poweroff`) and folders
+(`~/.config/dartglow`, `~/.local/share/dartglow`). Only the Python package keeps the name `awled`.
+`linux.migrate_home()` moves pre-rename installs (`autodarts-wled`, `awled-*`) and leaves links at the
+old folder names; `LEGACY_NAMES`/`LEGACY_MARKER` keep old units recognisable, and a rollback to a
+pre-rename release writes the old names back (`units(..., legacy_names=True)`).
 
 A Linux-only (Debian 12/13 / Raspberry Pi OS, arm64/amd64, systemd, Python 3.11+) integration
 manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
@@ -25,22 +29,22 @@ python scripts/test_web_browser.py                      # Playwright smoke test 
 ```
 
 `tests/test_lifecycle_linux.py` is skipped off Linux. On the Pi, the user-facing entry point is
-`~/.local/bin/autodarts-wled` (runs `awled.cli`; subcommands `setup`, `web`, `reset-password`,
+`~/.local/bin/dartglow` (runs `awled.cli`; subcommands `setup`, `web`, `reset-password`,
 `diagnostics`). Write files with LF endings (`.gitattributes` enforces `eol=lf`); on Windows,
 Python's `write_text` produces CRLF.
 
 ## Architecture
 
 Runtime flow: Darts-Caller only signs in to Autodarts (`~/.config/darts-caller/tokens.json`)
-and provides the voice. The light service (`proxy.py`, unit `awled-proxy`) reads the local board
+and provides the voice. The light service (`proxy.py`, unit `dartglow-lights`) reads the local board
 state (:3180) and the Autodarts cloud match state (WebSocket, HTTP fallback) with that sign-in,
 decides status colors, plays effects itself (`engine.py`) over WLED's WebSocket, and drives boot
 animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTREAM.md`).
 
 - `config.py` — single source of truth: `DEFAULT` schema, strict `validate()`, atomic `save()`,
   `load(ready=True)` (requires WLED IP + Board UUID), the WLED HTTP helper `wled()`, and LED
-  autodetection. Settings live at `~/.config/autodarts-wled/config.json`; data/releases under
-  `~/.local/share/autodarts-wled` (`ROOT`).
+  autodetection. Settings live at `~/.config/dartglow/config.json`; data/releases under
+  `~/.local/share/dartglow` (`ROOT`).
 - `proxy.py` — the original V3.1 proxy with targeted changes (see `docs/PROVENANCE.md`). It loads
   config and reads `/proc/.../boot_id` **at import time**, so it cannot be imported in tests;
   `tests/test_core.py` extracts selected functions via `ast` instead. Keep testable logic in
@@ -54,7 +58,7 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
   then `exec python3 -m awled.linux install`.
 - `cli.py` — numbered terminal menu, diagnostics, and `preview()` (validates payload first, stops
   active services, shows effect 3s, restores WLED state and services in `finally`).
-- `web.py` + `static/` — home-network web app (`awled-web` user service, `0.0.0.0:8089`, kept
+- `web.py` + `static/` — home-network web app (`dartglow-web` user service, `0.0.0.0:8089`, kept
   out of `UNITS` so it runs while lights are stopped). Public actions `session/pair/login`;
   everything else needs the session cookie and goes through `perform()` under one gate +
   `linux.locked()`. Saves use a config-hash `revision` to reject stale writes (`Conflict`);

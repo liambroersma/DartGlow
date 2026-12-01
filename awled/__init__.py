@@ -1,2 +1,2 @@
-"""DartGlow (technical name: autodarts-wled): light ring integration for Autodarts. Linux adapter is separate."""
+"""DartGlow: light ring integration for Autodarts. The Python package keeps its short internal name awled."""
 __version__ = "3.1.0"

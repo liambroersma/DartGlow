@@ -58,7 +58,7 @@ def preview(event, settings=None):
     original=wled(c,'state')
     active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
     try:
-        linux.ctl('stop',*active,'awled-auth.service')
+        linux.ctl('stop',*active,linux.SIGNIN_UNIT)
         wled(c,'state',payload)
         if event=='dart_pulse': pulse_preview(c)
         else: time.sleep(3)
@@ -145,7 +145,7 @@ def menu():
                 if event not in [*c['colors'],*c['effects'],'boot']:raise ValueError('Unknown event')
                 preview(event)
             elif choice=='4':linux.start()
-            elif choice=='5':linux.ctl('stop',*linux.UNITS,'awled-auth.service')
+            elif choice=='5':linux.ctl('stop',*linux.UNITS,linux.SIGNIN_UNIT)
             elif choice=='6':linux.enable_boot()
             elif choice=='7':
                 print('Start the services after setup. Open https://<PI-IP>:8079 on your local network.\nFollow the Autodarts device login banner. Caller manages its own tokens.\nFor a local self-signed certificate, verify that you are visiting your own Pi.\nDo not share tokens or the temporary login code. Existing tokens are preserved.')
@@ -154,7 +154,7 @@ def menu():
             elif choice=='12':web_info()
             elif choice=='11':
                 from .media import import_media
-                if linux.ctl('is-active','--quiet','awled-caller.service',check=False).returncode==0:
+                if linux.ctl('is-active','--quiet',linux.CALLER_UNIT,check=False).returncode==0:
                     raise ValueError('Stop the services using option 5 first')
                 source=input('Existing media directory (voice packs): ').strip()
                 import_media(source)

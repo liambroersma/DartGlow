@@ -41,13 +41,13 @@ Open een terminal op je Autodarts-computer (bij een Raspberry Pi meestal via SSH
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/DartGlow "$HOME/autodarts-wled-source" -- --branch main --single-branch
+gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
 ```
 
 **2. Installeren.**
 
 ```bash
-bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
+bash "$HOME/dartglow/install.sh" --deps --download-official
 ```
 
 De installer controleert je systeem, installeert wat nodig is, kiest standaardinstellingen en
@@ -108,8 +108,8 @@ terwijl de puls aan staat, maak hem dan subtieler. Het overzicht laat zien of je
 
 - **De pagina opent niet.** Gebruik het adres met cijfers (het tweede adres van de installer).
   Controleer dat je telefoon op hetzelfde netwerk zit als je Autodarts-computer, niet op mobiele data.
-- **Koppelcode of adres kwijt.** Op je Autodarts-computer: `~/.local/bin/autodarts-wled web`
-- **Wachtwoord vergeten.** Op je Autodarts-computer: `~/.local/bin/autodarts-wled reset-password`, en koppel opnieuw.
+- **Koppelcode of adres kwijt.** Op je Autodarts-computer: `~/.local/bin/dartglow web`
+- **Wachtwoord vergeten.** Op je Autodarts-computer: `~/.local/bin/dartglow reset-password`, en koppel opnieuw.
 - **Verlichting reageert niet.** Controleer stroom en wifi van de ring, dan *Instellingen → Zoek WLED*.
 - **Kom je er niet uit?** *Onderhoud → Systeemcontrole uitvoeren* laat zien wat er niet werkt.
 
@@ -123,13 +123,13 @@ Of via de terminal:
 Bekijk op je Autodarts-computer eerst wat er veranderd is en pas het daarna toe:
 
 ```bash
-git -C "$HOME/autodarts-wled-source" fetch origin main &&
-git -C "$HOME/autodarts-wled-source" diff HEAD..origin/main
+git -C "$HOME/dartglow" fetch origin main &&
+git -C "$HOME/dartglow" diff HEAD..origin/main
 ```
 
 ```bash
-git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
-bash "$HOME/autodarts-wled-source/install.sh" --download-official
+git -C "$HOME/dartglow" merge --ff-only origin/main &&
+bash "$HOME/dartglow/install.sh" --download-official
 ```
 
 Je instellingen, wachtwoord en voicepack blijven behouden. Voeg `--deps` toe als afhankelijkheden veranderd zijn.
@@ -161,12 +161,14 @@ daarvan, vooral dat van Tullaris.
   wachtwoord; de koppelcode werkt één keer en foute pogingen worden afgeremd. Binnen je netwerk gaat
   het verkeer via gewone HTTP, zoals bij de meeste thuisapparaten. Zet poort 8089 niet open in je
   router; gebruik een VPN naar huis als je van buitenaf wilt beheren.
-- **Naam:** DartGlow is de productnaam; de repository, het commando `autodarts-wled` en de
-  services houden hun technische naam, zodat bestaande installaties blijven werken. DartGlow is
-  een onafhankelijk project, niet gemaakt door of verbonden aan Autodarts.
+- **Naam:** alles heet DartGlow: het commando `dartglow`, de services `dartglow-*` en de mappen
+  `~/.config/dartglow` en `~/.local/share/dartglow`. Installaties van vóór de naamswijziging
+  (`autodarts-wled` / `awled-*`) verhuizen bij hun volgende update vanzelf; de oude mapnamen verwijzen
+  dan naar de nieuwe, zodat terugdraaien blijft werken. DartGlow is een onafhankelijk project, niet
+  gemaakt door of verbonden aan Autodarts.
 - **Plannen:** zie de [roadmap](docs/ROADMAP.md) en de
   [issues](https://github.com/liambroersma/DartGlow/issues), onder andere Windows en meer Linux-systemen.
-- **Terminalmenu** voor gevorderden: `~/.local/bin/autodarts-wled` (snelle setup, diagnostiek,
+- **Terminalmenu** voor gevorderden: `~/.local/bin/dartglow` (snelle setup, diagnostiek,
   terugdraaien, verwijderen, voicepack importeren en alle instellingen).
 - **Al de oude V3.1-services?** Volg eerst de [migratie](docs/OPERATIONS.md).
 - **Upstream en gebruiksrechten:** lees [UPSTREAM](docs/UPSTREAM.md) vóór installatie.

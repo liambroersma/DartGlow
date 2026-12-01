@@ -1,7 +1,7 @@
 # DartGlow web app
 
 The web app is the main way to set up and manage DartGlow after installation. It runs as
-the `awled-web` user service on port **8089**, starts at boot together with the Pi, and is
+the `dartglow-web` user service on port **8089**, starts at boot together with the Pi, and is
 reachable from phones and computers on the same home network. No SSH tunnel or session link
 is needed any more.
 
@@ -14,7 +14,7 @@ The installer ends by printing the address and, on a new installation, a one-tim
   http://<pi-ip>:8089               (numbers; always works on the same network)
 ```
 
-Show this again on the Pi with `~/.local/bin/autodarts-wled web` (or menu option 12).
+Show this again on the Pi with `~/.local/bin/dartglow web` (or menu option 12).
 
 ## Access
 
@@ -24,11 +24,11 @@ Show this again on the Pi with `~/.local/bin/autodarts-wled web` (or menu option
   an `HttpOnly`, `SameSite=Strict` session cookie valid for 90 days.
 - **Wrong guesses.** After five failed attempts every further attempt waits 30 seconds, doubling
   up to 15 minutes. The counter resets on success or when the service restarts.
-- **Forgot the password.** On the Pi run `~/.local/bin/autodarts-wled reset-password` and type
+- **Forgot the password.** On the Pi run `~/.local/bin/dartglow reset-password` and type
   `RESET`. This forgets the password, signs out every browser and prints a new pairing code.
 - **Change password** under *Maintenance*. This signs out other browsers.
 
-Stored in `~/.config/autodarts-wled/web-access.json` (mode 0600): an scrypt password hash,
+Stored in `~/.config/dartglow/web-access.json` (mode 0600): an scrypt password hash,
 SHA-256 hashes of session tokens with their expiry, and the pending pairing code. The pairing
 code is shown only by the terminal command, never in the service log.
 
@@ -149,10 +149,10 @@ Random choices between several codes only show in a real game.
 ## Updates and going back
 
 *Maintenance → Updates* checks the git download DartGlow was installed from (the installer records
-its folder in `~/.local/share/autodarts-wled/source-path`): it fetches `origin main` and lists the
+its folder in `~/.local/share/dartglow/source-path`): it fetches `origin main` and lists the
 new commit subjects. *Install update* fast-forwards that download and runs the normal installer
 (`--download-official`); *Go back to the previous version* runs the rollback. Both run in a
-separate transient user unit (`awled-update.service`), because they restart the web app; the page
+separate transient user unit (`dartglow-update.service`), because they restart the web app; the page
 polls the progress from a private log (`update.log`, mode 0600) and reloads when done. Updating
 is refused when the download was changed by hand. A sudo step (start at boot) cannot run from the
 web app; it is only needed on a first installation.

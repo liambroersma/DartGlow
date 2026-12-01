@@ -8,7 +8,7 @@ let lastStatus = null, lastHeadline = null, wledEffects = null, wledPresets = nu
 function showDevice() { document.querySelectorAll('.devicename').forEach(el => { el.textContent = device ? t('Your Autodarts computer: {name}', {name: device}) : ''; }); }
 
 // ---------- language ----------
-let lang = localStorage.getItem('awled-lang') || 'en';
+let lang = localStorage.getItem('dartglow-lang') || localStorage.getItem('awled-lang') || 'en';
 if (!['en', 'nl', 'de'].includes(lang)) lang = 'en';
 function t(text, vars) {
   let r = (lang !== 'en' && I18N[lang] && I18N[lang][text]) || text;
@@ -32,7 +32,7 @@ function translatePage() {
   if (sheet) renderSheet();
   showDevice();
 }
-$('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('awled-lang', lang); translatePage(); };
+$('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('dartglow-lang', lang); translatePage(); };
 
 // ---------- names ----------
 const colorNames = {

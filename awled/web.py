@@ -1,6 +1,6 @@
 """Home-network web app: setup, lights, effects and maintenance.
 
-Runs as the awled-web user service on port 8089. The first visitor pairs with the
+Runs as the dartglow-web user service on port 8089. The first visitor pairs with the
 one-time code shown by the installer and chooses the owner password; browsers then
 stay signed in through an HttpOnly session cookie.
 """
@@ -113,7 +113,7 @@ def perform(action, body):
         linux.start()
         return {'message': 'Your lights are running with the saved settings.'}
     if action == 'stop':
-        linux.ctl('stop', *linux.UNITS, 'awled-auth.service')
+        linux.ctl('stop', *linux.UNITS, linux.SIGNIN_UNIT)
         return {'message': 'Paused. Your lights stay off until you start them again.'}
     c = validate(body['config'], ready=action != 'save')
     if action == 'save':

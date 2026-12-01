@@ -63,7 +63,7 @@ class UpdateTests(unittest.TestCase):
             updates.launch('/usr/bin/python3 -m awled.linux rollback', self.root)
         args = run.call_args.args[0]
         self.assertEqual(args[:4], ['systemd-run', '--user', '--quiet', '--collect'])
-        self.assertIn('--unit=awled-update.service', args)
+        self.assertIn('--unit=dartglow-update.service', args)
         self.assertIn('--property=UMask=0077', args)
         self.assertEqual(args[-1], '/usr/bin/python3 -m awled.linux rollback; echo "exit=$?"')
         with patch.object(updates, 'running', return_value=True):

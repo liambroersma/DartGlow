@@ -66,6 +66,10 @@ imported media) and normal play.
 
 ## Not separately confirmed on hardware
 
+- **Rename to DartGlow names.** Moving an existing installation (folders, links at the old names,
+  units, enabled state, menu command, shutdown unit with sudo) and rolling back to a pre-rename
+  release are covered by mocked tests only.
+
 - The home-network web app (awled-web service, pairing, sign-in, first-setup wizard, WLED
   network search, Save & apply, overview status) on a physical Pi. Browser CI uses a simulated
   board and cannot prove hardware behavior. The earlier SSH-tunnel web setup with color wheel

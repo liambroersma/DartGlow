@@ -26,7 +26,7 @@ class AuthTests(unittest.TestCase):
         return process,check
     def test_double_401_same_token_restarts(self):
         p,c=self.run_case([(401,'private'),(401,'private')]);self.assertEqual(c.call_count,2)
-        self.assertIn('awled-caller.service',p.run.call_args.args[0])
+        self.assertIn('dartglow-caller.service',p.run.call_args.args[0])
     def test_rotated_token_does_not_restart(self):
         p,c=self.run_case([(401,'old'),(401,'new')]);p.run.assert_not_called()
     def test_network_failure_does_not_restart(self):

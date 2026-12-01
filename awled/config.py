@@ -33,8 +33,11 @@ ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
 REMOVED_KEYS = ("effects_engine", "voice_download", "voice_language")
 OFF = "off"  # effect value for a moment without an effect
-ROOT = Path.home() / ".local/share/autodarts-wled"
-CONFIG = Path.home() / ".config/autodarts-wled/config.json"
+ROOT = Path.home() / ".local/share/dartglow"
+CONFIG = Path.home() / ".config/dartglow/config.json"
+# Folder names before the rename to DartGlow; the installer moves them and leaves links there.
+LEGACY_ROOT = Path.home() / ".local/share/autodarts-wled"
+LEGACY_CONFIG_DIR = Path.home() / ".config/autodarts-wled"
 
 # Keep schema-1 storage keys compatible with existing V3.1 installations.
 COLOR_LABELS = {"GROEN": "GREEN", "GEEL": "YELLOW", "BLAUW": "BLUE",

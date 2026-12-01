@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 TOKEN_FILE = Path.home() / ".config/darts-caller/tokens.json"
-COOLDOWN = Path(os.environ["XDG_RUNTIME_DIR"]) / "awled-auth-restart"
+COOLDOWN = Path(os.environ["XDG_RUNTIME_DIR"]) / "dartglow-signin-restart"
 
 URL = (
     "https://api.autodarts.com/bs/v0/boards/" +
@@ -19,7 +19,7 @@ URL = (
 def caller_active():
     return subprocess.run(
         ["systemctl", "--user", "is-active",
-         "--quiet", "awled-caller.service"]
+         "--quiet", "dartglow-caller.service"]
     ).returncode == 0
 
 def check():
@@ -64,7 +64,7 @@ def main():
         print("Authentication failure confirmed. Restarting Darts-Caller.")
         subprocess.run(
             ["systemctl", "--user", "--no-block",
-             "try-restart", "awled-caller.service"],
+             "try-restart", "dartglow-caller.service"],
             check=True
         )
 

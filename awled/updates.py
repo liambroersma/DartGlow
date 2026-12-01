@@ -13,7 +13,7 @@ from .config import ROOT
 
 SOURCE_FILE = ROOT / 'source-path'
 LOG = ROOT / 'update.log'
-JOB = 'awled-update.service'
+JOB = 'dartglow-update.service'
 GIT_ENV = {**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'LC_ALL': 'C'}
 
 
