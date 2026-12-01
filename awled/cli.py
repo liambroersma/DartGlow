@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -62,9 +63,39 @@ def preview(event, settings=None):
         finally:
             if active: linux.ctl('start',*active)
 
+UUID=re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+
+def board_id(text):
+    """Accept a pasted Board ID, or any text/link that contains one."""
+    match=UUID.search(text)
+    if not match: raise ValueError('No Board ID found; it looks like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f')
+    return match.group(0).lower()
+
+def quick_setup():
+    """Ask only what cannot be guessed; everything else keeps its (default) value."""
+    from .discover import scan
+    c=load(); old=copy.deepcopy(c)
+    print('Searching your network for WLED lights (a few seconds)...')
+    try: found=scan()
+    except (ValueError,OSError): found=[]
+    for i,d in enumerate(found,1): print(f'  {i}  {d["name"]}  ({d["ip"]}, {d["leds"]} LEDs)')
+    hint='a number from the list, or its ' if found else 'its '
+    keep=f' [Enter = {c["wled_ip"]}]' if c['wled_ip'] else ''
+    answer=input(f'Your WLED: {hint}IP address{keep}: ').strip()
+    if answer.isdigit() and 1<=int(answer)<=len(found): c['wled_ip']=found[int(answer)-1]['ip']
+    elif answer: c['wled_ip']=answer
+    keep=' [Enter = keep current]' if c['board_id'] else ''
+    answer=input(f'Your Autodarts Board ID (paste it, or a link containing it){keep}: ').strip()
+    if answer: c['board_id']=board_id(answer)
+    validate(c,ready=True)
+    save(old,CONFIG.with_name('config.previous.json')); save(c)
+    print('Saved. Colors, effects and timers use the standard settings; change them in the web app.')
+    if input('Start the lights now? [Y/n]: ').strip().lower() in ('','y','yes'):
+        linux.start(); print('Started.')
+
 def edit():
     c=load(); old=copy.deepcopy(c)
-    print('Press Enter to keep the current value. LED count 0 = autodetect. RGB: 32,220,0.')
+    print('Advanced: every setting. Press Enter to keep the current value. LED count 0 = autodetect. RGB: 32,220,0.')
     for key in ('wled_ip','board_id','led_count','brightness','boot_effect','boot_speed','boot_intensity',
                 'boot_ready_seconds','effect_duration','high_finish_min','sync_interval','fallback_interval',
                 'reconnect_interval','watchdog_interval','auth_confirm_seconds','auth_cooldown','auth_interval'):
@@ -91,11 +122,12 @@ def edit():
 def menu():
     linux.supported()
     while True:
-        print('\nAutodarts WLED FINAL V3.1\n1 Setup / all settings\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web setup\n0 Exit')
+        print('\nAutodarts WLED  (easiest: use the web app, see option 12)\n1 Quick setup (WLED + board)\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web app address and pairing code\n13 Advanced: edit every setting\n0 Exit')
         try:
             choice=input('Choice: ').strip()
             if choice=='0':return
-            if choice=='1':edit()
+            if choice=='1':quick_setup()
+            elif choice=='13':edit()
             elif choice=='2':diagnostics()
             elif choice=='3':
                 c=load(); print('Choices:',', '.join([*(color_label(k) for k in c['colors']),*c['effects'],'boot']))
@@ -109,9 +141,7 @@ def menu():
                 print('Start the services after setup. Open https://<PI-IP>:8079 on your local network.\nFollow the Autodarts device login banner. Caller manages its own tokens.\nFor a local self-signed certificate, verify that you are visiting your own Pi.\nDo not share tokens or the temporary login code. Existing tokens are preserved.')
             elif choice=='8':save(load(CONFIG.with_name('config.previous.json'))); print('Restored; select Start/restart.')
             elif choice=='9':linux.rollback()
-            elif choice=='12':
-                from .web import main
-                main()
+            elif choice=='12':web_info()
             elif choice=='11':
                 from .media import import_media
                 if linux.ctl('is-active','--quiet','awled-caller.service',check=False).returncode==0:
@@ -126,9 +156,19 @@ def menu():
         except (ValueError,RuntimeError,OSError,subprocess.CalledProcessError) as e:
             print('Action aborted:',str(e))
 
+def web_info():
+    linux.ctl('enable','--now',linux.WEB_UNIT,check=False)
+    linux.welcome()
+
+def reset_password():
+    from .access import pairing_code
+    if input('Forget the web password and sign out every browser? Type RESET: ').strip()!='RESET': return
+    pairing_code(reset=True); linux.welcome()
+
 if __name__=='__main__':
-    if len(sys.argv)>1 and sys.argv[1]=='diagnostics':diagnostics()
-    elif len(sys.argv)>1 and sys.argv[1]=='web':
-        from .web import main
-        main()
+    command=sys.argv[1] if len(sys.argv)>1 else ''
+    if command=='diagnostics':diagnostics()
+    elif command=='web':web_info()
+    elif command=='reset-password':reset_password()
+    elif command=='setup':quick_setup()
     else:menu()

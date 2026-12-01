@@ -8,6 +8,8 @@ Local Autodarts :3180 + Autodarts cloud
           Darts-WLED --> loopback :8088 --> WLED
                                   |
                          heartbeat / boot / recovery
+
+Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, systemctl --user
 ```
 
 - `config.py`: validation, atomic settings storage, WLED HTTP and LED detection.
@@ -17,6 +19,10 @@ Local Autodarts :3180 + Autodarts cloud
 - `linux.py` and `install.sh`: Linux dependencies, systemd, releases and rollback.
 - `cli.py`: setup, settings, diagnostics and preview with finally-based recovery.
 - `media.py`: protected import of user-provided voice packs.
+- `web.py` + `static/`: home-network web app (first setup, dashboard, Save & apply). Separate
+  `awled-web` service that keeps running while the light services are stopped.
+- `access.py`: pairing code, scrypt owner password and hashed session tokens for the web app.
+- `discover.py`: WLED search on the Pi's own private /24 network and the Pi's own addresses.
 
 A future Windows version needs its own lifecycle adapter for service management, boot
 identity, runtime/cooldown paths, authentication storage, shutdown ordering and upstream
@@ -26,8 +32,11 @@ not just a different installer; passing unit tests on Windows does not imply run
 ## Safety decisions
 
 Integration services run as the installation user with NoNewPrivileges and umask 0077.
+The web app listens on the home network (port 8089) behind a pairing code and owner password,
+with a Host allowlist against DNS rebinding and same-origin JSON requests; see
+[web app access](WEB-SETUP.md#access). It is plain HTTP and must not be exposed to the internet.
 The system shutdown unit also runs its stop action as that user. Only system packages,
-linger and the owned shutdown unit require sudo. No firewall, DNS, network, Autodarts or
+linger and the owned shutdown unit require sudo; the installer enables the latter two. No firewall, DNS, network, Autodarts or
 WLED firmware configuration is changed. WLED lighting state and nightlight heartbeat are written.
 
 Settings and command arguments are never evaluated as shell code. WLED uses validated IPv4,

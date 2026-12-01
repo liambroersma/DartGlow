@@ -6,8 +6,10 @@
 - `~/.local/share/autodarts-wled/current`: atomically switched active-release symlink.
 - `~/.local/share/autodarts-wled/previous`: previous release checkpoint.
 - `~/.config/autodarts-wled/config.json`: settings, mode 0600.
+- `~/.config/autodarts-wled/web-access.json`: web app password/session hashes and pairing code, mode 0600.
 - `~/.config/systemd/user/awled-*`: integration user services only.
-- `/etc/systemd/system/awled-poweroff.service`: optional integration shutdown service.
+- `~/.config/systemd/user/awled-web.service`: the web app; enabled and started by the installer.
+- `/etc/systemd/system/awled-poweroff.service`: integration shutdown service; installed by the installer.
 - `~/.local/bin/autodarts-wled`: menu; add `~/.local/bin` to PATH for the short command.
 
 Run as the regular installation user with a working systemd user manager, for example
@@ -95,6 +97,10 @@ and Autodarts itself are preserved. Uninstall does not require valid configurati
 unit files or launchers are rejected before stopping anything. Stop failures preserve files
 and report an error; retry after resolving the cause.
 
+The installer also enables user linger and the shutdown service when they are not active yet
+(sudo may ask for a password). If that fails, installation still completes and prints a note;
+retry with menu option 6. Without linger, services start only after you log in.
+
 For full cleanup afterwards, remove only the integration configuration/data directories
 listed above. Do not delete the shared darts-caller token directory. Removing the downloaded
 source checkout is optional and separate from uninstalling runtime services.
@@ -113,7 +119,7 @@ report connectivity, LED count and service states without printing names, Board 
 For local investigation:
 
 ```bash
-journalctl --user -u awled-proxy -u awled-caller -u awled-effects --since '-10 min'
+journalctl --user -u awled-proxy -u awled-caller -u awled-effects -u awled-web --since '-10 min'
 ```
 
 Runtime/upstream logs may contain player names or temporary login information; redact them

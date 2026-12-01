@@ -35,7 +35,8 @@ with an installed shutdown unit. WSL is not native Windows support.
 
 ## Automated tests and GitHub Actions
 
-Tests cover status priority/takeout, repeated 401/token comparison/cooldown, settings,
+Tests cover web access (pairing, password, sessions, throttling, host/origin checks),
+Save & apply, WLED search filtering, status priority/takeout, repeated 401/token comparison/cooldown, settings,
 mocked LED autodetection and overrides, upstream arguments, manifests/hashes/architecture,
 failures before activation, Linux release switching, mocked preview recovery, uninstall
 ownership/stop failures, legacy migration and protected media import.
@@ -57,8 +58,12 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
 
 ## Not separately confirmed on hardware
 
-- Web setup through an actual SSH tunnel, color wheel, draft previews and state recovery
-  on physical WLED. Browser CI uses a simulated board and cannot prove hardware behavior.
+- The home-network web app (awled-web service, pairing, sign-in, first-setup wizard, WLED
+  network search, Save & apply, overview status) on a physical Pi. Browser CI uses a simulated
+  board and cannot prove hardware behavior. The earlier SSH-tunnel web setup with color wheel
+  and draft previews was used successfully by the owner.
+- Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
+- `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
 
 - A fully clean installation without existing tokens/media; a valid voice pack is required.
 - Fresh OAuth device login and forced token renewal.

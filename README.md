@@ -1,175 +1,169 @@
-# Autodarts WLED — FINAL V3.1 integration manager
+# Autodarts WLED
 
 English | [Nederlands](README.nl.md)
 
-**Release candidate tested on a Raspberry Pi running Debian 13 arm64 with WLED.**
-Preserves the original FINAL V3.1 takeout fix, boot animation, DNS/auth recovery,
-watchdog and shutdown behavior. Existing Autodarts programs, settings and services
-are left intact. Menus, diagnostics and integration script messages use English.
+**A light ring that follows your darts game.** Green when it's your turn, yellow while you
+pull your darts, blue for your opponent, and an animation for a 180, a bust or a won match.
+Install it once on the Raspberry Pi of your Autodarts board; after that you set everything
+up from your phone or computer.
 
-## Features
+![Overview page: "Your board is ready" with a status checklist](docs/images/overview.png)
 
-- Automatic takeout and the manual opponent-switch fix; local status colors.
-- Cloud WebSocket with HTTP fallback, DNS recovery without DNS caching, reconnect.
-- Lighthouse boot animation (Meteor fallback), heartbeat and separate shutdown service.
-- Auth watchdog: two HTTP 401 responses with the same token before restarting Caller,
-  with a cooldown; network failures do not trigger authentication restarts.
-- Setup menu: WLED IPv4 address, Board UUID, LED autodetection or override, RGB colors,
-  brightness, boot and score/event animations, timers, diagnostics and temporary preview.
-- Pinned official downloads with SHA256 and ELF architecture checks; isolated services,
-  versioned releases, updates, rollback and uninstall that preserves user data.
+## What it does
 
-## Requirements
+- **Your turn, at a glance.** The ring shows whose turn it is and when to collect your darts.
+- **Effects for the big moments.** 180, high finish, bust, game and match won, or any score you choose.
+- **A start-up animation** while the board starts, and lights off when the Pi shuts down.
+- **Recovers by itself** after Wi-Fi hiccups, Autodarts sign-in problems or a WLED restart.
+- **A simple web page** to pick colors with a color wheel, test effects on your board and check status.
+- **Leaves Autodarts alone.** Your existing Autodarts installation and settings stay as they are.
 
-Debian 12/13 or 64-bit Raspberry Pi OS, systemd and Python 3.11+.
-Supported architectures: arm64 and amd64. Other distributions and armv7 are rejected.
-There is no Windows runtime or installer. WSL is a Linux test environment only.
+## What you need
 
-You need a working Autodarts installation and a WLED controller. The installer installs
-integration dependencies, not Autodarts itself. A valid user-provided Caller voice pack
-is required even without local audio. Media is not bundled or downloaded automatically.
-Read [upstream versions and usage rights](docs/UPSTREAM.md) before installation.
+- A Raspberry Pi (or other computer) running **Autodarts**, with 64-bit Raspberry Pi OS or Debian 12/13.
+- A **WLED** light controller (for example an LED ring) on the same network.
+- A **Darts-Caller voice pack** (sound files). It is not included; you import your own once.
+- A phone or computer on the same Wi-Fi network.
 
-## Install directly from GitHub
+## Install
 
-Run these commands **on the Pi**, as the regular user who will run the integration.
-No Windows-to-Pi file copy is needed. Do not run the installer as root.
-If you already have the original V3.1 services, follow [migration](docs/OPERATIONS.md)
-first. If this integration is already installed, follow [update](#update) instead.
+Open a terminal on the Pi (for example through SSH) as your normal user, not as root.
 
-### Private repository (current)
-
-Only accounts granted access can download this repository. Install GitHub CLI and sign
-in using its browser/device flow; do not put a token in a URL or paste it into a script.
+**1. Download.** While this repository is private you sign in to GitHub once:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
+gh repo clone liambroersma/autodarts_wled "$HOME/autodarts-wled-source" -- --branch main --single-branch
 ```
 
-Then download and install:
+**2. Install.**
 
 ```bash
-gh repo clone liambroersma/autodarts_wled "$HOME/autodarts-wled-source" -- --branch main --single-branch &&
 bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
 ```
 
-The clone refuses to overwrite an existing nonempty directory. GitHub CLI stores its
-login using the available credential store; on a headless Pi it may fall back to a file.
-See the official [login](https://cli.github.com/manual/gh_auth_login) and
-[clone](https://cli.github.com/manual/gh_repo_clone) documentation.
+The installer checks your system, installs what it needs, chooses standard settings and makes
+everything start automatically when the Pi starts. It may ask for your password once (sudo).
 
-### Public repository (only after it is made public)
+**3. Open the address it shows**, on your phone or computer:
 
-No GitHub account or login will be needed:
+```text
+  On your phone or computer (same Wi-Fi as the Pi), open:
+      http://raspberrypi.local:8089
+  or  http://192.168.1.20:8089
 
-```bash
-sudo apt-get update && sudo apt-get install -y git ca-certificates &&
-git clone --branch main --single-branch https://github.com/liambroersma/autodarts_wled.git "$HOME/autodarts-wled-source" &&
-bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
+  Your one-time pairing code:  K7RM-4QXP
 ```
 
-These commands download the project first and then execute its installer. They do not
-pipe an incomplete network response into a shell. `main` selects the current project
-revision; the upstream binaries remain pinned in `upstream.lock.json`. For reproducible
-installation, review and check out a specific full commit SHA before running `install.sh`.
-No automatic updates are enabled.
+That's the last terminal step for daily use.
 
-### Existing local project / ZIP
+## First setup (about two minutes)
 
-From the extracted project directory:
+1. **Pair.** Enter the pairing code and choose a password for the page. Your browser remembers you.
+2. **Find your lights.** Tap *Search my network* and choose your WLED, or type its address.
+3. **Your board.** Paste your Autodarts Board ID (a link that contains it also works).
+4. **Light test.** The ring lights up green for three seconds. *Yes, it works* saves and starts everything.
 
-```bash
-bash install.sh --deps --download-official
-```
+Colors, brightness, effects and timings start with standard values; change them whenever you like.
 
-`--deps` installs Python, aiohttp, requests, certificates, curl and required audio libraries
-through apt. Without it, missing dependencies cause a clear failure. Sudo is used for
-system packages and the optional boot/shutdown setup, not to run the integration.
+**Voice pack (once):** if the overview says a voice pack is missing, run
+`~/.local/bin/autodarts-wled` on the Pi and choose **11** to import your voice-pack folder.
+Then open the overview again and follow the next step it shows (usually *Sign in to Autodarts*).
 
-## Set up and test
+## Everyday use
 
-Prefer a browser? **[Open Web setup](docs/WEB-SETUP.md)** for a color wheel, RGB/hex
-controls, per-event test buttons, all configuration fields, LED detection and diagnostics.
-It shares settings with the terminal menu and runs temporarily through an SSH tunnel.
+| Page | What you do there |
+| --- | --- |
+| **Overview** | See whether your board is ready. If something needs attention, it shows the one thing to do. |
+| **Lights** | Brightness, and the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*. |
+| **Effects** | Animations per score or event, plus the start-up animation. Every item has a *Test* button. |
+| **Settings** | WLED address, Board ID and LED count. Timing and recovery are tucked away under *Advanced*. |
+| **Maintenance** | Pause or start the lights, run a system check, go back to previous or standard settings, change password. |
 
-```bash
-~/.local/bin/autodarts-wled
-```
+*Test* shows a change on your board for three seconds and then restores your lighting, without
+saving. When you are happy, one button — **Save & apply** — saves and activates it.
 
-1. Select **1 — Setup / all settings**. Enter WLED IP and Board UUID. Set `led_count` to
-   `0` for autodetection, or a positive value to override it.
-2. Select **11 — Import caller media** for your existing voice-pack directory and optional
-   media-shared directory. Source files are preserved; an occupied destination is rejected.
-3. Select **4 — Start/restart**. For a new login, open `https://<PI-IP>:8079` on your own
-   network and follow the official Autodarts device login. Verify that a local self-signed
-   certificate belongs to your Pi. Do not share tokens or temporary login codes.
-4. Select **2 — Diagnostics**, then **3 — Preview/test**. Preview temporarily stops active
-   integration services, shows the effect for three seconds, and restores WLED and services.
-5. Select **6 — Enable startup without login + shutdown** to enable user linger and the
-   separate poweroff service. This step requires sudo.
-6. Complete the [hardware acceptance checks](docs/TESTING.md).
+## If something doesn't work
 
-After editing settings, select Start/restart. The proxy listens only on `127.0.0.1:8088`.
-Caller uses port 8079; keep it on your local network. Tokens remain under
-`~/.config/darts-caller/tokens.json` and are managed by Caller.
-
-## Colors and animations
-
-Status priority: offline/stopped → orange; calibration → purple; opponent during takeout
-→ blue; own takeout → yellow; own normal turn → green. Boot mode blocks score effects;
-normal score effects are forwarded only during your own turn, as in V3.1.
-
-The menu includes scores 0, 26, 100–139, 140–179 and 180, high finish, bust, game won and
-match won. You can add effects for individual scores 0–180. Darts-WLED effect examples:
-`rainbow|d6` and `blink|red1`. Complex upstream effect expressions require an actual game;
-the preview reports this limitation. Upstream determines effect availability and priority
-between overlapping score rules. Existing configuration keys remain compatible; the UI
-shows English color names.
+- **The page doesn't open.** Use the address with numbers (the second one the installer showed).
+  Make sure your phone is on the same Wi-Fi as the Pi, not on mobile data.
+- **Lost the pairing code or the address.** On the Pi: `~/.local/bin/autodarts-wled web`
+- **Forgot your password.** On the Pi: `~/.local/bin/autodarts-wled reset-password`, then pair again.
+- **Lights not responding.** Check the ring has power and Wi-Fi, then *Settings → Search for WLED*.
+- **Still stuck?** *Maintenance → Run system check* explains what is not working.
 
 ## Update
 
-For the GitHub clone above, first review the new changes:
+On the Pi, look at what changed first, then apply it:
 
 ```bash
 git -C "$HOME/autodarts-wled-source" fetch origin main &&
 git -C "$HOME/autodarts-wled-source" diff HEAD..origin/main
 ```
 
-Then apply the reviewed version:
-
 ```bash
 git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
 bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
-Use a clean checkout. Git refuses conflicting local edits or divergent history; do not
-force-reset local work. Updates preserve settings and restart only previously active
-integration services. Add `--deps` before `--download-official` if dependencies changed.
+Your settings, password and voice pack are kept. Add `--deps` if dependencies changed.
 
-## Rollback and uninstall
+---
 
-Select **9** to roll back software and settings to the previous update checkpoint.
-Select **10 — Uninstall**, then type **REMOVE** to remove integration services and menu.
-Settings, releases, media and tokens are retained; Autodarts and shared apt packages stay
-installed. An active shutdown service turns WLED off when stopped. Linger is preserved
-because other services may use it. See [operations](docs/OPERATIONS.md) for recovery commands.
+## Technical details
 
-## Documentation and validation
+### Security
 
+- The web page is for your **home network only**. It is protected by your password; the pairing
+  code works once. Wrong guesses are slowed down. Browsers stay signed in for 90 days.
+- It uses plain HTTP inside your network, like most home devices. Do not forward port 8089 on your
+  router or expose it to the internet; use a VPN to your home network if you need remote access.
+- Only password and session hashes are stored, in `~/.config/autodarts-wled/web-access.json`.
+- The Autodarts device sign-in page (port 8079) belongs to Darts-Caller and is separate.
+
+### Terminal menu
+
+`~/.local/bin/autodarts-wled` opens a menu for headless or advanced use: quick setup (1),
+diagnostics (2), preview (3), start/stop (4/5), start at boot + shutdown (6), Autodarts sign-in
+help (7), restore previous settings (8), roll back the software (9), uninstall (10), import
+voice pack (11), web address and pairing code (12) and every setting (13).
+Shortcuts: `autodarts-wled setup`, `autodarts-wled web`, `autodarts-wled reset-password`.
+
+### Requirements in detail
+
+Debian 12/13 or 64-bit Raspberry Pi OS, systemd and Python 3.11+, on arm64 or amd64. Other
+distributions and armv7 are rejected. There is no Windows version yet; WSL is a test environment only.
+`--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries through apt.
+`--download-official` downloads the pinned official Darts-Caller and Darts-WLED releases and checks
+their SHA256 and architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
+If you still run the original V3.1 services, follow the [migration](docs/OPERATIONS.md) first.
+
+The installer enables *linger* for your user (services start at boot without a login) and installs
+`awled-poweroff.service`, which switches WLED off at shutdown. Uninstall (menu 10, type **REMOVE**)
+removes the services and menu and keeps settings, releases, media and tokens.
+
+### Status colors and behavior
+
+Priority: offline/stopped → orange; calibration → purple; opponent during takeout → blue;
+own takeout → yellow; own normal turn → green. The start-up animation blocks score effects;
+score effects play only during your own turn, as in the original V3.1. Effects use Darts-WLED
+syntax such as `rainbow|d6` and `blink|red1`; complex expressions can only be fully tested in a game.
+
+### Documentation
+
+- [Web app and access](docs/WEB-SETUP.md)
 - [Operations, migration and recovery](docs/OPERATIONS.md)
-- [Web setup and color/effect testing](docs/WEB-SETUP.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)
 - [Upstream versions and distribution rights](docs/UPSTREAM.md)
-- [Tests and unverified hardware scenarios](docs/TESTING.md)
-- [Local test report](docs/LOCAL-TEST-REPORT.md) and [WSL testing](docs/WSL-TESTING.md)
+- [Tests and unverified hardware scenarios](docs/TESTING.md),
+  [local test report](docs/LOCAL-TEST-REPORT.md) and [WSL testing](docs/WSL-TESTING.md)
 - [Example settings](examples/config.example.json)
 
-Run `python3 -m unittest discover -s tests -v`. GitHub Actions checks Python 3.11 and 3.13,
-compilation, shell syntax and ShellCheck. The initial private upload passed both CI jobs.
-CI uses mocked services/network and does not replace Pi/WLED hardware acceptance.
+Run the tests with `python3 -m unittest discover -s tests -v`. GitHub Actions also runs a browser
+test of the web app against a simulated board. Neither replaces testing on real Pi/WLED hardware.
 
-## Publication and licensing
+### Publication and licensing
 
 The repository is private. Making it public requires separate owner approval and a license
 choice for the integration code. No upstream redistribution rights are granted. Personal

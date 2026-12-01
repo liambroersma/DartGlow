@@ -26,6 +26,8 @@ class LifecycleTests(unittest.TestCase):
         self.stack.enter_context(patch.object(linux,'supported',return_value='arm64'))
         self.stack.enter_context(patch.object(linux,'conflict_check'))
         self.stack.enter_context(patch.object(linux,'create_launcher'))
+        self.stack.enter_context(patch.object(linux,'welcome'))
+        self.stack.enter_context(patch.object(linux,'ensure_boot'))
         self.stack.enter_context(patch.object(linux,'load',return_value=copy.deepcopy(DEFAULT)))
         self.stack.enter_context(patch.object(linux,'save',side_effect=lambda c,p=None:(p or self.config).write_text(json.dumps(c))))
         self.stack.enter_context(patch.object(linux,'ctl',return_value=subprocess.CompletedProcess([],3)))

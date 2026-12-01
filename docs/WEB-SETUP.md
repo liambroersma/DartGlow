@@ -1,89 +1,85 @@
-# Web setup
+# Web app
 
-Web setup is a temporary English-language interface for the existing integration settings.
-No additional runtime dependencies, cloud hosting or new always-running service are needed.
-The interface includes:
+The web app is the main way to set up and manage Autodarts WLED after installation. It runs as
+the `awled-web` user service on port **8089**, starts at boot together with the Pi, and is
+reachable from phones and computers on the same home network. No SSH tunnel or session link
+is needed any more.
 
-- WLED IP, Board ID, automatic LED count or override and brightness.
-- A circular hue/saturation picker, value slider, keyboard-accessible sliders, hex and RGB.
-- A Test button for every status color and score/event effect, plus boot animation preview.
-- All existing timers, boot parameters and authentication recovery settings.
-- WLED effect-name suggestions, extra score rules, diagnostics and Start/restart/Stop.
+## Opening it
 
-## Open it from your PC
+The installer ends by printing the address and, on a new installation, a one-time pairing code:
 
-Update the integration using the README, then run on the Pi as the installation user:
-
-```bash
-~/.local/bin/autodarts-wled web
+```text
+  http://<pi-hostname>.local:8089   (name; needs mDNS, standard on Raspberry Pi OS)
+  http://<pi-ip>:8089               (numbers; always works on the same network)
 ```
 
-Alternatively select **12 — Web setup** in the terminal menu. Leave this session running.
+Show this again on the Pi with `~/.local/bin/autodarts-wled web` (or menu option 12).
 
-In a second terminal **on your PC**, replace the placeholders and run:
+## Access
 
-```bash
-ssh -N -L 8089:127.0.0.1:8089 <user>@<pi-ip>
-```
+- **Pairing.** The first visitor enters the pairing code and chooses the owner password
+  (8+ characters). The code then stops working.
+- **Sign-in.** Afterwards the page asks for that password. A successful pairing or sign-in sets
+  an `HttpOnly`, `SameSite=Strict` session cookie valid for 90 days.
+- **Wrong guesses.** After five failed attempts every further attempt waits 30 seconds, doubling
+  up to 15 minutes. The counter resets on success or when the service restarts.
+- **Forgot the password.** On the Pi run `~/.local/bin/autodarts-wled reset-password` and type
+  `RESET`. This forgets the password, signs out every browser and prints a new pairing code.
+- **Change password** under *Maintenance*. This signs out other browsers.
 
-Log in normally. A connected tunnel usually shows no output; leave it open.
-Then open the full `http://127.0.0.1:8089/#token=...` session link printed by the Pi
-in the browser **on your PC**. The token is generated for this web session; it is not
-your GitHub or Autodarts token. Do not share the link. The browser removes the token
-from its address bar and keeps it only in memory. After refreshing the page, reopen
-the original complete link from the terminal.
+Stored in `~/.config/autodarts-wled/web-access.json` (mode 0600): an scrypt password hash,
+SHA-256 hashes of session tokens with their expiry, and the pending pairing code. The pairing
+code is shown only by the terminal command, never in the service log.
 
-This version deliberately binds only to Pi loopback. `http://<pi-ip>:8089` will not work.
-The SSH tunnel encrypts the connection. Do not expose it through a public reverse proxy,
-router port forwarding or a tunnel bound to all interfaces. If port 8089 is busy, stop
-the previous web session/tunnel first; arbitrary alternate browser ports are not supported.
+### Network exposure
 
-## Editing and testing
+The service listens on all interfaces of the Pi. Requests are accepted only when the `Host`
+header is an IP address, `localhost`, the Pi's hostname or `<hostname>.local`; this blocks
+DNS-rebinding pages. POST requests must be same-origin JSON. Traffic is plain HTTP, so someone
+who can watch your home network could read the password; this is the usual trade-off for home
+devices. **Do not forward port 8089 to the internet.** For remote management use a VPN to your
+home network. An SSH tunnel (`ssh -N -L 8089:127.0.0.1:8089 <user>@<pi-ip>`, then
+`http://127.0.0.1:8089`) still works.
 
-Edit a color, animation or setting, then select **Test** to preview the current draft.
-Tests do not save changes. Preview checks the effect before stopping integration services,
-captures WLED state, displays it for three seconds and attempts restoration in a finally
-block, including after failure. Only previously active integration services are restarted.
-Allow time for services to settle afterwards. Avoid preview during a live competitive game.
-Complex upstream expressions still require testing in a game; this is not a full emulator
-of Darts-WLED effect timing, palettes or score-rule priority.
+## First setup
 
-Select **Save settings**, then **Start/restart** to apply permanently. Settings are validated
-on the server; the previous configuration is backed up as with the terminal menu. A stale
-browser cannot overwrite a configuration changed elsewhere without reloading. Do not use
-the terminal editor or another process to edit settings concurrently.
+When the WLED address or Board ID is missing, the app shows a three-step setup:
 
-**Detect LED count** reports the physical count without changing the saved override.
-Use LED count `0` to keep autodetection enabled. **Load WLED effect names** provides
-suggestions; effect expressions still use Darts-WLED syntax such as `rainbow|d6`.
-For a fresh setup, enter the WLED IP and Board ID before requesting detection or previews.
+1. **Find your lights.** *Search my network* probes the Pi's own private /24 network for
+   `http://<ip>/json/info` and lists devices that answer as WLED. Nothing is changed on any device.
+   Typing an address works too.
+2. **Your board.** Paste the Board ID; any text that contains it (for example a link) is accepted.
+3. **Light test.** Shows *My turn* green for three seconds, then restores. *Yes, it works* saves
+   and starts the light services in one step. *No, help me* lists what to check.
 
-Media import, device-login instructions, boot/shutdown setup, rollback and uninstall remain
-in the terminal menu. These are lifecycle operations, not configuration fields. No passwords,
-Autodarts tokens or GitHub credentials are exposed through this web interface.
+Every other setting starts at its standard value.
 
-## Close it
+## Pages
 
-Close the browser tab and press Ctrl+C in the web-setup terminal. If a preview is running,
-let its restoration finish; do not forcibly kill the process. Then close the SSH tunnel
-with Ctrl+C. Game services continue running; closing web setup does not uninstall anything.
-Stop web setup before updating, rolling back or uninstalling the integration.
+- **Overview** checks WLED, Board ID, local Autodarts, voice pack, light services and Caller
+  sign-in, and names the single next action (for example *Start lights* or *Open sign-in page*).
+- **Lights**: brightness and the five status colors with a color wheel, RGB and hex input.
+- **Effects**: per-event and per-score effects in Darts-WLED syntax, WLED effect-name suggestions,
+  additional scores 0–180 and the start-up animation.
+- **Settings**: WLED address with search, Board ID, LED count with detection, and an *Advanced*
+  section for timers and recovery.
+- **Maintenance**: start/pause lights, system check, load previous or standard settings into the
+  editor, change password.
 
-## Security and test scope
+## Editing, testing and saving
 
-Every API call requires the random session capability. Host and Origin checks protect
-against cross-site requests and DNS rebinding; responses disable caching and framing.
-No arbitrary filenames, shell commands or external scripts are served. Operations are
-serialized and share the installer's lock. Settings and exception details are not logged.
-The server is intended for temporary setup over SSH, not internet-facing hosting.
+Edits stay in a draft until you choose **Save & apply** in the bar at the bottom. That saves
+(keeping the previous settings as `config.previous.json`) and restarts the light services. If no
+voice pack is installed yet, settings are saved and the services start later. A browser with an
+outdated copy cannot overwrite settings that were changed elsewhere; reload first.
 
-Automated HTTP tests cover authentication, origin/host checks, body limits, static-file
-allowlisting, concurrent operations, stale saves and draft-only preview. Headless Chromium
-smoke tests use a simulated board and produce desktop/mobile screenshots in GitHub Actions.
-Real Pi/WLED browser preview, recovery and RGB behavior still need owner acceptance.
+**Test** previews the current draft without saving. It checks the effect first, stops the active
+light services, captures the WLED state, shows the effect for three seconds and restores the state
+and services in a `finally` block, also after failure. Avoid previews during a competitive game.
+Complex upstream effect expressions still need a real game; this is not a full emulator of
+Darts-WLED timing, palettes or score-rule priority.
 
-## Future per-dart pulse
+## What still needs the terminal
 
-A subtle fade of the normal turn color after each dart is planned, not implemented here.
-It needs a verified throw-event source, duplicate-event handling, an on/off switch and
-priority rules so it cannot override takeout, opponent colors or scoring animations.
+Importing the voice pack (menu 11), updates, software rollback (9) and uninstall (10).

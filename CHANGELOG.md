@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — home-network web app
+
+- The web app is now a permanent `awled-web` service on port 8089, reachable from phones and
+  PCs on the home network. No SSH tunnel or session link needed.
+- Access: one-time pairing code from the installer, owner password, 90-day remembered browsers,
+  throttled guessing, password change/reset (`autodarts-wled reset-password`).
+- First-setup wizard: WLED network search, Board ID paste (links accepted), guided light test.
+- Dashboard with Overview (status + one next action), Lights, Effects, Settings, Maintenance.
+- One Save & apply button; previous/standard settings load into the editor first.
+- Friendlier error messages; phone-friendly layout.
+- Installer enables the web app, start at boot (linger) and the shutdown service, and ends with
+  the address and pairing code.
+- Terminal quick setup asks only for WLED (with network search) and Board ID; every setting
+  remains available as option 13. Shutdown no longer needs a configured WLED to proceed.
+- README rewritten: functional introduction first, technical details later; Dutch README matches.
+
 ## Unreleased — local web setup
 
 - Temporary loopback web setup via an SSH tunnel and random session capability.

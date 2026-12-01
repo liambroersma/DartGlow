@@ -1,18 +1,110 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autodarts WLED · Setup</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
-<body><header><div class="brand">AW<span>LED</span></div><span class="tag">LOCAL SETUP</span></header>
-<main><div class="intro"><p class="eyebrow">YOUR BOARD. YOUR LIGHT.</p><h1>Make every turn yours.</h1><p>Set your colors, tune your effects, and try them on your board.</p></div>
-<div id="notice" role="status" aria-live="polite">Connecting to your setup session…</div>
-<div class="toolbar"><button id="reload">Reload saved settings</button><button id="save" class="primary">Save settings</button><button id="start">Start / restart</button><button id="stop">Stop services</button><button id="diagnostics">Diagnostics</button><span id="dirty">Saved settings</span></div>
-<p class="hint">Test buttons use your current edits for 3 seconds, then restore the previous lighting and active services. Save first, then Start / restart to apply changes permanently.</p>
-<fieldset id="editor" disabled>
-<section><div class="sectionhead"><span class="step">01</span><div><h2>Connect your board</h2><p>The link between your board and its lights.</p></div></div><div id="connection" class="grid"></div><button id="detect" type="button">Detect LED count</button><span id="ledResult"></span></section>
-<section><div class="sectionhead"><span class="step">02</span><div><h2>Status colors</h2><p>Pick a color for each moment of the game.</p></div></div><div id="colors" class="colors"></div></section>
-<section><div class="sectionhead"><span class="step">03</span><div><h2>Animations</h2><p>Set the effect for each score or event. Try <code>rainbow|d6</code> or <code>blink|red1</code>.</p></div></div><button id="fetchEffects" type="button">Load WLED effect names</button><p class="hint">Suggestions are effect names from your WLED. Complex Darts-WLED expressions require an actual game. Overlapping score rules follow upstream priority.</p><datalist id="effectNames"></datalist><div id="effects" class="grid"></div><div class="add"><label>Additional score <input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button">Add score</button></div><h3>Boot animation</h3><div id="boot" class="grid"></div><button id="testBoot" type="button">Test boot effect</button></section>
-<section><div class="sectionhead"><span class="step">04</span><div><h2>Timing & recovery</h2><p>Fine-tune polling, authentication recovery and effect duration. Times are in seconds.</p></div></div><div id="timers" class="grid"></div></section>
-</fieldset>
-<section><h2>Diagnostics</h2><pre id="report">Run Diagnostics to check connectivity and services.</pre><p class="hint">First-time setup also needs Caller media and Autodarts sign-in. Use terminal menu options 11 and 7. Boot/shutdown, rollback and uninstall remain in the terminal menu.</p></section>
-<section class="future"><span class="tag">PLANNED</span><h3>Subtle pulse on each dart</h3><p>A short fade out and back to your turn color, with an on/off switch. Not enabled or implemented in this version; reliable throw-event detection still needs verification.</p></section>
-<footer>Autodarts WLED · FINAL V3.1 integration<br>Close the terminal session to stop web setup. Your game services keep running.</footer></main>
-<dialog id="picker"><form method="dialog"><button class="close" aria-label="Close color picker">×</button></form><h2 id="pickerTitle">Choose color</h2><p>Drag on the wheel, or use the controls below.</p><canvas id="wheel" width="240" height="240" aria-label="Hue and saturation wheel; equivalent sliders below"></canvas><label>Hue <input id="hue" type="range" min="0" max="360" step="1"></label><label>Saturation <input id="saturation" type="range" min="0" max="100" step="1"></label><label>Color value <input id="value" type="range" min="0" max="100" step="1"></label><label>Hex color <input id="hex" maxlength="7" pattern="#[0-9a-fA-F]{6}" spellcheck="false"></label><div class="rgb"><label>Red<input id="red" type="number" min="0" max="255"></label><label>Green<input id="green" type="number" min="0" max="255"></label><label>Blue<input id="blue" type="number" min="0" max="255"></label></div><button id="testColor" class="primary">Test this color</button><p class="hint">Changes stay in your draft until you select Save settings.</p></dialog>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Autodarts WLED</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><div class="brand">AW<span>LED</span></div><button id="signout" class="link" hidden>Sign out</button></header>
+<main>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+
+<section id="loading" class="view"><p>Connecting to your board…</p></section>
+
+<section id="pairView" class="view card narrow" hidden>
+  <p class="eyebrow">WELCOME</p><h1>Let's set up your lights.</h1>
+  <p>Enter the pairing code that the Pi showed at the end of the installation. Then choose a password for this page.</p>
+  <form id="pairForm">
+    <label>Pairing code<input id="pairCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" required></label>
+    <label>Choose a password<input id="pairPassword" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters. Your browser can remember it.</small></label>
+    <label>Repeat password<input id="pairPassword2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="primary wide" type="submit">Continue</button>
+  </form>
+  <p class="hint">Lost the code? On the Pi, run <code>~/.local/bin/autodarts-wled web</code> to show it again.</p>
+</section>
+
+<section id="loginView" class="view card narrow" hidden>
+  <p class="eyebrow">WELCOME BACK</p><h1>Sign in</h1>
+  <form id="loginForm">
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="primary wide" type="submit">Sign in</button>
+  </form>
+  <p class="hint">Forgot your password? On the Pi, run <code>~/.local/bin/autodarts-wled reset-password</code>.</p>
+</section>
+
+<section id="wizard" class="view card narrow" hidden>
+  <ol class="progress" aria-label="Setup steps"><li data-step="1">Lights</li><li data-step="2">Board</li><li data-step="3">Test</li></ol>
+  <div data-page="1">
+    <h1>Find your lights</h1>
+    <p>Make sure your WLED ring is switched on. We'll look for it on your network.</p>
+    <button id="wizSearch" class="primary wide" type="button">Search my network</button>
+    <div id="wizFound" class="devices"></div>
+    <label>Or type its address<input id="wizIp" inputmode="decimal" placeholder="192.168.1.50" spellcheck="false"></label>
+    <div class="actions"><button id="wizNext1" class="primary" type="button">Next</button></div>
+  </div>
+  <div data-page="2" hidden>
+    <h1>Your Autodarts board</h1>
+    <p>Paste your Board ID. You can find it in Autodarts on your board's page. Pasting a link that contains it works too.</p>
+    <label>Board ID<input id="wizBoard" spellcheck="false" placeholder="1a2b3c4d-…"></label>
+    <div class="actions"><button id="wizBack2" type="button">Back</button><button id="wizNext2" class="primary" type="button">Next</button></div>
+  </div>
+  <div data-page="3" hidden>
+    <h1>Light test</h1>
+    <p>Your ring will light up green for three seconds. After that we restore your lighting.</p>
+    <button id="wizTest" class="primary wide" type="button">Run light test</button>
+    <div id="wizAsk" hidden><h2>Did your ring light up green?</h2>
+      <div class="actions"><button id="wizNo" type="button">No, help me</button><button id="wizYes" class="primary" type="button">Yes, it works</button></div></div>
+    <div id="wizHelp" class="help" hidden><h2>Let's fix it</h2><ul>
+      <li>Is the ring's controller powered on? The WLED app or its own web page should open.</li>
+      <li>Are the Pi and the ring on the same Wi-Fi network?</li>
+      <li>Is the address right? Go back and search again.</li>
+      <li>Only part of the ring lit up? Set the LED count under Settings after setup.</li></ul>
+      <div class="actions"><button id="wizRestart" type="button">Back to step 1</button><button id="wizRetry" type="button">Test again</button></div></div>
+    <div class="actions"><button id="wizBack3" type="button">Back</button></div>
+  </div>
+</section>
+
+<div id="app" class="view" hidden>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="lights">Lights</button>
+    <button role="tab" data-tab="effects">Effects</button>
+    <button role="tab" data-tab="settings">Settings</button>
+    <button role="tab" data-tab="maintenance">Maintenance</button>
+  </nav>
+
+  <section data-panel="overview" class="panel">
+    <div id="headline" class="card hero"><h1 id="headTitle">Checking your board…</h1><p id="headText"></p><button id="headAction" class="primary" hidden></button></div>
+    <div class="card"><h2>Status</h2><ul id="checks" class="checks"></ul><button id="refresh" type="button">Check again</button></div>
+  </section>
+
+  <section data-panel="lights" class="panel" hidden>
+    <div class="card"><h2>Brightness</h2><input id="brightness" type="range" min="1" max="255" aria-label="Brightness"><small id="brightnessValue"></small></div>
+    <div class="card"><h2>Colors</h2><p>Tap a color to change it. Test shows it on your ring for three seconds.</p><div id="colors" class="colors"></div></div>
+  </section>
+
+  <section data-panel="effects" class="panel" hidden>
+    <div class="card"><h2>Score and game effects</h2><p>Each moment can play its own animation. Examples: <code>rainbow|d6</code>, <code>blink|red1</code>. Tap “Show WLED effect names” for suggestions.</p>
+      <button id="fetchEffects" type="button">Show WLED effect names</button><datalist id="effectNames"></datalist>
+      <div id="effects" class="grid"></div>
+      <div class="add"><label>Add an effect for a score<input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button">Add</button></div></div>
+    <div class="card"><h2>Start-up animation</h2><p>Plays while your board is starting.</p><div id="boot" class="grid"></div><button id="testBoot" type="button">Test start-up animation</button></div>
+    <div class="card future"><span class="tag">COMING LATER</span><h3>Subtle pulse on each dart</h3><p>A short fade on every dart, with an on/off switch.</p></div>
+  </section>
+
+  <section data-panel="settings" class="panel" hidden>
+    <div class="card"><h2>Connection</h2><div id="connection" class="grid"></div>
+      <div class="row"><button id="search" type="button">Search for WLED</button><button id="detect" type="button">Count my LEDs</button></div><div id="found" class="devices"></div><span id="ledResult"></span></div>
+    <details class="card"><summary>Advanced: timing and recovery</summary><p>The standard values work for most boards. Times are in seconds.</p><div id="timers" class="grid"></div></details>
+  </section>
+
+  <section data-panel="maintenance" class="panel" hidden>
+    <div class="card"><h2>Lights</h2><div class="row"><button id="start" type="button">Start lights</button><button id="stop" type="button">Pause lights</button></div></div>
+    <div class="card"><h2>System check</h2><p>Checks WLED, Autodarts and the light services. It shows no passwords or personal details.</p><button id="diagnostics" type="button">Run system check</button><pre id="report" hidden></pre></div>
+    <div class="card"><h2>Settings</h2><p>Both options load into the editor first; nothing changes until you choose Save &amp; apply.</p><div class="row"><button id="previous" type="button">Go back to previous settings</button><button id="defaults" type="button">Use standard colors and effects</button></div></div>
+    <div class="card"><h2>Password</h2><form id="passwordForm" class="grid"><label>Current password<input id="oldPassword" type="password" autocomplete="current-password" required></label><label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><button type="submit">Change password</button></form><small>Changing it signs out your other browsers.</small></div>
+    <div class="card"><h2>On the Pi</h2><p>These steps still use the terminal: run <code>~/.local/bin/autodarts-wled</code> on the Pi to import a voice pack (11), update, roll back (9) or uninstall (10).</p></div>
+  </section>
+</div>
+
+<div id="savebar" hidden><span>You have unsaved changes</span><button id="discard" type="button">Discard</button><button id="apply" class="primary" type="button">Save &amp; apply</button></div>
+</main>
+
+<dialog id="picker"><form method="dialog"><button class="close" aria-label="Close color picker">×</button></form><h2 id="pickerTitle">Choose color</h2><p>Drag on the wheel, or use the controls below.</p><canvas id="wheel" width="240" height="240" aria-label="Hue and saturation wheel; equivalent sliders below"></canvas><label>Hue <input id="hue" type="range" min="0" max="360" step="1"></label><label>Saturation <input id="saturation" type="range" min="0" max="100" step="1"></label><label>Color value <input id="value" type="range" min="0" max="100" step="1"></label><label>Hex color <input id="hex" maxlength="7" pattern="#[0-9a-fA-F]{6}" spellcheck="false"></label><div class="rgb"><label>Red<input id="red" type="number" min="0" max="255"></label><label>Green<input id="green" type="number" min="0" max="255"></label><label>Blue<input id="blue" type="number" min="0" max="255"></label></div><button id="testColor" class="primary wide">Test this color</button><p class="hint">Changes stay in your draft until you choose Save &amp; apply.</p></dialog>
 </body></html>

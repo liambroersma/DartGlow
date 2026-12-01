@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Linux-only (Debian 12/13 / Raspberry Pi OS, arm64/amd64, systemd, Python 3.11+) integration
+manager that wraps the upstream Darts-Caller and Darts-WLED binaries with the owner's "FINAL V3.1"
+status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
+development on Windows is limited to running the (mostly mocked) unit tests. Pure stdlib plus
+`aiohttp`/`requests` (installed via apt on the Pi) — no pip packaging, no build step.
+
+## Commands
+
+```bash
+python -m unittest discover -s tests -v                 # full suite (CI: Python 3.11 and 3.13)
+python -m unittest tests.test_core -v                   # one module
+python -m unittest tests.test_core.ConfigTests.test_rgb # one test
+python -m compileall -q awled                           # CI compile check
+bash -n install.sh && shellcheck install.sh             # CI shell checks
+python scripts/test_web_browser.py                      # Playwright smoke test of web UI (needs playwright==1.56.0 + chromium); screenshots go to test-artifacts/
+```
+
+`tests/test_lifecycle_linux.py` is skipped off Linux. On the Pi, the user-facing entry point is
+`~/.local/bin/autodarts-wled` (runs `awled.cli`; subcommands `setup`, `web`, `reset-password`,
+`diagnostics`). Write files with LF endings (`.gitattributes` enforces `eol=lf`); on Windows,
+Python's `write_text` produces CRLF.
+
+## Architecture
+
+Runtime flow: Darts-Caller ↔ local Autodarts (:3180) → Darts-WLED → **loopback proxy :8088**
+(`proxy.py`) → WLED. The proxy also subscribes to the Autodarts cloud WebSocket (HTTP fallback)
+to decide status colors, and drives boot animation, heartbeat and recovery.
+
+- `config.py` — single source of truth: `DEFAULT` schema, strict `validate()`, atomic `save()`,
+  `load(ready=True)` (requires WLED IP + Board UUID), the WLED HTTP helper `wled()`, and LED
+  autodetection. Settings live at `~/.config/autodarts-wled/config.json`; data/releases under
+  `~/.local/share/autodarts-wled` (`ROOT`).
+- `proxy.py` — the original V3.1 proxy with targeted changes (see `docs/PROVENANCE.md`). It loads
+  config and reads `/proc/.../boot_id` **at import time**, so it cannot be imported in tests;
+  `tests/test_core.py` extracts selected functions via `ast` instead. Keep testable logic in
+  top-level pure functions.
+- `auth.py` — 401 watchdog (two 401s with the same token, monotonic cooldown) restarting Caller.
+- `runtime.py` — builds upstream argument arrays (`arguments(kind, c)`) and `execv`s pinned
+  binaries from `ROOT/current/bin/<name>/`; never via a shell.
+- `linux.py` — systemd user units (`UNITS`), content-addressed releases with `current` symlink
+  switching, rollback, uninstall, poweroff system unit, and pinned downloads verified against
+  `upstream.lock.json` (SHA256 + ELF arch). `install.sh` only does distro/arch checks and apt deps,
+  then `exec python3 -m awled.linux install`.
+- `cli.py` — numbered terminal menu, diagnostics, and `preview()` (validates payload first, stops
+  active services, shows effect 3s, restores WLED state and services in `finally`).
+- `web.py` + `static/` — home-network web app (`awled-web` user service, `0.0.0.0:8089`, kept
+  out of `UNITS` so it runs while lights are stopped). Public actions `session/pair/login`;
+  everything else needs the session cookie and goes through `perform()` under one gate +
+  `linux.locked()`. Saves use a config-hash `revision` to reject stale writes (`Conflict`);
+  `apply` = save + `linux.start()`. `friendly()` maps exceptions to user-facing text (only
+  `ValueError` messages are shown verbatim). Host allowlist (IPs, hostname, `.local`) blocks
+  DNS rebinding. The UI is plain JS with no build step; the CSP forbids inline scripts/styles.
+- `access.py` — pairing code, scrypt password, hashed session tokens in `web-access.json`.
+- `discover.py` — WLED search over the Pi's private /24 and the Pi's own web addresses.
+- `media.py` — import of user-supplied Caller voice packs; refuses occupied destinations.
+
+The config schema is strict (`set(c) == set(DEFAULT)`): adding a key to `DEFAULT` breaks every
+existing installation's config unless a migration is added. Store unrelated state (like web
+access) in separate files.
+
+## Invariants to preserve
+
+- Behavior of the V3.1 proxy (takeout fix, status priority, DNS without caching, effect filtering
+  during own turn only) is intentional; changes must be targeted and documented in `docs/PROVENANCE.md`.
+- Schema-1 color keys stay Dutch (`GROEN`, `GEEL`, `BLAUW`, `ORANJE`, `PAARS`) for compatibility
+  with installed configs/rollback; English appears only via display labels (`color_label`/`color_key`).
+  UI text and messages are English.
+- Settings and arguments are never evaluated as shell; all subprocess calls use argument lists.
+  Validation is strict (IPv4, UUID, bounded ints/RGB, known color/effect keys only).
+- Never bundle or commit upstream binaries, media, tokens, real Board IDs/IPs or config files.
+  Upstream versions are pinned in `upstream.lock.json` (see `docs/UPSTREAM.md`); no license grants
+  redistribution.
+- Uninstall/update must only touch files carrying the `MARKER` header and keep settings, releases,
+  media and tokens.
+- `README.md` and `README.nl.md` are kept in sync; hardware-verified vs. unverified status is
+  tracked in `docs/TESTING.md` — don't claim hardware verification that CI (mocked) can't provide.

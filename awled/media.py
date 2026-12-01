@@ -5,10 +5,13 @@ import shutil
 import tempfile
 from .config import ROOT
 
-def require_media():
+def has_media():
     folder=ROOT/'media'
-    if not folder.is_dir() or not any(p.is_file() for p in folder.rglob('*')):
-        raise RuntimeError('No caller media. Use menu option 11 to import your existing voice pack directory.')
+    return folder.is_dir() and any(p.is_file() for p in folder.rglob('*'))
+
+def require_media():
+    if not has_media():
+        raise RuntimeError('No caller voice pack yet. In the terminal menu, choose 11 to import your voice pack folder.')
 
 def import_media(source,shared=False):
     source=Path(source).expanduser().resolve()

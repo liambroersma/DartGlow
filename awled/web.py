@@ -1,17 +1,34 @@
-"""Temporary loopback-only setup UI. Reach remotely through an SSH tunnel."""
+"""Home-network web app: setup, lights, effects and maintenance.
+
+Runs as the awled-web user service on port 8089. The first visitor pairs with the
+one-time code shown by the installer and chooses the owner password; browsers then
+stay signed in through an HttpOnly session cookie.
+"""
 import contextlib
 import hashlib
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import ipaddress
 import json
 from pathlib import Path
-import secrets
+import socket
+import subprocess
 import threading
-from . import cli, linux
-from .config import CONFIG, load, save, validate, led_count, wled
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from . import access, cli, discover, linux, media
+from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled
 
 STATIC = Path(__file__).with_name('static')
 PORT = 8089
+COOKIE = 'awled_session'
+TOKENS = Path.home() / '.config/darts-caller/tokens.json'
+PUBLIC = ('session', 'pair', 'login')
+PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
+           'leds', 'effects', 'discover', 'diagnostics', 'start', 'stop')
 
 
 def revision(settings):
@@ -22,57 +39,153 @@ class Conflict(ValueError):
     pass
 
 
+def active_units():
+    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.UNITS}
+
+
+def status():
+    """Everything the overview needs to say 'ready' or name the one next step."""
+    c = load()
+    result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
+              'media': media.has_media(), 'signed_in': TOKENS.is_file(),
+              'services': active_units(), 'autodarts': False}
+    if c['wled_ip']:
+        try:
+            info = wled(c, 'info', timeout=3)
+            result['wled'] = {'name': str(info.get('name') or 'WLED')[:60],
+                              'leds': info.get('leds', {}).get('count')}
+        except (OSError, ValueError, AttributeError):
+            result['wled'] = False
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:3180/api/state', timeout=3):
+            result['autodarts'] = True
+    except (OSError, ValueError):
+        pass
+    return result
+
+
+def save_checked(c, body):
+    old = load()
+    if body.get('revision') != revision(old):
+        raise Conflict('Settings were changed somewhere else. Reload the page before saving.')
+    save(old, CONFIG.with_name('config.previous.json'))
+    save(c, CONFIG)
+    return revision(c)
+
+
 def perform(action, body):
+    if action == 'status':
+        return status()
     if action == 'config':
         c = load()
-        return {'config': c, 'revision': revision(c)}
+        return {'config': c, 'revision': revision(c), 'defaults': DEFAULT}
+    if action == 'previous':
+        previous = CONFIG.with_name('config.previous.json')
+        if not previous.exists():
+            raise ValueError('There are no earlier settings to go back to yet.')
+        return {'config': load(previous)}
     if action == 'diagnostics':
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             cli.diagnostics()
         return {'message': out.getvalue()}
+    if action == 'discover':
+        return {'devices': discover.scan()}
     if action == 'start':
+        if not media.has_media():
+            raise ValueError('A caller voice pack is needed first. In the terminal menu, choose 11 to import it.')
         linux.start()
-        return {'message': 'Services started/restarted using saved settings.'}
+        return {'message': 'Your lights are running with the saved settings.'}
     if action == 'stop':
         linux.ctl('stop', *linux.UNITS, 'awled-auth.service')
-        return {'message': 'Integration services stopped.'}
-    c = validate(body['config'], ready=True)
+        return {'message': 'Paused. Your lights stay off until you start them again.'}
+    c = validate(body['config'], ready=action != 'save')
     if action == 'save':
-        old = load()
-        if body.get('revision') != revision(old):
-            raise Conflict('Settings changed elsewhere. Reload before saving.')
-        save(old, CONFIG.with_name('config.previous.json'))
-        save(c, CONFIG)
-        return {'revision': revision(c), 'message': 'Saved. Select Start/restart to apply.'}
+        return {'revision': save_checked(c, body), 'message': 'Saved.'}
+    if action == 'apply':
+        new = save_checked(c, body)
+        if not media.has_media():
+            return {'revision': new, 'applied': False,
+                    'message': 'Saved. Your lights start once a caller voice pack is installed (see Overview).'}
+        linux.start()
+        return {'revision': new, 'applied': True, 'message': 'Saved and applied. Your board is using the new settings.'}
     if action == 'preview':
         # Preview drafts without persisting them. Always restores light state/services.
         cli.preview(body['event'], settings=c)
-        return {'message': 'Preview complete. Previous WLED state and active services restored.'}
+        return {'message': 'Test finished. Your previous lighting is back.'}
     if action == 'leds':
         c = dict(c, led_count=0)
         return {'count': led_count(c)}
     if action == 'effects':
         names = wled(c, 'eff')
         if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
-            raise ValueError('Invalid WLED effect list')
+            raise ValueError('Your WLED returned an unexpected effect list.')
         return {'effects': names}
     raise ValueError('Unknown action')
 
 
-def make_server(port=PORT, token=None):
-    token = token or secrets.token_urlsafe(32)
+def friendly(exc):
+    """Explain what to do, without exposing internals."""
+    if isinstance(exc, Conflict):
+        return 409, str(exc)
+    if isinstance(exc, PermissionError):
+        return 401, str(exc)
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout)):
+        return 503, ('Your WLED lights did not answer. Check that they are switched on and connected '
+                     'to the same network, and that the WLED address is correct.')
+    if isinstance(exc, subprocess.CalledProcessError):
+        return 503, 'The light services could not be started. Open Maintenance and run the system check.'
+    if isinstance(exc, ValueError) and not isinstance(exc, UnicodeError):
+        message = str(exc)
+        if 0 < len(message) <= 200 and '\n' not in message:
+            return 400, message
+    if isinstance(exc, (KeyError, TypeError, AttributeError, ValueError)):
+        return 400, 'Some settings are not valid. Check the highlighted values and try again.'
+    return 503, 'Something went wrong. Your settings were not lost. Open Maintenance and run the system check.'
+
+
+class Throttle:
+    """Slows down password and pairing guesses: 5 free tries, then growing pauses."""
+    def __init__(self):
+        self.failures = 0
+        self.until = 0.0
+        self.lock = threading.Lock()
+
+    def remaining(self):
+        return max(0, int(self.until - time.monotonic()) + 1) if time.monotonic() < self.until else 0
+
+    def failed(self):
+        with self.lock:
+            self.failures += 1
+            if self.failures >= 5:
+                self.until = time.monotonic() + min(900, 30 * 2 ** (self.failures - 5))
+
+    def succeeded(self):
+        with self.lock:
+            self.failures = 0
+            self.until = 0.0
+
+
+def allowed_names():
+    name = socket.gethostname().split('.')[0].lower()
+    return {'localhost', name, name + '.local'}
+
+
+def make_server(port=PORT, host='0.0.0.0', store=None):
+    store = store or access.STORE
     gate = threading.Lock()
+    throttle = Throttle()
+    names = allowed_names()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
-            pass  # Never log bearer credentials, settings or request paths.
+            pass  # Never log credentials, settings or request paths.
 
         def setup(self):
             super().setup()
             self.connection.settimeout(10)
 
-        def respond(self, status, data, mime='application/json'):
+        def respond(self, status, data, mime='application/json', cookie=None):
             raw = json.dumps(data).encode() if mime == 'application/json' else data
             self.send_response(status)
             self.send_header('Content-Type', mime)
@@ -80,13 +193,36 @@ def make_server(port=PORT, token=None):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
-            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            if cookie is not None:
+                age = access.SESSION_DAYS * 86400 if cookie else 0
+                self.send_header('Set-Cookie', f'{COOKIE}={cookie}; Max-Age={age}; Path=/; HttpOnly; SameSite=Strict')
             self.end_headers()
             self.wfile.write(raw)
 
         def host_allowed(self):
-            # Exact hosts also prevent DNS rebinding. Tunnel uses the same local port.
-            return self.headers.get('Host') in (f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}')
+            # Known names and IP literals only: blocks DNS-rebinding pages on other domains.
+            try:
+                parts = urllib.parse.urlsplit('//' + (self.headers.get('Host') or ''))
+                if parts.port != self.server.server_port or not parts.hostname:
+                    return False
+            except ValueError:
+                return False
+            if parts.hostname in names:
+                return True
+            try:
+                ipaddress.ip_address(parts.hostname)
+                return True
+            except ValueError:
+                return False
+
+        def session(self):
+            try:
+                morsel = SimpleCookie(self.headers.get('Cookie') or '').get(COOKIE)
+            except CookieError:
+                return None
+            token = morsel.value if morsel else None
+            return token if token and access.valid(token, store) else None
 
         def do_GET(self):
             if not self.host_allowed():
@@ -99,57 +235,93 @@ def make_server(port=PORT, token=None):
             name, mime = files[self.path]
             self.respond(200, (STATIC / name).read_bytes(), mime)
 
+        def read_body(self):
+            if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
+                raise LookupError(415, 'JSON required')
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                raise LookupError(400, 'Invalid request size')
+            if not 0 < size <= 32768:
+                raise LookupError(413, 'Invalid request size')
+            try:
+                body = json.loads(self.rfile.read(size))
+            except (ValueError, UnicodeError, TimeoutError):
+                raise LookupError(400, 'Invalid JSON request')
+            if not isinstance(body, dict):
+                raise LookupError(400, 'Invalid JSON request')
+            return body
+
+        def account(self, action, body, token):
+            if action == 'session':
+                return self.respond(200, {'claimed': access.claimed(store), 'authenticated': bool(token)})
+            if action == 'logout':
+                access.logout(token, store)
+                return self.respond(200, {'message': 'Signed out.'}, cookie='')
+            wait = throttle.remaining()
+            if wait:
+                return self.respond(429, {'error': f'Too many attempts. Try again in {wait} seconds.'})
+            try:
+                if action == 'pair':
+                    fresh = access.pair(body.get('code', ''), body.get('password'), store)
+                elif action == 'login':
+                    fresh = access.login(body.get('password'), store)
+                else:
+                    fresh = access.change_password(body.get('old'), body.get('new'), store)
+            except PermissionError as exc:
+                throttle.failed()
+                return self.respond(401, {'error': str(exc)})
+            throttle.succeeded()
+            self.respond(200, {'message': 'Welcome.'}, cookie=fresh)
+
         def do_POST(self):
             expected_origin = 'http://' + (self.headers.get('Host') or '')
             if not self.host_allowed() or self.headers.get('Origin') not in (None, expected_origin):
                 return self.respond(403, {'error': 'Invalid origin'})
-            if not secrets.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + token):
-                return self.respond(401, {'error': 'Open the session link shown in the Pi terminal.'})
-            if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
-                return self.respond(415, {'error': 'JSON required'})
-            try:
-                size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 32768:
-                    return self.respond(413, {'error': 'Invalid request size'})
-                body = json.loads(self.rfile.read(size))
-                if not isinstance(body, dict):
-                    raise ValueError('Expected an object')
-            except (ValueError, UnicodeError, TimeoutError):
-                return self.respond(400, {'error': 'Invalid JSON request'})
             action = self.path.removeprefix('/api/')
-            if self.path != '/api/' + action or action not in ('config','save','preview','leds','effects','diagnostics','start','stop'):
+            if self.path != '/api/' + action or action not in PUBLIC + PRIVATE:
                 return self.respond(404, {'error': 'Unknown action'})
+            try:
+                body = self.read_body()
+            except LookupError as exc:
+                return self.respond(exc.args[0], {'error': exc.args[1]})
+            token = self.session()
+            if action not in PUBLIC and not token:
+                return self.respond(401, {'error': 'Please sign in again.', 'signin': True})
+            try:
+                if action in PUBLIC or action in ('logout', 'password'):
+                    return self.account(action, body, token)
+            except (ValueError, OSError) as exc:
+                code, message = friendly(exc)
+                return self.respond(code, {'error': message})
             if not gate.acquire(blocking=False):
-                return self.respond(409, {'error': 'An operation is running. Please wait.'})
+                return self.respond(409, {'error': 'Another action is still running. Please wait a moment.'})
             try:
                 with linux.locked():
                     result = perform(action, body)
                 self.respond(200, result)
-            except Conflict as exc:
-                self.respond(409, {'error': str(exc)})
-            except (ValueError, KeyError, TypeError, AttributeError):
-                self.respond(400, {'error': 'Invalid settings or unsupported preview. Check IP, Board ID, ranges and effect syntax.'})
-            except Exception:
-                self.respond(503, {'error': 'Operation failed. Check WLED, services and the local diagnostics. A preview attempts to restore state and services even on failure.'})
+            except BlockingIOError:
+                self.respond(409, {'error': 'An update is running on the Pi. Try again when it has finished.'})
+            except Exception as exc:
+                code, message = friendly(exc)
+                self.respond(code, {'error': message})
             finally:
                 gate.release()
 
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
-    server.daemon_threads = False  # Let preview restoration finish when closing the UI.
-    return server, token
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = False  # Let preview restoration finish when stopping.
+    return server
 
 
 def main():
     linux.supported()
-    server, token = make_server()
-    print('Web setup is running until you press Ctrl+C. Integration services continue normally.')
-    print('From your PC, open an SSH tunnel: ssh -N -L 8089:127.0.0.1:8089 <user>@<pi-ip>')
-    print('Then open this private session link in your PC browser (do not share it):')
-    print(f'http://127.0.0.1:{PORT}/#token={token}', flush=True)
+    access.pairing_code()  # make sure a fresh install can be paired
+    server = make_server()
+    print('Autodarts WLED web app is running:', ' or '.join(discover.web_addresses(PORT)), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print('\nClosing web setup; waiting for any preview recovery to finish.')
+        pass
     finally:
         server.server_close()
 

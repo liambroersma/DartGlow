@@ -1,4 +1,4 @@
-"""Exercise the local HTTP boundary without real WLED, tokens or systemd."""
+"""Exercise the web HTTP boundary and access control without real WLED or systemd."""
 import contextlib
 import copy
 import http.client
@@ -8,20 +8,64 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
-from awled import web
+from awled import access, web
 from awled.config import DEFAULT
+
+
+class AccessStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.store=Path(self.tmp.name)/'web-access.json'
+
+    def test_pairing_then_login_and_logout(self):
+        code=access.pairing_code(self.store)
+        self.assertRegex(code,r'^[A-Z2-9]{4}-[A-Z2-9]{4}$')
+        self.assertEqual(access.pairing_code(self.store),code)  # stable until used
+        with self.assertRaises(PermissionError):access.pair('WRONG-CODE','password1',self.store)
+        with self.assertRaises(ValueError):access.pair(code,'short',self.store)
+        token=access.pair(code.lower().replace('-',' '),'password1',self.store)
+        self.assertTrue(access.valid(token,self.store))
+        self.assertIsNone(access.pairing_code(self.store))
+        with self.assertRaises(PermissionError):access.pair(code,'password2',self.store)
+        with self.assertRaises(PermissionError):access.login('password2',self.store)
+        second=access.login('password1',self.store)
+        access.logout(token,self.store)
+        self.assertFalse(access.valid(token,self.store))
+        self.assertTrue(access.valid(second,self.store))
+
+    def test_only_hashes_are_stored(self):
+        token=access.pair(access.pairing_code(self.store),'correct horse',self.store)
+        raw=self.store.read_text()
+        self.assertNotIn('correct horse',raw);self.assertNotIn(token,raw)
+
+    def test_password_change_signs_out_other_browsers(self):
+        first=access.pair(access.pairing_code(self.store),'password1',self.store)
+        with self.assertRaises(PermissionError):access.change_password('nope','password2',self.store)
+        fresh=access.change_password('password1','password2',self.store)
+        self.assertFalse(access.valid(first,self.store));self.assertTrue(access.valid(fresh,self.store))
+        access.login('password2',self.store)
+
+    def test_reset_requires_new_pairing(self):
+        token=access.pair(access.pairing_code(self.store),'password1',self.store)
+        code=access.pairing_code(self.store,reset=True)
+        self.assertTrue(code);self.assertFalse(access.claimed(self.store))
+        self.assertFalse(access.valid(token,self.store))
 
 
 class WebSecurityTests(unittest.TestCase):
     def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.store=Path(self.tmp.name)/'web-access.json'
+        self.code=access.pairing_code(self.store)
         self.stack=contextlib.ExitStack()
         self.addCleanup(self.stack.close)
         self.call=self.stack.enter_context(patch.object(web,'perform',return_value={'ok':True}))
         self.stack.enter_context(patch.object(web.linux,'locked',side_effect=contextlib.nullcontext))
-        self.server,self.token=web.make_server(0,'test-capability')
+        self.server=web.make_server(0,'127.0.0.1',self.store)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.addCleanup(self.close)
+        self.cookie=''
 
     def close(self):
         self.server.shutdown()
@@ -29,7 +73,8 @@ class WebSecurityTests(unittest.TestCase):
         self.thread.join()
 
     def request(self,path='/api/config',headers=None,method='POST',body='{}'):
-        h={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'}
+        h={'Content-Type':'application/json'}
+        if self.cookie:h['Cookie']=self.cookie
         h.update(headers or {})
         conn=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=5)
         try:
@@ -39,43 +84,79 @@ class WebSecurityTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def test_requires_session_token(self):
-        self.assertEqual(self.request(headers={'Authorization':'Bearer wrong'})[0],401)
+    def pair(self):
+        status,_,headers=self.request('/api/pair',body=json.dumps({'code':self.code,'password':'password1'}))
+        self.assertEqual(status,200)
+        cookie=headers['Set-Cookie']
+        for flag in ('HttpOnly','SameSite=Strict','Path=/'):self.assertIn(flag,cookie)
+        self.cookie=cookie.split(';')[0]
+
+    def test_requires_sign_in(self):
+        self.assertEqual(self.request()[0],401)
+        self.cookie='awled_session=forged'
+        self.assertEqual(self.request()[0],401)
         self.call.assert_not_called()
 
+    def test_session_reports_pairing_state(self):
+        status,body,_=self.request('/api/session')
+        self.assertEqual((status,json.loads(body)),(200,{'claimed':False,'authenticated':False}))
+        self.pair()
+        self.assertEqual(json.loads(self.request('/api/session')[1]),{'claimed':True,'authenticated':True})
+
+    def test_pair_then_use_and_logout(self):
+        self.pair()
+        status,_,headers=self.request(headers={'Origin':f'http://127.0.0.1:{self.server.server_port}'})
+        self.assertEqual(status,200)
+        self.call.assert_called_once_with('config',{})
+        self.assertEqual(headers['Cache-Control'],'no-store')
+        status,_,headers=self.request('/api/logout')
+        self.assertIn('Max-Age=0',headers['Set-Cookie'])
+        self.assertEqual(self.request()[0],401)
+
+    def test_wrong_guesses_are_throttled(self):
+        for _ in range(5):
+            self.assertEqual(self.request('/api/pair',body=json.dumps({'code':'AAAA-AAAA','password':'password1'}))[0],401)
+        # Even the right code waits now: guessing is slowed down.
+        self.assertEqual(self.request('/api/pair',body=json.dumps({'code':self.code,'password':'password1'}))[0],429)
+        self.assertFalse(access.claimed(self.store))
+
     def test_rejects_foreign_origin_and_host(self):
-        for headers in ({'Origin':'https://example.com'},{'Host':'attacker.example'}):
+        self.pair()
+        for headers in ({'Origin':'https://example.com'},{'Host':'attacker.example'},
+                        {'Host':f'attacker.example:{self.server.server_port}'},{'Host':'127.0.0.1:1'}):
             with self.subTest(headers=headers):
                 self.assertEqual(self.request(headers=headers)[0],403)
         self.call.assert_not_called()
 
-    def test_authenticated_request(self):
+    def test_lan_ip_and_local_name_hosts_allowed(self):
         port=self.server.server_port
-        status,_,headers=self.request(headers={'Origin':f'http://127.0.0.1:{port}'})
-        self.assertEqual(status,200)
-        self.call.assert_called_once_with('config',{})
-        self.assertEqual(headers['Cache-Control'],'no-store')
+        for host in (f'192.168.1.20:{port}',f'localhost:{port}'):
+            with self.subTest(host=host):
+                self.assertEqual(self.request('/',method='GET',headers={'Host':host})[0],200)
 
-    def test_static_page_has_no_credentials_and_blocks_framing(self):
-        status,body,headers=self.request('/',method='GET')
+    def test_static_page_and_framing(self):
+        status,_,headers=self.request('/',method='GET')
         self.assertEqual(status,200)
-        self.assertNotIn(self.token.encode(),body)
         self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
         self.assertEqual(self.request('/../config.json',method='GET')[0],404)
 
     def test_rejects_invalid_or_large_body(self):
+        self.pair()
         self.assertEqual(self.request(body='not json')[0],400)
         self.assertEqual(self.request(body='x'*32769)[0],413)
         self.assertEqual(self.request(body='[]')[0],400)
+        self.assertEqual(self.request(headers={'Content-Type':'text/plain'})[0],415)
         self.call.assert_not_called()
 
     def test_errors_do_not_expose_exception_details(self):
+        self.pair()
         self.call.side_effect=RuntimeError('secret token in exception')
         status,body,_=self.request()
         self.assertEqual(status,503)
         self.assertNotIn(b'secret token',body)
 
     def test_overlapping_operations_rejected(self):
+        self.pair()
         entered=threading.Event();release=threading.Event()
         def block(*args):
             entered.set();release.wait(5);return {}
@@ -107,6 +188,29 @@ class WebSettingsTests(unittest.TestCase):
                     web.perform('save',{'config':self.c,'revision':'stale'})
                 self.assertEqual(json.loads(target.read_text()),draft)
 
+    def test_apply_saves_and_starts(self):
+        with tempfile.TemporaryDirectory() as d:
+            target=Path(d)/'config.json'
+            with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),\
+                 patch.object(web.media,'has_media',return_value=True),patch.object(web.linux,'start') as start:
+                result=web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})
+                self.assertTrue(result['applied']);start.assert_called_once()
+
+    def test_apply_without_media_saves_but_does_not_start(self):
+        with tempfile.TemporaryDirectory() as d:
+            target=Path(d)/'config.json'
+            with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),\
+                 patch.object(web.media,'has_media',return_value=False),patch.object(web.linux,'start') as start:
+                result=web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})
+                self.assertFalse(result['applied']);start.assert_not_called()
+                self.assertEqual(json.loads(target.read_text()),self.c)
+
+    def test_apply_requires_connection_settings(self):
+        draft=copy.deepcopy(self.c);draft['board_id']=''
+        with patch.object(web,'save') as save:
+            with self.assertRaises(ValueError):web.perform('apply',{'config':draft,'revision':''})
+            save.assert_not_called()
+
     def test_preview_uses_draft_without_saving(self):
         with patch.object(web.cli,'preview') as preview,patch.object(web,'save') as save:
             web.perform('preview',{'config':self.c,'event':'GREEN'})
@@ -125,6 +229,34 @@ class WebSettingsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 web.perform('save',{'config':self.c})
             save.assert_not_called()
+
+    def test_friendly_errors(self):
+        import urllib.error
+        code,message=web.friendly(urllib.error.URLError('timed out'))
+        self.assertEqual(code,503);self.assertIn('WLED',message)
+        self.assertEqual(web.friendly(ValueError('Use an IPv4 address')),(400,'Use an IPv4 address'))
+        self.assertNotIn('secret',web.friendly(RuntimeError('secret'))[1])
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_scan_only_reports_wled(self):
+        from awled import discover
+        answers={'192.168.1.7':{'ip':'192.168.1.7','name':'Ring','leds':153,'version':'0.15'}}
+        with patch.object(discover,'probe',side_effect=lambda ip:answers.get(ip)) as probe:
+            self.assertEqual(discover.scan('192.168.1.20'),[answers['192.168.1.7']])
+            self.assertEqual(probe.call_count,254)
+
+    def test_scan_refuses_public_networks(self):
+        from awled import discover
+        with self.assertRaises(ValueError):discover.scan('8.8.8.8')
+
+
+class BoardIdTests(unittest.TestCase):
+    def test_board_id_from_pasted_link(self):
+        from awled import cli
+        self.assertEqual(cli.board_id('https://play.autodarts.io/boards/1A2B3C4D-1a2b-1a2b-1a2b-1a2b3c4d5e6f'),
+                         '1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f')
+        with self.assertRaises(ValueError):cli.board_id('not an id')
 
 
 if __name__=='__main__':unittest.main()

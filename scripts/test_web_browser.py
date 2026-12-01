@@ -3,80 +3,141 @@ import contextlib
 import copy
 from pathlib import Path
 import sys
+import tempfile
 import threading
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from awled import web
+from awled import access, web
 from awled.config import DEFAULT
 from playwright.sync_api import sync_playwright, expect
 
-settings=copy.deepcopy(DEFAULT)
-settings.update(wled_ip='192.0.2.1',board_id='00000000-0000-0000-0000-000000000001',led_count=153)
-previews=[]
+BOARD='00000000-0000-0000-0000-000000000001'
+settings=copy.deepcopy(DEFAULT)  # fresh install: no WLED or board yet
+previews=[];applied=[]
+state={'media':True,'running':False}
 
 def simulated(action,body):
     global settings
-    if action=='config':return {'config':settings,'revision':web.revision(settings)}
-    if action=='save':
+    if action=='config':return {'config':settings,'revision':web.revision(settings),'defaults':DEFAULT}
+    if action=='status':
+        return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
+                'media':state['media'],'signed_in':True,'autodarts':True,
+                'services':{u:state['running'] for u in web.linux.UNITS}}
+    if action in ('save','apply'):
         if body['revision']!=web.revision(settings):raise web.Conflict('Reload required')
-        settings=copy.deepcopy(body['config'])
-        return {'revision':web.revision(settings),'message':'Saved. Select Start/restart to apply.'}
+        settings=copy.deepcopy(body['config']);applied.append(copy.deepcopy(settings));state['running']=True
+        return {'revision':web.revision(settings),'applied':True,'message':'Saved and applied. Your board is using the new settings.'}
     if action=='preview':
         previews.append(copy.deepcopy(body))
-        return {'message':'Preview complete. Previous WLED state and active services restored.'}
+        return {'message':'Test finished. Your previous lighting is back.'}
+    if action=='discover':return {'devices':[{'ip':'192.168.1.77','name':'Dart ring','leds':153,'version':'0.15.0'}]}
     if action=='leds':return {'count':153}
     if action=='effects':return {'effects':['Solid','Rainbow','Lighthouse']}
     if action=='diagnostics':return {'message':'WLED : reachable\nLEDs : 153'}
-    if action in ('start','stop'):return {'message':'Services updated.'}
+    if action=='previous':return {'config':DEFAULT}
+    if action=='start':state['running']=True;return {'message':'Your lights are running with the saved settings.'}
+    if action=='stop':state['running']=False;return {'message':'Paused.'}
     raise ValueError(action)
 
-with patch.object(web,'perform',side_effect=simulated),patch.object(web.linux,'locked',side_effect=contextlib.nullcontext):
-    server,token=web.make_server(0)
+with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effect=simulated),\
+        patch.object(web.linux,'locked',side_effect=contextlib.nullcontext):
+    store=Path(tmp)/'web-access.json'
+    code=access.pairing_code(store)
+    server=web.make_server(0,'127.0.0.1',store)
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    shots=Path('test-artifacts');shots.mkdir(exist_ok=True)
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
-            page=browser.new_page(viewport={'width':1280,'height':900})
+            context=browser.new_context(viewport={'width':1280,'height':900})
+            page=context.new_page()
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
             url=f'http://127.0.0.1:{server.server_port}/'
             page.goto(url)
-            expect(page.locator('#save')).to_be_disabled()
-            page.goto(url+'#token='+token)
-            page.reload()  # A fragment-only navigation does not reload the app.
-            expect(page.locator('#notice')).to_have_text('Settings loaded. Ready to edit.')
-            assert page.evaluate('location.hash')==''
-            expect(page.locator('#field-led_count')).to_have_value('153')
-            assert page.locator('#editor input').count()==len(DEFAULT)-3+len(DEFAULT['effects'])+1
-            page.get_by_role('button',name='Choose Your turn color',exact=True).click()
+            # Pairing: wrong code first, then the real one.
+            expect(page.locator('#pairView')).to_be_visible()
+            page.screenshot(path=str(shots/'pairing.png'))
+            page.locator('#pairCode').fill('AAAA-AAAA')
+            page.locator('#pairPassword').fill('password1');page.locator('#pairPassword2').fill('password1')
+            page.get_by_role('button',name='Continue').click()
+            expect(page.locator('#notice')).to_contain_text('pairing code is not correct')
+            page.locator('#pairCode').fill(code.lower())
+            page.get_by_role('button',name='Continue').click()
+            # First setup wizard.
+            expect(page.locator('#wizard')).to_be_visible()
+            page.get_by_role('button',name='Search my network').click()
+            expect(page.locator('#wizIp')).to_have_value('192.168.1.77')
+            page.screenshot(path=str(shots/'wizard-search.png'))
+            page.get_by_role('button',name='Next').first.click()
+            page.locator('#wizBoard').fill('https://play.autodarts.io/boards/'+BOARD.upper())
+            page.locator('[data-page="2"]').get_by_role('button',name='Next').click()
+            page.get_by_role('button',name='Run light test').click()
+            expect(page.locator('#wizAsk')).to_be_visible()
+            assert previews[-1]['event']=='GROEN' and previews[-1]['config']['board_id']==BOARD
+            page.get_by_role('button',name='No, help me').click()
+            expect(page.locator('#wizHelp')).to_be_visible()
+            page.get_by_role('button',name='Test again').click()
+            page.get_by_role('button',name='Yes, it works').click()
+            expect(page.locator('#app')).to_be_visible()
+            assert settings['wled_ip']=='192.168.1.77' and settings['board_id']==BOARD
+            expect(page.locator('#headTitle')).to_have_text('Your board is ready')
+            page.screenshot(path=str(shots/'overview.png'),full_page=True)
+            # Color change, test without saving, then Save & apply.
+            page.get_by_role('tab',name='Lights').click()
+            expect(page.locator('#savebar')).to_be_hidden()
+            page.get_by_role('button',name='Choose My turn color',exact=True).click()
             page.locator('#hex').fill('#123456');page.locator('#hex').press('Tab')
             expect(page.locator('#red')).to_have_value('18')
             page.get_by_role('button',name='Test this color',exact=True).click()
-            expect(page.locator('#notice')).to_contain_text('Preview complete')
+            expect(page.locator('#notice')).to_contain_text('Test finished')
             assert previews[-1]['config']['colors']['GROEN']==[18,52,86]
             assert settings['colors']['GROEN']==DEFAULT['colors']['GROEN']
-            # The wheel updates the same draft and is usable with pointer input.
             page.locator('#wheel').click(position={'x':200,'y':120})
             assert page.locator('#hex').input_value()!='#123456'
-            Path('test-artifacts').mkdir(exist_ok=True)
-            page.screenshot(path='test-artifacts/color-picker.png')
+            page.screenshot(path=str(shots/'color-picker.png'))
             page.get_by_role('button',name='Close color picker').click()
+            expect(page.locator('#savebar')).to_be_visible()
+            # Effects: add a score, then save everything with one button.
+            page.get_by_role('tab',name='Effects').click()
             page.locator('#score').fill('42');page.locator('#addScore').click()
-            expect(page.get_by_label('score 42',exact=True)).to_have_value('rainbow|d6')
-            page.get_by_label('score 42',exact=True).fill('blink|red1')
-            page.locator('#save').click()
-            expect(page.locator('#notice')).to_contain_text('Saved.')
-            assert settings['effects']['score_42']=='blink|red1'
-            page.locator('#start').click();expect(page.locator('#notice')).to_have_text('Services updated.')
-            page.locator('#detect').click();expect(page.locator('#ledResult')).to_have_text('153 LEDs detected')
+            expect(page.get_by_label('Score 42',exact=True)).to_have_value('rainbow|d6')
+            page.get_by_label('Score 42',exact=True).fill('blink|red1')
+            page.get_by_role('button',name='Save & apply').click()
+            expect(page.locator('#notice')).to_contain_text('Saved and applied')
+            expect(page.locator('#savebar')).to_be_hidden()
+            assert settings['effects']['score_42']=='blink|red1' and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']
             page.locator('#fetchEffects').click();expect(page.locator('#effectNames option')).to_have_count(3)
+            # Settings and maintenance.
+            page.get_by_role('tab',name='Settings').click()
+            page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
+            page.get_by_role('tab',name='Maintenance').click()
+            page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
             page.locator('#diagnostics').click();expect(page.locator('#report')).to_contain_text('LEDs : 153')
-            page.screenshot(path='test-artifacts/web-desktop.png',full_page=True)
+            page.locator('#defaults').click()
+            expect(page.locator('#savebar')).to_be_visible()
+            page.get_by_role('button',name='Discard').click()
+            expect(page.locator('#savebar')).to_be_hidden()
+            page.get_by_role('tab',name='Overview').click()
+            expect(page.locator('#headTitle')).to_have_text('Your lights are paused')
+            page.get_by_role('button',name='Start lights').click()
+            expect(page.locator('#headTitle')).to_have_text('Your board is ready')
+            page.screenshot(path=str(shots/'web-desktop.png'),full_page=True)
+            # The browser stays signed in after a reload.
+            page.reload();expect(page.locator('#app')).to_be_visible()
             page.set_viewport_size({'width':390,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-            page.screenshot(path='test-artifacts/web-mobile.png',full_page=True)
+            page.screenshot(path=str(shots/'web-mobile.png'),full_page=True)
+            # Sign out, then sign back in with the password.
+            page.get_by_role('button',name='Sign out').click()
+            expect(page.locator('#loginView')).to_be_visible()
+            page.locator('#loginPassword').fill('password1');page.get_by_role('button',name='Sign in').click()
+            expect(page.locator('#app')).to_be_visible()
+            # A different browser without the cookie must sign in.
+            other=browser.new_context().new_page();other.goto(url)
+            expect(other.locator('#loginView')).to_be_visible()
             assert not errors,errors
             browser.close()
-            print('Browser smoke tests passed: authentication, settings, color wheel, draft preview, save, effects, diagnostics and mobile layout.')
+            print('Browser smoke tests passed: pairing, first setup, light test, colors, effects, save & apply, maintenance, sign-in and mobile layout.')
     finally:
         server.shutdown();server.server_close();thread.join()

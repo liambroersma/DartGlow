@@ -40,10 +40,17 @@ def validate(c, ready=False):
     if set(c) != set(DEFAULT) or c["schema"] != 1:
         raise ValueError("Unknown configuration schema")
     if c["wled_ip"]:
-        if ipaddress.ip_address(c["wled_ip"]).version != 4:
+        try:
+            ip = ipaddress.ip_address(c["wled_ip"])
+        except ValueError:
+            raise ValueError("The WLED address should look like 192.168.1.50") from None
+        if ip.version != 4:
             raise ValueError("Use an IPv4 address")
     if c["board_id"]:
-        uuid.UUID(c["board_id"])
+        try:
+            uuid.UUID(c["board_id"])
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("The Board ID should look like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f") from None
     if ready and (not c["wled_ip"] or not c["board_id"]):
         raise ValueError("Set the WLED IP and Board ID")
     limits = {"led_count": (0,8192), "brightness": (1,255), "boot_speed": (0,255),
@@ -88,14 +95,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
         raise ValueError("Redirect refused")
 
-def wled(c, endpoint="info", data=None):
+def wled(c, endpoint="info", data=None, timeout=5):
     validate(c)
     if not c['wled_ip']: raise ValueError('WLED IP is missing')
     req=urllib.request.Request(f"http://{c['wled_ip']}/json/{endpoint}",
         data=json.dumps(data).encode() if data is not None else None,
         headers={"Content-Type":"application/json"})
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-    with opener.open(req,timeout=5) as r:
+    with opener.open(req,timeout=timeout) as r:
         return json.load(r)
 
 def led_count(c):

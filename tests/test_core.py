@@ -47,6 +47,10 @@ class ConfigTests(unittest.TestCase):
     def test_effects_not_shell(self):
         self.c['effects']['bust']='blink|red1; echo example'
         self.assertIn('blink|red1; echo example',arguments('effects',self.c))
+    def test_web_unit_is_separate_from_light_services(self):
+        from awled.linux import WEB_UNIT,UNITS
+        self.assertIn(WEB_UNIT,units(self.c));self.assertNotIn(WEB_UNIT,UNITS)
+        self.assertIn('-m awled.web',units(self.c)[WEB_UNIT])
     def test_units_namespace(self):
         for name,value in units(self.c).items():
             self.assertTrue(name.startswith('awled-'));self.assertTrue(value.startswith(MARKER))

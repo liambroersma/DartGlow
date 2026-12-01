@@ -16,6 +16,8 @@ import uuid
 from .config import ROOT, CONFIG, load, save, validate
 
 UNITS=['awled-caller.service','awled-proxy.service','awled-effects.service','awled-auth.timer']
+# The web app is not part of the light services: it keeps running while lights are stopped.
+WEB_UNIT='awled-web.service'
 UNITDIR=Path.home()/'.config/systemd/user'
 POWEROFF_PATH=Path('/etc/systemd/system/awled-poweroff.service')
 MARKER='# Managed by autodarts-wled integration manager\n'
@@ -55,7 +57,7 @@ def conflict_check():
     for name in ('darts-caller.service','darts-wled.service','wled-proxy.service','autodarts-wled-poweroff.service'):
         p=run('systemctl','show',name,'-p','LoadState','--value',capture_output=True,text=True,check=False)
         if p.stdout.strip()=='loaded': raise RuntimeError(f'Existing system service {name}; see the migration guide')
-    for port in (8079,8088):
+    for port in (8079,8088,8089):
         with socket.socket() as s:
             try: s.bind(('127.0.0.1',port))
             except OSError: raise RuntimeError(f'Port {port} is in use; nothing changed')
@@ -69,6 +71,7 @@ def units(c):
         if name=='effects': after='Wants=awled-caller.service awled-proxy.service\nAfter=awled-caller.service awled-proxy.service\n'
         result[f'awled-{name}.service']=MARKER+f'[Unit]\nDescription=Autodarts WLED {name}\n{after}StartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
     result['awled-auth.service']=MARKER+f'[Unit]\nDescription=Autodarts WLED auth recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
+    result[WEB_UNIT]=MARKER+f'[Unit]\nDescription=Autodarts WLED web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
     result['awled-auth.timer']=MARKER+f'[Unit]\nDescription=Autodarts WLED auth timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
     return result
 
@@ -144,8 +147,8 @@ def install(source,download_ok=False):
         fingerprint=h.hexdigest()
         release=ROOT/'releases'/fingerprint[:20]
         if old and (old/'source.digest').exists() and (old/'source.digest').read_text()==fingerprint and (old/'complete').exists():
-            write_units(c); create_launcher()
-            print('This version is already installed; settings preserved.'); return
+            write_units(c); create_launcher(); start_web(); ensure_boot()
+            print('This version is already installed; settings preserved.'); welcome(); return
         if release.exists():
             # Keep earlier rollback targets; a reapplied release gets a new attempt directory.
             release=release.with_name(release.name+'-'+uuid.uuid4().hex[:8])
@@ -197,7 +200,41 @@ def install(source,download_ok=False):
             shutil.rmtree(release)
             if old and active: ctl('start',*active)
             raise
-        print('Installed. Run ~/.local/bin/autodarts-wled for setup and activation.')
+        start_web(); ensure_boot(); welcome()
+
+def start_web():
+    ctl('enable',WEB_UNIT,check=False)
+    ctl('restart',WEB_UNIT,check=False)
+
+def welcome():
+    from .access import pairing_code
+    from .discover import web_addresses
+    addresses=web_addresses(8089)
+    code=pairing_code()
+    print('\n  Autodarts WLED is ready.\n')
+    print('  On your phone or computer (same Wi-Fi as the Pi), open:')
+    print('      '+addresses[0])
+    if len(addresses)>1: print('  or  '+addresses[1])
+    if code:
+        print('\n  Your one-time pairing code:  '+code)
+        print('  Enter it on that page and choose your own password. Do not share it.')
+    else:
+        print('\n  Sign in with the password you chose. Forgot it? Run: ~/.local/bin/autodarts-wled reset-password')
+    print('\n  Show this again any time with: ~/.local/bin/autodarts-wled web\n')
+
+def linger_enabled():
+    r=run('loginctl','show-user',str(os.getuid()),'-p','Linger','--value',capture_output=True,text=True,check=False)
+    return r.stdout.strip()=='yes'
+
+def ensure_boot():
+    """Start at boot without login, and switch WLED off on shutdown. Asks sudo only when needed."""
+    try:
+        current=POWEROFF_PATH.exists() and POWEROFF_PATH.read_text()==poweroff_unit()
+        if linger_enabled() and current: return
+        print('Enabling start at boot (no login needed) and lights-off at shutdown; sudo may ask your password.')
+        enable_boot()
+    except (OSError,RuntimeError,ValueError,subprocess.CalledProcessError) as e:
+        print('Note: automatic start at boot is not enabled yet ('+str(e)+'). Choose 6 in ~/.local/bin/autodarts-wled to retry.')
 
 def start():
     from .media import require_media
@@ -214,6 +251,7 @@ def rollback():
         try:
             switch(old); save(c); write_units(c)
             if active: ctl('start',*active)
+            ctl('restart',WEB_UNIT,check=False)
         except BaseException:
             ctl('stop',*UNITS,'awled-auth.service',check=False)
             switch(current); save(present); write_units(present)
@@ -242,7 +280,6 @@ WantedBy=multi-user.target
 '''
 
 def enable_boot():
-    load(ready=True)
     target=POWEROFF_PATH
     if target.exists() and target.read_text()!=poweroff_unit(): raise RuntimeError('Existing poweroff unit differs')
     with tempfile.NamedTemporaryFile(mode='w') as f:
@@ -256,7 +293,7 @@ def uninstall():
     with locked():
         # Inspect ownership before stopping anything. No valid config is required.
         owned=[]
-        for name in [*UNITS,'awled-auth.service']:
+        for name in [*UNITS,'awled-auth.service',WEB_UNIT]:
             p=UNITDIR/name
             if p.is_symlink(): raise RuntimeError(f'Unknown unit symlink: {name}; nothing changed')
             if p.exists():
@@ -271,7 +308,7 @@ def uninstall():
             if target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
         if owned:
             ctl('stop',*owned)
-            enabled=[name for name in UNITS if name in owned]
+            enabled=[name for name in [*UNITS,WEB_UNIT] if name in owned]
             if enabled: ctl('disable',*enabled)
         if target.exists():
             run('sudo','systemctl','disable','--now',target.name)

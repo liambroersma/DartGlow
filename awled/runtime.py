@@ -25,9 +25,12 @@ def arguments(kind,c):
     return args
 
 def main():
-    c=load(ready=True); kind=sys.argv[1]
+    kind=sys.argv[1]
     if kind=='off':
+        c=load()
+        if not c['wled_ip']: return  # nothing configured yet; shutdown continues normally
         wled(c,'state',{'on':False,'transition':0,'nl':{'on':False}}); return
+    c=load(ready=True)
     if kind=='caller':
         require_media()
         deadline=time.monotonic()+60
