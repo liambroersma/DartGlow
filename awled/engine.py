@@ -1,17 +1,16 @@
-"""DartGlow's own effect engine: Darts-Caller events in, WLED effects out.
+"""DartGlow's own effect engine: Autodarts match state in, WLED effects out.
 
-An independent implementation (no Darts-WLED code) of what Darts-WLED does for DartGlow:
-listen to Darts-Caller's Socket.IO events, decide which moment it is, and build the WLED
-state for that moment's effect. The proxy plays it and returns to the status color.
+An independent implementation (no Darts-WLED code) of what Darts-WLED does for DartGlow. The
+proxy already follows your match through Autodarts (to know whose turn it is); this module reads
+the same match state to decide which moment happened (turn score, bust, leg or match won) and
+builds the WLED state for that moment's effect. The proxy plays it and returns to the status color.
 """
-import asyncio
 import random
 import re
 import time
 from .config import OFF, ROOT
 
-EVENT_LOG = ROOT / 'caller-events.log'
-CALLER_URLS = ('ws://127.0.0.1:8079', 'wss://127.0.0.1:8079')
+EVENT_LOG = ROOT / 'game-updates.log'
 
 # Darts-WLED color names offered by the web app, with their X11 RGB values.
 COLOR_NAMES = {'red1': [255, 0, 0], 'darkorange1': [255, 127, 0], 'orange': [255, 165, 0], 'gold1': [255, 215, 0],
@@ -25,7 +24,7 @@ COLOR_NAMES = {'red1': [255, 0, 0], 'darkorange1': [255, 127, 0], 'orange': [255
 
 
 def number(value):
-    """Darts-Caller sends numbers as strings; return an int or None."""
+    """Numbers may arrive as strings; return an int or None."""
     try:
         return int(str(value).strip())
     except (TypeError, ValueError):
@@ -46,46 +45,91 @@ def score_moment(total, c):
     return None
 
 
-class TurnTracker:
-    """Turns Darts-Caller events into moments: score_N, bust, high_finish, game_won, match_won."""
+def throw_points(throw):
+    """Points of one dart in an Autodarts throw: its own points, or segment number x multiplier."""
+    if not isinstance(throw, dict):
+        return None
+    for key in ('points', 'value', 'score'):
+        if number(throw.get(key)) is not None:
+            return number(throw.get(key))
+    segment = throw.get('segment')
+    if isinstance(segment, dict):
+        n, m = number(segment.get('number')), number(segment.get('multiplier'))
+        if n is not None and m is not None:
+            return n * m
+    return None
+
+
+def turn_points(turn):
+    points = number(turn.get('points'))
+    if points is not None:
+        return points
+    values = [throw_points(t) for t in turn.get('throws') or []]
+    return sum(values) if values and None not in values else None
+
+
+class MatchTracker:
+    """Turns Autodarts match states into moments for this board's players.
+
+    Each moment fires once: a turn score after the third dart (X01), a bust, a won leg
+    (high finish when its last turn reaches the threshold) or a won match. The first state of
+    a match only sets the baseline, so reconnecting never replays an old moment."""
 
     def __init__(self):
-        self.darts = {}
+        self.match = None
+        self.done = set()
+        self.winners = {}
 
-    def handle(self, message, c):
-        if not isinstance(message, dict):
+    def handle(self, state, board_id, c):
+        if not isinstance(state, dict):
             return None
-        event = str(message.get('event', '')).lower()
-        game = message.get('game') if isinstance(message.get('game'), dict) else {}
-        single = re.fullmatch(r'dart([123])-thrown', event)
-        if event == 'darts-thrown' or single:
-            # Per dart; dart1/2/3-thrown and darts-thrown may both arrive, so key by dart number.
-            n = number(game.get('dartNumber')) or (int(single.group(1)) if single else None)
-            value = number(game.get('dartValue'))
-            if n is None or value is None or not 1 <= n <= 3:
-                return None
-            if n == 1:
-                self.darts = {}
-            self.darts[n] = value
-            if n == 3 and len(self.darts) == 3 and str(game.get('mode', '')).lower() == 'x01':
-                return score_moment(sum(self.darts.values()), c)
-            return None
-        if event in ('darts-pulled', 'game-started', 'match-started'):
-            self.darts = {}
-            return None
-        if event == 'busted':
-            self.darts = {}
-            return 'bust' if effect_on(c, 'bust') else None
-        if event == 'game-won':
-            self.darts = {}
-            last_turn = number(game.get('dartsThrownValue'))
-            if last_turn is not None and last_turn >= c['high_finish_min'] and effect_on(c, 'high_finish'):
-                return 'high_finish'
-            return 'game_won' if effect_on(c, 'game_won') else None
-        if event == 'match-won':
-            self.darts = {}
-            return 'match_won' if effect_on(c, 'match_won') else None
-        return None
+        players = state.get('players') if isinstance(state.get('players'), list) else []
+        own = {i for i, p in enumerate(players) if isinstance(p, dict) and p.get('boardId') == board_id}
+        ids = {p.get('id'): i for i, p in enumerate(players) if isinstance(p, dict) and p.get('id')}
+        turns = state.get('turns') if isinstance(state.get('turns'), list) else []
+        turn = turns[-1] if turns and isinstance(turns[-1], dict) else None
+        first = state.get('id') != self.match
+        if first:
+            self.match, self.done, self.winners = state.get('id'), set(), {}
+
+        winners = {k: number(state.get(k)) for k in ('gameWinner', 'winner')}
+        won = None
+        if not first:
+            if winners['winner'] is not None and winners['winner'] >= 0 and winners['winner'] != self.winners.get('winner') and winners['winner'] in own:
+                won = 'match_won'
+            elif winners['gameWinner'] is not None and winners['gameWinner'] >= 0 and winners['gameWinner'] != self.winners.get('gameWinner') and winners['gameWinner'] in own:
+                won = 'game_won'
+        self.winners = winners
+
+        moment = None
+        if turn is not None:
+            key = turn.get('id') or (state.get('leg'), state.get('set'), turn.get('round'), turn.get('turn'), state.get('player'))
+            owner = ids.get(turn.get('playerId'), number(state.get('player')))
+            throws = turn.get('throws') if isinstance(turn.get('throws'), list) else []
+            points = turn_points(turn)
+            x01 = 'x01' in str(state.get('variant', 'x01')).lower()
+            busted = bool(turn.get('busted'))
+            complete = len(throws) >= 3 and points is not None
+            if won:
+                # A winning turn plays its win, not also a score effect later.
+                self.done.update({(key, 'bust'), (key, 'score')})
+            if first:
+                # Baseline: what already happened when DartGlow starts is not replayed.
+                if busted: self.done.add((key, 'bust'))
+                if complete: self.done.add((key, 'score'))
+            elif won == 'game_won':
+                if points is not None and points >= c['high_finish_min'] and effect_on(c, 'high_finish'):
+                    moment = 'high_finish'
+            elif won is None and owner in own:
+                if busted and (key, 'bust') not in self.done:
+                    self.done.add((key, 'bust'))
+                    moment = 'bust' if effect_on(c, 'bust') else None
+                elif not busted and complete and x01 and (key, 'score') not in self.done:
+                    self.done.add((key, 'score'))
+                    moment = score_moment(points, c)
+        if won and moment is None:
+            moment = won if effect_on(c, won) else None
+        return moment
 
 
 def build_effect(expression, names, c, led_count, strict=False, rng=random):
@@ -139,101 +183,42 @@ def build_effect(expression, names, c, led_count, strict=False, rng=random):
     return {'on': True, 'bri': c['brightness'], 'transition': 0, 'seg': [segment]}, seconds
 
 
-def log_event(message, path=None):
-    """Keep the last 40 Caller events for the system check, without player names or tokens."""
+def log_line(text, path=None):
+    """Keep the last 40 lines for the system check. Callers never pass names or tokens."""
     path = path or EVENT_LOG
-    if not isinstance(message, dict):
-        line = 'non-object message: ' + type(message).__name__
-    else:
-        game = message.get('game') if isinstance(message.get('game'), dict) else {}
-        keys = ('mode', 'dartNumber', 'dartValue', 'dartsThrown', 'dartsThrownValue', 'pointsLeft')
-        details = ' '.join(f'{k}={str(game[k])[:12]}' for k in keys if k in game)
-        status = message.get('data', {}).get('status') if isinstance(message.get('data'), dict) else None
-        line = ' '.join(x for x in (str(message.get('event', message.get('action', '?')))[:40], details,
-                                    f'status={str(status)[:30]}' if status else '') if x)
     try:
         old = path.read_text().splitlines()[-39:] if path.exists() else []
-        path.write_text('\n'.join(old + [time.strftime('%H:%M:%S ') + line]) + '\n')
+        path.write_text('\n'.join(old + [time.strftime('%H:%M:%S ') + text[:300]]) + '\n')
     except OSError:
         pass
 
 
-def note(text, path=None):
-    """A connection line in the event log, so the system check shows why events are missing."""
-    path = path or EVENT_LOG
-    try:
-        old = path.read_text().splitlines()[-39:] if path.exists() else []
-        path.write_text('\n'.join(old + [time.strftime('%H:%M:%S ') + '[connection] ' + text[:200]]) + '\n')
-    except OSError:
-        pass
+def describe(state, board_id):
+    """A name-free summary of a match state: structure, numbers and flags only."""
+    if not isinstance(state, dict):
+        return 'state: ' + type(state).__name__
+    players = state.get('players') if isinstance(state.get('players'), list) else []
+    own = [i for i, p in enumerate(players) if isinstance(p, dict) and p.get('boardId') == board_id]
+    turns = state.get('turns') if isinstance(state.get('turns'), list) else []
+    turn = turns[-1] if turns and isinstance(turns[-1], dict) else {}
+    throws = turn.get('throws') if isinstance(turn.get('throws'), list) else []
+    parts = [f"variant={str(state.get('variant'))[:12]}", f"player={state.get('player')}", f"own={own}",
+             f"turns={len(turns)}", f"throws={len(throws)}", f"points={turn_points(turn) if turn else None}",
+             f"busted={turn.get('busted')}", f"dart={throw_points(throws[-1]) if throws else None}"]
+    for key in ('gameWinner', 'winner', 'leg', 'set', 'round'):
+        if key in state and isinstance(state.get(key), (int, float, str)) and number(state.get(key)) is not None:
+            parts.append(f'{key}={state.get(key)}')
+    return ' '.join(parts)
 
 
-async def caller_events(handle, report=print):
-    """Stay connected to Darts-Caller and pass every message to handle(message). Reconnects.
-
-    Messages arrive on the Socket.IO event 'message'; any other event name is also passed on
-    (with its name as 'event') so a different naming in a newer Darts-Caller still shows up."""
-    last = None
-
-    def status(text):
-        nonlocal last
-        if text != last:  # retries do not flood the log
-            report('DartGlow effects:', text, flush=True)
-            note(text)
-            last = text
-
-    try:
-        import socketio
-    except ImportError:
-        status('python3-socketio is missing; run install.sh --deps')
-        while True:
-            await asyncio.sleep(3600)
-    import json
-    delay = 2
-    while True:
-        failures = []
-        for url in CALLER_URLS:
-            client = socketio.AsyncClient(reconnection=False, ssl_verify=False)
-
-            async def on_message(data, *rest):
-                if isinstance(data, str):
-                    try:
-                        data = json.loads(data)
-                    except ValueError:
-                        pass
-                await handle(data)
-
-            async def on_any(event, data=None, *rest):
-                if event == 'message':
-                    return
-                if isinstance(data, str):
-                    try:
-                        data = json.loads(data)
-                    except ValueError:
-                        pass
-                if isinstance(data, dict):
-                    data = dict(data)
-                    data.setdefault('event', event)
-                else:
-                    data = {'event': event}
-                await handle(data)
-
-            client.on('message', on_message)
-            try:
-                client.on('*', on_any)  # catch-all handlers need python-socketio 5.4 or newer
-            except Exception:
-                pass
-            try:
-                await client.connect(url, transports=['websocket'], wait_timeout=5)
-            except Exception as exc:
-                failures.append(f"{url.split(':')[0]}: {type(exc).__name__} {str(exc)[:80]}".strip())
-                continue
-            status(f"connected to Darts-Caller ({url.split(':')[0]})")
-            delay = 2
-            await client.wait()
-            status('Darts-Caller connection closed; reconnecting')
-            break
-        else:
-            status('cannot connect to Darts-Caller: ' + '; '.join(failures))
-        await asyncio.sleep(delay)
-        delay = min(30, delay * 2)
+def structure(state):
+    """Field names only (never values) of a match state, its last turn and last throw."""
+    if not isinstance(state, dict):
+        return 'state is not an object'
+    turns = state.get('turns') if isinstance(state.get('turns'), list) else []
+    turn = turns[-1] if turns and isinstance(turns[-1], dict) else {}
+    throws = turn.get('throws') if isinstance(turn.get('throws'), list) else []
+    throw = throws[-1] if throws and isinstance(throws[-1], dict) else {}
+    segment = throw.get('segment') if isinstance(throw.get('segment'), dict) else {}
+    return ('fields: state=' + ','.join(sorted(state)) + ' turn=' + ','.join(sorted(turn)) +
+            ' throw=' + ','.join(sorted(throw)) + ' segment=' + ','.join(sorted(segment)))

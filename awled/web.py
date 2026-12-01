@@ -250,6 +250,12 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                 raise LookupError(400, 'Invalid request size')
             if not 0 < size <= 32768:
                 self.close_connection = True
+                if 32768 < size <= 1048576:  # read it away so the client gets the answer cleanly
+                    try:
+                        while size > 0:
+                            size -= len(self.rfile.read(min(size, 65536)) or b'x' * size)
+                    except (OSError, ValueError):
+                        pass
                 raise LookupError(413, 'Invalid request size')
             try:
                 body = json.loads(self.rfile.read(size))

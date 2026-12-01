@@ -26,11 +26,10 @@ def diagnostics():
     print('Effects played by:','DartGlow' if c['effects_engine']=='dartglow' else 'Darts-WLED')
     from .engine import EVENT_LOG
     if EVENT_LOG.exists():
-        print('Recent Darts-Caller events seen by DartGlow (no names):')
-        print('\n'.join(EVENT_LOG.read_text().splitlines()[-15:]))
+        print('Recent game updates seen by DartGlow (numbers and field names only, no names):')
+        print('\n'.join(EVENT_LOG.read_text().splitlines()[-20:]))
     elif c['effects_engine']=='dartglow':
-        print('Darts-Caller events: nothing recorded yet. After Save & apply the light services restart;')
-        print('if this stays empty, the light service did not start the DartGlow effects.')
+        print('Game updates: nothing recorded yet. Start a game; the list fills while you play.')
     print('This report contains no tokens, names or personal addresses.')
 
 def effect_payload(c,event):

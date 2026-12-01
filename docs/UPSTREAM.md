@@ -29,12 +29,16 @@ license or key is generated and no authentication mechanism is bypassed.
 ## DartGlow's own effects
 
 DartGlow can play effects without Darts-WLED (*Settings → Who plays the effects*). This is an
-independent implementation; no Darts-WLED code is used. It reads Darts-Caller's documented
-Socket.IO broadcasts (`wss://127.0.0.1:8079`, event `message`; examples in Darts-Caller's
-`broadcast-examples.dat`: `darts-thrown`, `darts-pulled`, `busted`, `game-won`, `match-won`).
-It needs the Debian package `python3-socketio` (installed by `install.sh --deps`). Darts-Caller
-remains required for the Autodarts sign-in and game events. The default stays Darts-WLED until the
-built-in engine is confirmed on hardware.
+independent implementation; no Darts-WLED code is used.
+
+A first version listened to Darts-Caller's Socket.IO broadcasts. Darts-Caller v3.0.1.15 rejects
+clients without an auth token (`connection rejected (no auth token)`), and its documentation does
+not describe how other programs obtain one. DartGlow does not extract Darts-WLED's token or
+otherwise work around that check. Instead it reads the Autodarts match state that the V3.1 proxy
+already receives through the Caller sign-in to know whose turn it is. Darts-Caller remains
+required for that sign-in. Before a public release, confirm with Autodarts that this use of the
+match state is within their terms, and consider asking the Darts-Caller publisher for a documented
+client connection. The default stays Darts-WLED until the built-in engine is confirmed on hardware.
 
 ## Voice packs and the WLED manifest
 

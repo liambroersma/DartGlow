@@ -6,7 +6,7 @@ from pathlib import Path
 
 from awled.config import load, led_count, ROOT, color_label
 from awled.pulse import dart_count, dart_landed, pulse_commands
-from awled.engine import TurnTracker, build_effect, caller_events, log_event
+from awled.engine import MatchTracker, build_effect, describe, log_line, structure
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -36,6 +36,7 @@ FALLBACK_INTERVAL = CFG["fallback_interval"]
 RECONNECT_INTERVAL = CFG["reconnect_interval"]
 
 cloud_result = (None, "Match status unknown")
+match_hooks = []  # DartGlow effects read the same match states (only when enabled)
 cloud_valid_until = 0.0
 
 def publish_player(result, ttl=20):
@@ -49,6 +50,9 @@ def publish_unknown():
     publish_player((None, "Match status unknown"))
 
 def publish_match(data, ttl=20):
+    for hook in match_hooks:
+        hook(data)
+
     players = data["players"]
     position = int(data["player"])
 
@@ -855,11 +859,12 @@ async def recovery_context(app):
         await asyncio.gather(task, return_exceptions=True)
 
 async def dartglow_effects(session):
-    """DartGlow's own effects (Settings: effects by DartGlow). Replaces Darts-WLED: listens to
-    Darts-Caller, plays each moment's effect during your own turn, then returns to the status
-    color. Status colors and the dart pulse keep working when Darts-Caller is not reachable."""
-    tracker = TurnTracker()
+    """DartGlow's own effects (Settings: effects by DartGlow). Replaces Darts-WLED: reads the
+    Autodarts match states this proxy already receives, plays each moment's effect during your
+    own turn, then returns to the status color. Status colors and the dart pulse keep working."""
+    tracker = MatchTracker()
     names = None
+    seen = {"line": None, "fields": None}
     loop = asyncio.get_running_loop()
 
     while True:
@@ -885,11 +890,28 @@ async def dartglow_effects(session):
                     except Exception:
                         pass
 
-                async def on_event(message):
+                def on_state(data):
+                    # Name-free log for the system check: field names when they change, then numbers.
+                    try:
+                        fields = structure(data)
+                        if fields != seen["fields"]:
+                            seen["fields"] = fields
+                            log_line(fields)
+                        line = describe(data, BOARD_ID)
+                        if line != seen["line"]:
+                            seen["line"] = line
+                            log_line(line)
+                        moment = tracker.handle(data, BOARD_ID, CFG)
+                    except Exception as e:
+                        print("Match state skipped:", type(e).__name__, flush=True)
+                        return
+                    if moment:
+                        log_line("moment: " + moment)
+                        asyncio.create_task(play(moment))
+
+                async def play(moment):
                     nonlocal names
-                    log_event(message)
-                    moment = tracker.handle(message, CFG)
-                    if moment is None or boot_pending or state["mode"] != "GROEN":
+                    if boot_pending or state["mode"] != "GROEN":
                         return
                     try:
                         if names is None:
@@ -932,12 +954,14 @@ async def dartglow_effects(session):
 
                 tasks = [
                     asyncio.create_task(monitor()),
-                    asyncio.create_task(listen()),
-                    asyncio.create_task(caller_events(on_event))
+                    asyncio.create_task(listen())
                 ]
+                match_hooks.append(on_state)
                 try:
                     await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
                 finally:
+                    if on_state in match_hooks:
+                        match_hooks.remove(on_state)
                     for task in tasks:
                         task.cancel()
                     await asyncio.gather(*tasks, return_exceptions=True)

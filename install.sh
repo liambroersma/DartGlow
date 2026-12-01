@@ -12,7 +12,7 @@ if [ "${1:-}" = --deps ]; then
   sudo apt-get update
   alsa=libasound2
   if [ "$VERSION_ID" = 13 ]; then alsa=libasound2t64; fi
-  sudo apt-get install -y python3 python3-aiohttp python3-requests python3-socketio ca-certificates curl "$alsa" libportaudio2 libsndfile1
+  sudo apt-get install -y python3 python3-aiohttp python3-requests ca-certificates curl "$alsa" libportaudio2 libsndfile1
   shift
 fi
 python3 -c 'import aiohttp, requests' || { echo 'Run bash install.sh --deps to install dependencies.' >&2; exit 1; }

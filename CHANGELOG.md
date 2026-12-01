@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- DartGlow's own effects now read the Autodarts match state instead of Darts-Caller's socket, which
+  rejects clients without an undocumented auth token. `python3-socketio` is no longer needed.
 - Updates reuse the installed Darts-Caller/Darts-WLED files when their SHA256 matches the pinned
   version, so unchanged upstream releases are not downloaded again. Temporary GitHub download
   errors (5xx, 408, 429, 618 "jwt:expired", timeouts) are retried up to three times.

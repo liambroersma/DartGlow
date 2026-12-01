@@ -1,4 +1,4 @@
-"""DartGlow's own effect engine: Caller events to moments, effect codes to WLED state."""
+"""DartGlow's own effect engine: Autodarts match states to moments, effect codes to WLED state."""
 import copy
 from pathlib import Path
 import random
@@ -10,65 +10,97 @@ from awled import engine, linux
 from awled.config import DEFAULT, validate
 
 NAMES = ['Solid', 'Blink', 'Breathe', 'Rainbow', 'Fire Flicker', 'Colorloop']
+BOARD = 'board-uuid'
 
 
-def thrown(n, value, mode='X01'):
-    return {'event': 'darts-thrown', 'player': 'someone',
-            'game': {'mode': mode, 'dartNumber': str(n), 'dartValue': str(value), 'pointsLeft': '300'}}
+def match(turns=(), player=0, game_winner=-1, winner=-1, variant='X01', mid='m1'):
+    """A match state shaped like Autodarts': this board plays as player 0."""
+    return {'id': mid, 'variant': variant, 'player': player, 'gameWinner': game_winner, 'winner': winner,
+            'players': [{'id': 'p-me', 'name': 'Secret Name', 'boardId': BOARD},
+                        {'id': 'p-other', 'name': 'Other Name', 'boardId': 'other-board'}],
+            'turns': list(turns)}
 
 
-class TurnTrackerTests(unittest.TestCase):
+def turn(tid, darts, owner='p-me', busted=False, points=None):
+    t = {'id': tid, 'playerId': owner, 'busted': busted,
+         'throws': [{'segment': {'number': n, 'multiplier': m, 'name': 'x'}} for n, m in darts]}
+    if points is not None:
+        t['points'] = points
+    return t
+
+
+class MatchTrackerTests(unittest.TestCase):
     def setUp(self):
         self.c = copy.deepcopy(DEFAULT)
-        self.t = engine.TurnTracker()
+        self.t = engine.MatchTracker()
+        self.t.handle(match(), BOARD, self.c)  # first state = baseline
 
-    def turn(self, *values, mode='X01'):
-        return [self.t.handle(thrown(i + 1, v, mode), self.c) for i, v in enumerate(values)]
+    def feed(self, state):
+        return self.t.handle(state, BOARD, self.c)
 
-    def test_score_after_third_dart(self):
-        self.assertEqual(self.turn(60, 60, 60), [None, None, 'score_180'])
-        self.assertEqual(self.turn(20, 5, 1), [None, None, 'score_26'])
-        self.assertEqual(self.turn(60, 60, 0), [None, None, 'score_100_139'])
-        self.assertEqual(self.turn(60, 60, 20), [None, None, 'score_140_179'])
-        self.assertEqual(self.turn(0, 0, 0), [None, None, 'score_0'])
-        self.assertEqual(self.turn(20, 20, 5), [None, None, None])  # 45 has no effect
+    def test_score_after_third_dart_once(self):
+        self.assertIsNone(self.feed(match([turn('t1', [(20, 3)])])))
+        self.assertIsNone(self.feed(match([turn('t1', [(20, 3), (20, 3)])])))
+        self.assertEqual(self.feed(match([turn('t1', [(20, 3)] * 3)])), 'score_180')
+        self.assertIsNone(self.feed(match([turn('t1', [(20, 3)] * 3)])))  # repeated state
 
-    def test_exact_score_beats_range_and_off_is_skipped(self):
-        self.c['effects']['score_120'] = 'blink|red1'
-        self.assertEqual(self.turn(60, 40, 20)[-1], 'score_120')
-        self.c['effects']['score_120'] = 'off'
-        self.assertEqual(self.turn(60, 40, 20)[-1], 'score_100_139')
-        self.c['effects']['score_100_139'] = 'off'
-        self.assertIsNone(self.turn(60, 40, 20)[-1])
+    def test_points_field_and_ranges(self):
+        self.assertEqual(self.feed(match([turn('t2', [(1, 1)] * 3, points=26)])), 'score_26')
+        self.assertEqual(self.feed(match([turn('t3', [(20, 3), (20, 2), (5, 1)])])), 'score_100_139')
+        self.assertEqual(self.feed(match([turn('t4', [(20, 3), (20, 3), (20, 1)])])), 'score_140_179')
+        self.assertIsNone(self.feed(match([turn('t5', [(20, 1), (5, 1), (2, 1)])])))  # 27 has no effect
+        self.assertEqual(self.feed(match([turn('t6', [(0, 0)] * 3)])), 'score_0')
 
-    def test_duplicate_single_dart_events_count_once(self):
-        c, t = self.c, self.t
-        t.handle(thrown(1, 60), c); t.handle({'event': 'dart1-thrown', 'game': {'dartValue': '60', 'mode': 'X01'}}, c)
-        t.handle(thrown(2, 60), c)
-        self.assertEqual(t.handle(thrown(3, 60), c), 'score_180')
+    def test_opponent_turns_and_other_games_are_ignored(self):
+        self.assertIsNone(self.feed(match([turn('o1', [(20, 3)] * 3, owner='p-other')], player=1)))
+        self.assertIsNone(self.feed(match([turn('c1', [(20, 3)] * 3)], variant='Cricket')))
 
-    def test_score_effects_only_in_x01(self):
-        self.assertEqual(self.turn(60, 60, 60, mode='Cricket'), [None, None, None])
-        self.assertEqual(self.turn(60, 60, 60, mode='x01')[-1], 'score_180')
+    def test_bust(self):
+        self.assertEqual(self.feed(match([turn('t7', [(20, 3)], busted=True)])), 'bust')
+        self.assertIsNone(self.feed(match([turn('t7', [(20, 3)], busted=True)])))
+        self.c['effects']['bust'] = 'off'
+        self.assertIsNone(self.feed(match([turn('t8', [(20, 3)], busted=True)])))
 
-    def test_bust_and_wins(self):
-        c, t = self.c, self.t
-        self.assertEqual(t.handle({'event': 'busted', 'game': {'mode': 'x01'}}, c), 'bust')
-        won = {'event': 'game-won', 'game': {'mode': 'X01', 'dartsThrownValue': '100'}}
-        self.assertEqual(t.handle(won, c), 'high_finish')  # high_finish_min is 100
-        won['game']['dartsThrownValue'] = '40'
-        self.assertEqual(t.handle(won, c), 'game_won')
-        self.assertEqual(t.handle({'event': 'match-won', 'game': {'dartsThrownValue': '170'}}, c), 'match_won')
-        c['effects']['bust'] = 'off'
-        self.assertIsNone(t.handle({'event': 'busted'}, c))
+    def test_leg_and_match_won(self):
+        self.assertEqual(self.feed(match([turn('t9', [(20, 3), (20, 3), (20, 2)])], game_winner=0)), 'high_finish')
+        self.assertIsNone(self.feed(match([turn('t9', [(20, 3), (20, 3), (20, 2)])], game_winner=0)))
+        self.assertEqual(self.feed(match([turn('t10', [(20, 2)])], game_winner=-1)), None)
+        self.assertEqual(self.feed(match([turn('t10', [(20, 2)])], game_winner=0)), 'game_won')
+        self.assertEqual(self.feed(match([turn('t11', [(25, 2)])], winner=0, game_winner=0)), 'match_won')
 
-    def test_takeout_resets_turn_and_bad_input_is_ignored(self):
-        c, t = self.c, self.t
-        t.handle(thrown(1, 60), c); t.handle(thrown(2, 60), c)
-        t.handle({'event': 'darts-pulled', 'game': {}}, c)
-        self.assertIsNone(t.handle(thrown(3, 60), c))
-        for junk in (None, [], 'text', {'event': 'darts-thrown', 'game': 'x'}, thrown('a', 'b')):
-            self.assertIsNone(t.handle(junk, c))
+    def test_opponent_win_is_ignored(self):
+        self.assertIsNone(self.feed(match([turn('o2', [(20, 2)], owner='p-other')], game_winner=1, player=1)))
+
+    def test_baseline_does_not_replay_and_new_match_resets(self):
+        t = engine.MatchTracker()
+        done = match([turn('t1', [(20, 3)] * 3)], game_winner=0, mid='m9')
+        self.assertIsNone(t.handle(done, BOARD, self.c))
+        self.assertIsNone(t.handle(done, BOARD, self.c))
+        self.assertIsNone(t.handle(match([turn('n1', [(20, 3)] * 3)], mid='m10'), BOARD, self.c))  # new match: baseline
+        self.assertEqual(t.handle(match([turn('n2', [(20, 3)] * 3)], mid='m10'), BOARD, self.c), 'score_180')
+
+    def test_bad_input_is_ignored(self):
+        for junk in (None, [], 'text', {'turns': 'x'}, {'turns': [None]}, match([{'throws': 'x'}])):
+            self.assertIsNone(self.feed(junk))
+
+
+class LogTests(unittest.TestCase):
+    def test_describe_and_structure_have_no_names_or_ids(self):
+        state = match([turn('t1', [(20, 3), (19, 1)])], game_winner=-1)
+        text = engine.describe(state, BOARD) + ' ' + engine.structure(state)
+        for secret in ('Secret Name', 'Other Name', BOARD, 'p-me', 't1'):
+            self.assertNotIn(secret, text)
+        self.assertIn('throws=2', text); self.assertIn('points=79', text); self.assertIn('own=[0]', text)
+        self.assertIn('turn=busted,id,playerId,throws', text)
+
+    def test_log_keeps_last_40_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'log'
+            for i in range(45):
+                engine.log_line(f'line {i}', path)
+            lines = path.read_text().splitlines()
+            self.assertEqual(len(lines), 40)
+            self.assertTrue(lines[-1].endswith('line 44'))
 
 
 class BuildEffectTests(unittest.TestCase):
@@ -100,56 +132,6 @@ class BuildEffectTests(unittest.TestCase):
             engine.build_effect('nonexistent', NAMES, self.c, 153)
 
 
-class EventLogTests(unittest.TestCase):
-    def test_log_keeps_game_facts_without_names(self):
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / 'events.log'
-            for i in range(45):
-                engine.log_event(thrown(1, i), path)
-            engine.log_event({'event': 'board', 'data': {'status': 'Takeout Started'}, 'player': 'Secret Name'}, path)
-            lines = path.read_text().splitlines()
-            self.assertEqual(len(lines), 40)
-            self.assertIn('dartValue=44', lines[-2])
-            self.assertIn('status=Takeout Started', lines[-1])
-            self.assertNotIn('someone', path.read_text()); self.assertNotIn('Secret', path.read_text())
-
-
-class CallerConnectionTests(unittest.IsolatedAsyncioTestCase):
-    """Fake socketio module: connection problems and events end up in the system check log."""
-    async def run_client(self, connect_ok, emit=None):
-        import sys, types, asyncio
-        handlers = {}
-        class Client:
-            def __init__(self, **kw): pass
-            def on(self, name, fn): handlers[name] = fn
-            async def connect(self, url, **kw):
-                if not connect_ok: raise ConnectionError('refused')
-            async def wait(self):
-                for name, data in emit or []:
-                    await (handlers['message'](data) if name == 'message' else handlers['*'](name, data))
-                await asyncio.sleep(3600)
-        received = []
-        async def handle(m): received.append(m)
-        with tempfile.TemporaryDirectory() as d,              patch.dict(sys.modules, {'socketio': types.SimpleNamespace(AsyncClient=Client)}),              patch.object(engine, 'EVENT_LOG', Path(d) / 'events.log'):
-            task = asyncio.create_task(engine.caller_events(handle, report=lambda *a, **k: None))
-            await asyncio.sleep(0.2)
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-            return received, engine.EVENT_LOG.read_text()
-
-    async def test_failure_is_logged_once(self):
-        _, log = await self.run_client(False)
-        self.assertIn('cannot connect to Darts-Caller', log)
-        self.assertIn('refused', log)
-        self.assertEqual(log.count('cannot connect'), 1)
-
-    async def test_events_under_other_names_are_passed_on(self):
-        received, log = await self.run_client(True, [('message', '{"event": "busted"}'),
-                                                     ('darts-thrown', {'game': {'dartNumber': '1'}})])
-        self.assertIn('connected to Darts-Caller', log)
-        self.assertEqual([m['event'] for m in received], ['busted', 'darts-thrown'])
-
-
 class EngineSettingTests(unittest.TestCase):
     def test_setting_is_validated(self):
         c = copy.deepcopy(DEFAULT); c['effects_engine'] = 'other'
@@ -172,3 +154,10 @@ class EngineSettingTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FirstTurnTests(unittest.TestCase):
+    def test_first_state_with_a_turn_in_progress_still_plays_its_score(self):
+        c = copy.deepcopy(DEFAULT); t = engine.MatchTracker()
+        self.assertIsNone(t.handle(match([turn('a', [(20, 3)])], mid='new'), BOARD, c))
+        self.assertEqual(t.handle(match([turn('a', [(20, 3)] * 3)], mid='new'), BOARD, c), 'score_180')

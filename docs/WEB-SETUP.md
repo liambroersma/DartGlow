@@ -130,12 +130,12 @@ Importing your own voice pack (menu 11), updates, software rollback (9) and unin
 
 *Settings → Who plays the effects* chooses between **Darts-WLED** (as in V3.1, the default) and
 **DartGlow (new)**. With DartGlow, the Darts-WLED service is stopped and disabled on Save & apply;
-the proxy listens to Darts-Caller itself and plays each moment's effect during your own turn, for the
-moment's length (or *Standard length*), then returns to the status color. A new status (for example
-takeout) ends a running effect. Score effects are chosen after the third dart from the three dart
-values (X01 only); bust, game won (high finish when the last turn reaches the threshold) and match
-won follow their events. *Maintenance → Run system check* shows the last Darts-Caller events (game
-facts only, no names). Needs `python3-socketio`; run the installer with `--deps` once.
+the proxy reads the Autodarts match state it already receives and plays each moment's effect during
+your own turn, for the moment's length (or *Standard length*), then returns to the status color. A
+new status (for example takeout) ends a running effect. Score effects are chosen when the turn has
+three darts (X01 only); bust, leg won (high finish when the last turn reaches the threshold) and
+match won follow the match state. *Maintenance → Run system check* shows the last game updates
+(field names and numbers only, no names).
 
 ## Caller voice
 
