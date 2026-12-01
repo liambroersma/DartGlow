@@ -39,8 +39,8 @@ class Conflict(ValueError):
     pass
 
 
-def active_units():
-    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.UNITS}
+def active_units(c):
+    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.light_units(c)}
 
 
 def status():
@@ -48,7 +48,7 @@ def status():
     c = load()
     result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
               'media': media.has_media(), 'voice_download': c['voice_download'], 'signed_in': TOKENS.is_file(),
-              'services': active_units(), 'autodarts': False}
+              'services': active_units(c), 'autodarts': False, 'engine': c['effects_engine']}
     if c['wled_ip']:
         try:
             info = wled(c, 'info', timeout=3)
@@ -242,12 +242,14 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
 
         def read_body(self):
             if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
+                self.close_connection = True
                 raise LookupError(415, 'JSON required')
             try:
                 size = int(self.headers.get('Content-Length', '0'))
             except ValueError:
                 raise LookupError(400, 'Invalid request size')
             if not 0 < size <= 32768:
+                self.close_connection = True
                 raise LookupError(413, 'Invalid request size')
             try:
                 body = json.loads(self.rfile.read(size))
@@ -280,13 +282,25 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             throttle.succeeded()
             self.respond(200, {'message': 'Welcome.'}, cookie=fresh)
 
+        def refuse(self, status, data):
+            # Read a small unread body first, so the client is not cut off mid-request.
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if 0 < size <= 32768:
+                    self.rfile.read(size)
+                else:
+                    self.close_connection = True
+            except (ValueError, OSError):
+                self.close_connection = True
+            self.respond(status, data)
+
         def do_POST(self):
             expected_origin = 'http://' + (self.headers.get('Host') or '')
             if not self.host_allowed() or self.headers.get('Origin') not in (None, expected_origin):
-                return self.respond(403, {'error': 'Invalid origin'})
+                return self.refuse(403, {'error': 'Invalid origin'})
             action = self.path.removeprefix('/api/')
             if self.path != '/api/' + action or action not in PUBLIC + PRIVATE:
-                return self.respond(404, {'error': 'Unknown action'})
+                return self.refuse(404, {'error': 'Unknown action'})
             try:
                 body = self.read_body()
             except LookupError as exc:

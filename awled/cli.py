@@ -23,41 +23,22 @@ def diagnostics():
     for name in linux.UNITS:
         r=linux.ctl('is-active',name,check=False,capture_output=True,text=True)
         print(name,':',r.stdout.strip())
+    print('Effects played by:','DartGlow' if c['effects_engine']=='dartglow' else 'Darts-WLED')
+    from .engine import EVENT_LOG
+    if EVENT_LOG.exists():
+        print('Recent Darts-Caller events seen by DartGlow (no names):')
+        print('\n'.join(EVENT_LOG.read_text().splitlines()[-15:]))
     print('This report contains no tokens, names or personal addresses.')
 
 def effect_payload(c,event):
     event=color_key(event)
     if event in c['colors']:
         return {'on':True,'bri':c['brightness'],'transition':0,'seg':[{'id':0,'start':0,'stop':led_count(c),'fx':0,'col':[c['colors'][event]],'frz':False}]}
+    from .engine import build_effect
     expression=(c['effects'][event] if event in c['effects'] else c['boot_effect']).strip()
     if expression.lower()==OFF: raise ValueError('This moment has no effect, so there is nothing to test')
-    parts=[p.strip() for p in expression.split('|')]
-    name=parts.pop(0).lower()
-    if name=='ps':  # WLED preset or playlist
-        if not parts or not parts[0].isdigit(): raise ValueError('A preset needs its number, for example ps|3')
-        return {'on':True,'ps':int(parts[0])}
-    names=wled(c,'eff')
-    fx=int(name) if name.isdigit() else next((i for i,n in enumerate(names) if n.strip().lower()==name),None)
-    if fx is None or not 0<=fx<len(names):
-        raise ValueError('This animation is not available on your WLED; it cannot be tested here')
-    segment={'id':0,'start':0,'stop':led_count(c),'fx':fx,'sx':c['boot_speed'],'ix':c['boot_intensity'],'frz':False}
-    colors=[]
-    for part in parts:
-        option=re.fullmatch(r'([sipd]):?(\d{1,3})',part)
-        if part.lower() in COLOR_NAMES: colors.append(COLOR_NAMES[part.lower()])
-        elif option and option.group(1)=='s': segment['sx']=min(255,int(option.group(2)))
-        elif option and option.group(1)=='i': segment['ix']=min(255,int(option.group(2)))
-        elif option and option.group(1)=='p': segment['pal']=int(option.group(2))
-        elif option: continue  # duration: the preview always lasts three seconds
-        else: raise ValueError('This effect code can only be tested during a real game')
-    segment['col']=colors or [c['boot_color'],[0,0,0],[0,0,0]]
-    return {'on':True,'bri':c['brightness'],'transition':0,'seg':[segment]}
-
-# Darts-WLED color names offered by the web app, with their X11 RGB values (for previews).
-COLOR_NAMES={'red1':[255,0,0],'darkorange1':[255,127,0],'orange':[255,165,0],'gold1':[255,215,0],
-    'yellow1':[255,255,0],'green1':[0,255,0],'springgreen1':[0,255,127],'dodgerblue1':[30,144,255],
-    'blue':[0,0,255],'purple1':[155,48,255],'magenta':[255,0,255],'deeppink1':[255,20,147],
-    'white':[255,255,255]}
+    names=[] if expression.lower().startswith('ps|') else wled(c,'eff')
+    return build_effect(expression,names,c,led_count(c),strict=True)[0]
 
 def pulse_preview(c):
     from .pulse import pulse_commands

@@ -12,6 +12,14 @@ Local Autodarts :3180 + Autodarts cloud
 Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, systemctl --user
 ```
 
+With *Settings → Who plays the effects → DartGlow*, Darts-WLED is not started. The proxy then
+connects to Darts-Caller's Socket.IO service itself (`engine.py`) and to WLED's WebSocket:
+
+```text
+Darts-Caller :8079 (Socket.IO events) --> proxy: DartGlow effects --> WLED
+                                          + status colors, pulse, boot animation
+```
+
 - `config.py`: validation, atomic settings storage, WLED HTTP and LED detection.
 - `proxy.py`: original asynchronous V3.1 status logic and effect filtering.
 - `auth.py`: original authentication recovery procedure.
@@ -23,6 +31,9 @@ Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, 
   `awled-web` service that keeps running while the light services are stopped.
 - `access.py`: pairing code, scrypt owner password and hashed session tokens for the web app.
 - `discover.py`: WLED search on the Pi's own private /24 network and the Pi's own addresses.
+- `engine.py`: DartGlow's own effect engine, an independent implementation (no Darts-WLED code):
+  Caller events to moments (`TurnTracker`), effect codes to WLED state (`build_effect`, also used
+  by previews), the Socket.IO client and a name-free event log for the system check.
 - `pulse.py`: dart counting and the brightness-dip commands for the optional dart pulse
   (used by the proxy and by the web preview).
 

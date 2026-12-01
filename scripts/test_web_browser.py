@@ -22,7 +22,7 @@ def simulated(action,body):
     if action=='status':
         return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
                 'media':state['media'],'signed_in':True,'autodarts':True,'darts':True,
-                'services':{u:state['running'] for u in web.linux.UNITS}}
+                'services':{u:state['running'] for u in web.linux.UNITS},'engine':settings['effects_engine']}
     if action in ('save','apply'):
         if body['revision']!=web.revision(settings):raise web.Conflict('Reload required')
         settings=copy.deepcopy(body['config']);applied.append(copy.deepcopy(settings));state['running']=True
@@ -180,9 +180,10 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
             expect(page.locator('#voiceDownload')).to_be_checked()
             page.locator('#voiceLanguage').select_option('6')
+            page.locator('#engineSeg').get_by_role('radio',name='DartGlow (new)').click()
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
-            assert settings['voice_language']==6 and settings['voice_download'] is True
+            assert settings['voice_language']==6 and settings['voice_download'] is True and settings['effects_engine']=='dartglow'
             page.locator('.card .switch').filter(has=page.locator('#voiceDownload')).click()
             expect(page.locator('#voiceLanguageWrap')).to_be_hidden()
             page.get_by_role('button',name='Discard').click()
@@ -198,6 +199,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('tab',name='Overview').click()
             expect(page.locator('#headTitle')).to_have_text('Your lights are paused')
             expect(page.locator('#checks')).to_contain_text('Board reports darts')
+            expect(page.locator('#checks')).to_contain_text('Played by DartGlow')
             page.get_by_role('button',name='Start lights').click()
             expect(page.locator('#headTitle')).to_have_text('Your board is ready')
             page.screenshot(path=str(shots/'web-desktop.png'),full_page=True)

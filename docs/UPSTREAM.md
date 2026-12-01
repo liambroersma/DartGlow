@@ -26,6 +26,16 @@ asset from the same release, verifies its pinned SHA256 and preserves the bytes 
 executable asset name. Upstream performs its own authentication checks. No manifest, signature,
 license or key is generated and no authentication mechanism is bypassed.
 
+## DartGlow's own effects
+
+DartGlow can play effects without Darts-WLED (*Settings → Who plays the effects*). This is an
+independent implementation; no Darts-WLED code is used. It reads Darts-Caller's documented
+Socket.IO broadcasts (`wss://127.0.0.1:8079`, event `message`; examples in Darts-Caller's
+`broadcast-examples.dat`: `darts-thrown`, `darts-pulled`, `busted`, `game-won`, `match-won`).
+It needs the Debian package `python3-socketio` (installed by `install.sh --deps`). Darts-Caller
+remains required for the Autodarts sign-in and game events. The default stays Darts-WLED until the
+built-in engine is confirmed on hardware.
+
 ## Voice packs and the WLED manifest
 
 - **Voice packs.** Darts-Caller needs voice packs in its media folder (`-M`). It can download them

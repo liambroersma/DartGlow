@@ -306,7 +306,13 @@ const I18N = {
 "Downloads automatically on first start": "Wordt bij de eerste start gedownload",
 "Darts-Caller needs a voice pack. Turn on automatic download under Settings, or import your own.": "Darts-Caller heeft een voicepack nodig. Zet automatisch downloaden aan onder Instellingen, of importeer je eigen pack.",
 "Open settings": "Instellingen openen",
-"A caller voice pack is needed first. Turn on automatic download under Settings, or import one with option 11 in the terminal menu.": "Eerst is een caller-voicepack nodig. Zet automatisch downloaden aan onder Instellingen, of importeer er een met optie 11 in het terminalmenu."
+"A caller voice pack is needed first. Turn on automatic download under Settings, or import one with option 11 in the terminal menu.": "Eerst is een caller-voicepack nodig. Zet automatisch downloaden aan onder Instellingen, of importeer er een met optie 11 in het terminalmenu.",
+"Who plays the effects": "Wie speelt de effecten",
+"DartGlow can play the score and game effects itself, without Darts-WLED. This is new: if effects do not appear in a game, switch back to Darts-WLED.": "DartGlow kan de score- en speleffecten zelf afspelen, zonder Darts-WLED. Dit is nieuw: verschijnen er in een spel geen effecten, schakel dan terug naar Darts-WLED.",
+"The system check under Maintenance shows the game events DartGlow receives.": "De systeemcontrole onder Onderhoud toont de spelgebeurtenissen die DartGlow ontvangt.",
+"DartGlow (new)": "DartGlow (nieuw)",
+"Played by DartGlow": "Afgespeeld door DartGlow",
+"Played by Darts-WLED": "Afgespeeld door Darts-WLED"
 },
 "de": {
 "No effect": "Kein Effekt",
@@ -613,6 +619,12 @@ const I18N = {
 "Downloads automatically on first start": "Wird beim ersten Start heruntergeladen",
 "Darts-Caller needs a voice pack. Turn on automatic download under Settings, or import your own.": "Darts-Caller braucht ein Voicepack. Schalte den automatischen Download unter Einstellungen ein oder importiere dein eigenes.",
 "Open settings": "Einstellungen öffnen",
-"A caller voice pack is needed first. Turn on automatic download under Settings, or import one with option 11 in the terminal menu.": "Zuerst wird ein Caller-Voicepack benötigt. Schalte den automatischen Download unter Einstellungen ein oder importiere eins mit Option 11 im Terminalmenü."
+"A caller voice pack is needed first. Turn on automatic download under Settings, or import one with option 11 in the terminal menu.": "Zuerst wird ein Caller-Voicepack benötigt. Schalte den automatischen Download unter Einstellungen ein oder importiere eins mit Option 11 im Terminalmenü.",
+"Who plays the effects": "Wer spielt die Effekte",
+"DartGlow can play the score and game effects itself, without Darts-WLED. This is new: if effects do not appear in a game, switch back to Darts-WLED.": "DartGlow kann die Punkte- und Spieleffekte selbst abspielen, ohne Darts-WLED. Das ist neu: Erscheinen im Spiel keine Effekte, wechsle zurück zu Darts-WLED.",
+"The system check under Maintenance shows the game events DartGlow receives.": "Die Systemprüfung unter Wartung zeigt die Spielereignisse, die DartGlow empfängt.",
+"DartGlow (new)": "DartGlow (neu)",
+"Played by DartGlow": "Abgespielt von DartGlow",
+"Played by Darts-WLED": "Abgespielt von Darts-WLED"
 }
 };

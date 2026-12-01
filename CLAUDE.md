@@ -73,7 +73,10 @@ Web UI text: English strings are the translation keys. Static text uses `data-t`
 Server messages are translated client-side by exact English text, so changing a message in
 Python means updating its key in `i18n.js` too. `pulse.py` holds the dart-pulse logic shared by
 the proxy and the preview. `static/ring.js` simulates a 24-LED ring per WLED effect for previews;
-add an entry there when adding an animation to `ANIMS` in `app.js`. An effect value of `off`
+add an entry there when adding an animation to `ANIMS` in `app.js`. `engine.py` is DartGlow's own effect engine (Caller Socket.IO events → moments → WLED state); the
+proxy runs it only when `effects_engine == 'dartglow'`, and `linux.light_units()` then leaves out
+the Darts-WLED service. Never copy Darts-Caller/Darts-WLED code (no license); implement from their
+documented behavior. An effect value of `off`
 means "no effect": `runtime.arguments` omits that moment's Darts-WLED flag.
 
 ## Invariants to preserve

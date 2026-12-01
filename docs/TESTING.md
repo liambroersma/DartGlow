@@ -64,6 +64,9 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
+- **DartGlow's own effect engine.** Not yet run against a real Darts-Caller: the Socket.IO
+  version, whether `darts-thrown` is per dart (as in the published examples), and the event names of
+  v3.0.1.15. The system check lists the events DartGlow receives, to confirm this in one game.
 - **Dart pulse dart detection.** Whether the local board API reports a per-turn dart count
   (`numThrows` or `throws`) is not yet confirmed; the proxy logs it once and the overview shows it.
   Also unconfirmed: whether the dip disturbs camera detection at the default strength.

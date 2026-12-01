@@ -26,9 +26,11 @@ DEFAULT = {
     "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600,
     "boot_color": [214,188,250],
     # Darts-Caller downloads a voice pack itself (-DL); language codes are Darts-Caller's -DLLA values.
-    "voice_download": True, "voice_language": 1
+    "voice_download": True, "voice_language": 1,
+    # Who plays score/game effects: Darts-WLED (as in V3.1) or DartGlow's own engine.
+    "effects_engine": "darts-wled"
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "voice_download", "voice_language")
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "voice_download", "voice_language", "effects_engine")
 OFF = "off"  # effect value for a moment without an effect
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
@@ -70,6 +72,8 @@ def validate(c, ready=False):
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
+    if c["effects_engine"] not in ("darts-wled", "dartglow"):
+        raise ValueError("effects_engine: expected darts-wled or dartglow")
     for key in ("dart_pulse", "voice_download"):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")

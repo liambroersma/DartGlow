@@ -16,6 +16,12 @@ import uuid
 from .config import ROOT, CONFIG, load, save, validate, write_raw
 
 UNITS=['awled-caller.service','awled-proxy.service','awled-effects.service','awled-auth.timer']
+EFFECTS_UNIT='awled-effects.service'
+
+def light_units(c):
+    """The light services this configuration runs; Darts-WLED only when it plays the effects."""
+    return [u for u in UNITS if u!=EFFECTS_UNIT or c['effects_engine']=='darts-wled']
+
 # The web app is not part of the light services: it keeps running while lights are stopped.
 WEB_UNIT='awled-web.service'
 UNITDIR=Path.home()/'.config/systemd/user'
@@ -243,7 +249,9 @@ def start():
     c=load(ready=True)
     if not c['voice_download']: require_media()
     write_units(c)
-    ctl('enable',*UNITS); ctl('restart',*UNITS)
+    units=light_units(c)
+    if EFFECTS_UNIT not in units: ctl('disable','--now',EFFECTS_UNIT,check=False)
+    ctl('enable',*units); ctl('restart',*units)
 
 def rollback():
     with locked():

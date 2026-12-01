@@ -2,6 +2,11 @@
 
 ## Unreleased — DartGlow
 
+- Optional own effect engine (*Settings → Who plays the effects → DartGlow*): an independent
+  implementation that listens to Darts-Caller and plays effects without Darts-WLED, keeping status
+  colors, dart pulse and boot animation. Default stays Darts-WLED until confirmed on hardware.
+  Needs `python3-socketio` (`install.sh --deps`). The system check lists received Caller events.
+- Web server reads small refused requests before answering (fixes intermittent test resets on Windows).
 - The start-up animation has its own color (Effects → Start-up animation → Color).
 - Darts-Caller downloads a voice by itself on new installations (*Settings → Caller voice*, with
   language); importing your own pack is optional. Existing settings keep manual import.

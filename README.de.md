@@ -125,7 +125,8 @@ git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
 bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
-Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, wenn sich Abhängigkeiten geändert haben.
+Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, wenn sich Abhängigkeiten geändert haben
+(einmal nötig für *DartGlow spielt die Effekte*).
 
 ## Credits
 
@@ -136,7 +137,8 @@ und Darts-WLED erstellt oder unterstützt. Es arbeitet zusammen mit:
 - [Darts-Caller](https://github.com/Peschi90/darts-caller) von Peschi90 (ursprünglich lbormann), das
   dein Spiel ansagt und seine Ereignisse teilt.
 - [Darts-WLED](https://github.com/Peschi90/darts-wled) von Peschi90 (ursprünglich lbormann), das
-  aus Spielereignissen WLED-Effekte macht. DartGlow schreibt die Effektcodes für dich.
+  aus Spielereignissen WLED-Effekte macht. Optional: DartGlow kann die Effekte auch selbst
+  abspielen (*Einstellungen → Wer spielt die Effekte*).
 - [WLED](https://kno.wled.ge), das auf deinem Lichtcontroller läuft.
 
 DartGlow lädt die offiziellen Releases von Darts-Caller und Darts-WLED bei der Installation herunter

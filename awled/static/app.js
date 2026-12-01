@@ -214,6 +214,7 @@ function renderStatus(s) {
     [s.media || s.voice_download, 'Caller voice pack', t(s.media ? 'Installed' : s.voice_download ? 'Downloads automatically on first start' : 'Missing')],
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
+  checks.push([true, 'Effects', s.engine === 'dartglow' ? t('Played by DartGlow') : t('Played by Darts-WLED')]);
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
   $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
     const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
@@ -425,6 +426,10 @@ function addField(key) {
   label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
+function renderEngine() {
+  segmented($('engineSeg'), [['dartglow', t('DartGlow (new)')], ['darts-wled', 'Darts-WLED']], config.effects_engine,
+    v => { config.effects_engine = v; changed(); renderEngine(); });
+}
 function renderVoice() {
   $('voiceDownload').checked = config.voice_download; $('voiceLanguageWrap').hidden = !config.voice_download;
   $('voiceLanguage').value = String(config.voice_language);
@@ -432,7 +437,7 @@ function renderVoice() {
 $('voiceDownload').onchange = () => { config.voice_download = $('voiceDownload').checked; renderVoice(); changed(); };
 $('voiceLanguage').onchange = () => { config.voice_language = Number($('voiceLanguage').value); changed(); };
 function render() {
-  renderVoice();
+  renderVoice(); renderEngine();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); updateSavebar();
@@ -460,7 +465,7 @@ $('previous').onclick = () => operation(async () => {
 });
 $('defaults').onclick = () => {
   const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
-    voice_download: config.voice_download, voice_language: config.voice_language};
+    voice_download: config.voice_download, voice_language: config.voice_language, effects_engine: config.effects_engine};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };

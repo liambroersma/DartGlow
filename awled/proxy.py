@@ -6,6 +6,7 @@ from pathlib import Path
 
 from awled.config import load, led_count, ROOT, color_label
 from awled.pulse import dart_count, dart_landed, pulse_commands
+from awled.engine import TurnTracker, build_effect, caller_events, log_event
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -853,11 +854,122 @@ async def recovery_context(app):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
 
+async def dartglow_effects(session):
+    """DartGlow's own effects (Settings: effects by DartGlow). Replaces Darts-WLED: listens to
+    Darts-Caller, plays each moment's effect during your own turn, then returns to the status
+    color. Status colors and the dart pulse keep working when Darts-Caller is not reachable."""
+    tracker = TurnTracker()
+    names = None
+    loop = asyncio.get_running_loop()
+
+    while True:
+        try:
+            async with session.ws_connect(f"ws://{WLED_IP}/ws", heartbeat=5) as upstream:
+                lock = asyncio.Lock()
+                state = {"mode": None, "until": 0.0, "seen": None, "reported": False}
+                boot_clients.add("dartglow")
+                print("DartGlow effects active", flush=True)
+
+                async def send(command):
+                    async with lock:
+                        await upstream.send_json(command)
+
+                async def pulse():
+                    down, up, wait = pulse_commands(
+                        CFG["brightness"], CFG["dart_pulse_depth"], CFG["dart_pulse_ms"]
+                    )
+                    try:
+                        await send(down)
+                        await asyncio.sleep(wait + 0.05)
+                        await send(up)
+                    except Exception:
+                        pass
+
+                async def on_event(message):
+                    nonlocal names
+                    log_event(message)
+                    moment = tracker.handle(message, CFG)
+                    if moment is None or boot_pending or state["mode"] != "GROEN":
+                        return
+                    try:
+                        if names is None:
+                            names = await get_json(session, f"http://{WLED_IP}/json/eff")
+                        command, seconds = build_effect(CFG["effects"][moment], names, CFG, LED_COUNT)
+                        await send(command)
+                    except Exception as e:
+                        print("Effect skipped:", moment, type(e).__name__, flush=True)
+                        return
+                    state["until"] = loop.time() + seconds
+                    print(f"Effect played: {moment} ({seconds}s)", flush=True)
+
+                async def monitor():
+                    while True:
+                        if not boot_pending:
+                            mode, name = await get_mode(session)
+                            if CFG["dart_pulse"]:
+                                if mode == "GROEN" and not state["reported"]:
+                                    print("Dart pulse:", "board reports darts" if latest_darts is not None
+                                          else "board does not report darts; pulse unavailable", flush=True)
+                                    state["reported"] = True
+                                effect_playing = state["until"] and loop.time() < state["until"]
+                                if mode == "GROEN" and dart_landed(state["seen"], latest_darts) and not effect_playing:
+                                    asyncio.create_task(pulse())
+                                state["seen"] = latest_darts if mode == "GROEN" else None
+                            if mode != state["mode"]:
+                                state["until"] = 0.0  # a new status ends a running effect
+                                await send(color_command(mode))
+                                print(f"{name} -> {color_label(mode)}", flush=True)
+                                state["mode"] = mode
+                            elif state["until"] and loop.time() >= state["until"]:
+                                state["until"] = 0.0
+                                await send(color_command(mode))
+                        await asyncio.sleep(0.25)
+
+                async def listen():
+                    async for msg in upstream:
+                        if msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                            break
+
+                tasks = [
+                    asyncio.create_task(monitor()),
+                    asyncio.create_task(listen()),
+                    asyncio.create_task(caller_events(on_event))
+                ]
+                try:
+                    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    for task in tasks:
+                        task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+
+        except asyncio.CancelledError:
+            raise
+
+        except Exception as e:
+            print("DartGlow effects waiting:", type(e).__name__, flush=True)
+
+        finally:
+            boot_clients.discard("dartglow")
+
+        await asyncio.sleep(5)
+
+async def engine_context(app):
+    task = None
+    if CFG["effects_engine"] == "dartglow":
+        task = asyncio.create_task(dartglow_effects(app["session"]))
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
 app = web.Application()
 app.cleanup_ctx.append(session_context)
 app.cleanup_ctx.append(boot_context)
 app.cleanup_ctx.append(watchdog_context)
 app.cleanup_ctx.append(recovery_context)
+app.cleanup_ctx.append(engine_context)
 app.router.add_get("/ws", websocket_handler)
 app.router.add_route("*", "/{path:.*}", http_handler)
 
