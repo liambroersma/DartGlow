@@ -7,12 +7,13 @@ import subprocess
 import sys
 import time
 import urllib.request
-from .config import CONFIG, OFF, ROOT, DEFAULT, load, save, validate, wled, led_count, color_label, color_key
+from .config import CONFIG, OFF, ROOT, DEFAULT, controller, load, save, validate, wled, led_count, color_label, color_key
 from . import linux
 
 def diagnostics():
     c=load()
-    checks=[('WLED',lambda:wled(c)),('LEDs',lambda:led_count(c)),
+    extras=[(f'Extra WLED {n}',lambda e=e:led_count(controller(c,e))) for n,e in enumerate(c['extra_wled'],1)]
+    checks=[('WLED',lambda:wled(c)),('LEDs',lambda:led_count(c)),*extras,
             ('Local Autodarts',lambda:json.load(urllib.request.urlopen('http://127.0.0.1:3180/api/state',timeout=5))),
             ('Token file present',lambda:(Path.home()/'.config/darts-caller/tokens.json').is_file())]
     for label,check in checks:

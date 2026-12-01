@@ -4,7 +4,7 @@ import platform
 import subprocess
 import sys
 import time
-from .config import ROOT, load, wled
+from .config import ROOT, controller, load, wled
 from .media import has_media
 
 def arguments(kind,c):
@@ -21,7 +21,11 @@ def main():
     if kind=='off':
         c=load()
         if not c['wled_ip']: return  # nothing configured yet; shutdown continues normally
-        wled(c,'state',{'on':False,'transition':0,'nl':{'on':False}}); return
+        off={'on':False,'transition':0,'nl':{'on':False}}
+        for extra in c['extra_wled']:
+            try: wled(controller(c,extra),'state',off,timeout=3)
+            except (OSError,ValueError): pass  # an extra controller that is off already
+        wled(c,'state',off); return
     c=load(ready=True)
     if kind=='caller':
         deadline=time.monotonic()+60

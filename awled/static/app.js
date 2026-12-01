@@ -236,6 +236,8 @@ function renderStatus(s) {
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
     [s.autodarts, 'Autodarts on this computer', t(s.autodarts ? 'Running' : 'Not reachable')],
     [true, 'Caller voice pack', t(s.media ? 'Installed' : 'Downloads automatically on first start')],
+    ...(s.extras || []).map((x, i) => [x, t('Extra lights {n}', {n: i + 1}),
+      x ? x.name + (x.leds ? ' · ' + x.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: (config.extra_wled[i] || {}).ip || ''})]),
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
@@ -536,10 +538,39 @@ function addField(key) {
   label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
+function renderExtras() {
+  $('extras').replaceChildren(...config.extra_wled.map((extra, i) => {
+    const row = element('div', '', 'player extra');
+    const count = element('input'); count.type = 'number'; count.min = 0; count.max = 8192; count.step = 1;
+    count.inputMode = 'numeric'; count.value = extra.led_count;
+    count.oninput = () => { extra.led_count = Number(count.value); changed(); };
+    const countLabel = element('label'); countLabel.append(element('span', t('LEDs (0 = detect)')), count);
+    const role = element('select'); role.setAttribute('aria-label', t('What it shows'));
+    for (const [value, text] of [['status', 'Status colors only'], ['effects', 'Status colors and effects']]) {
+      const option = element('option', t(text)); option.value = value; role.append(option);
+    }
+    role.value = extra.effects ? 'effects' : 'status';
+    role.onchange = () => { extra.effects = role.value === 'effects'; changed(); };
+    row.append(element('strong', extra.ip), countLabel, role,
+      button(t('Remove'), () => { config.extra_wled.splice(i, 1); renderExtras(); changed(); }, 'link'));
+    return row;
+  }));
+}
+function addExtra(ip) {
+  ip = ip.trim();
+  if (!IPV4.test(ip)) return notice(t('Choose a found device, or type an address like 192.168.1.50.'), true);
+  if (ip === config.wled_ip || config.extra_wled.some(x => x.ip === ip)) return notice(t('This WLED controller is already in the list'), true);
+  if (config.extra_wled.length >= 3) return notice(t('Up to 3 extra WLED controllers'), true);
+  config.extra_wled.push({ip, led_count: 0, effects: true});
+  $('extraIp').value = ''; $('extraFound').replaceChildren(); notice('');
+  renderExtras(); changed();
+}
+$('addExtra').onclick = () => addExtra($('extraIp').value);
+$('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').value = ip; });
 function render() {
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
-  renderLights(); renderEffects(); updateSavebar();
+  renderLights(); renderEffects(); renderExtras(); updateSavebar();
 }
 $('search').onclick = () => search($('found'), ip => { config.wled_ip = ip; $('field-wled_ip').value = ip; changed(); });
 $('detect').onclick = () => operation(async () => {
@@ -563,7 +594,8 @@ $('previous').onclick = () => operation(async () => {
   config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));
 });
 $('defaults').onclick = () => {
-  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count, player_colors: config.player_colors};
+  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
+                player_colors: config.player_colors, extra_wled: config.extra_wled};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };

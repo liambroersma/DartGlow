@@ -1,5 +1,6 @@
 import asyncio
 import json
+import random
 import aiohttp
 from aiohttp import web
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 from awled.config import load, led_count, ROOT, color_label
 from awled.pulse import dart_count, dart_landed, pulse_commands
 from awled.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
+from awled.extras import resized, targets
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -330,7 +332,112 @@ boot_pending = (
 
 boot_clients = set()
 
+# ---------- extra WLED controllers (DartGlow, issue #7) ----------
+# Sent over HTTP, separately from the main controller, so a missing extra never delays the main one.
+EXTRAS = CFG["extra_wled"]
+EXTRA_TIMEOUT = aiohttp.ClientTimeout(total=2)
+extra_state = {"counts": {}, "names": {}, "errors": {}, "up": set(), "shown": None,
+               "locks": {n: asyncio.Lock() for n in range(1, len(EXTRAS) + 1)}}
+background = set()
+
+
+def spawn(coro):
+    task = asyncio.create_task(coro)
+    background.add(task)
+    task.add_done_callback(background.discard)
+
+
+def extra_report(number, error):
+    # Numbered, not by address, like the rest of this log.
+    if extra_state["errors"].get(number, "unknown") != error:
+        extra_state["errors"][number] = error
+        print(f"Extra WLED {number}: " + ("reachable" if error is None else "not answering (" + error + ")"), flush=True)
+
+
+async def extra_count(session, extra):
+    if extra["led_count"]:
+        return extra["led_count"]
+    if extra["ip"] not in extra_state["counts"]:
+        async with session.get(f"http://{extra['ip']}/json/info", timeout=EXTRA_TIMEOUT) as response:
+            response.raise_for_status()
+            count = (await response.json())["leds"]["count"]
+        if type(count) is not int or not 1 <= count <= 8192:
+            raise ValueError("Invalid LED count")
+        extra_state["counts"][extra["ip"]] = count
+    return extra_state["counts"][extra["ip"]]
+
+
+async def post_extra(session, number, extra, build):
+    # One lock per controller keeps commands in the order they were made (asyncio locks are FIFO).
+    async with extra_state["locks"][number]:
+        try:
+            command = await build(extra)
+            async with session.post(f"http://{extra['ip']}/json/state", json=command,
+                                    timeout=EXTRA_TIMEOUT) as response:
+                response.raise_for_status()
+                await response.read()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            extra_state["up"].discard(number)
+            extra_report(number, type(e).__name__)
+            return
+        extra_state["up"].add(number)
+        extra_report(number, None)
+
+
+async def mirror(session, command, effects=False):
+    """Show a status color or start-up state (effects=False) on every extra controller, or the
+    dart pulse (effects=True) only on those that play effects."""
+    if not effects:
+        extra_state["shown"] = command  # what a controller gets when it comes back
+
+    async def build(extra):
+        return resized(command, await extra_count(session, extra))
+
+    await asyncio.gather(*(post_extra(session, number, extra, build)
+                           for number, extra in enumerate(EXTRAS, 1) if extra in targets(EXTRAS, effects)))
+
+
+async def mirror_effect(session, moment, seed):
+    async def build(extra):
+        if extra["ip"] not in extra_state["names"]:
+            async with session.get(f"http://{extra['ip']}/json/eff", timeout=EXTRA_TIMEOUT) as response:
+                response.raise_for_status()
+                extra_state["names"][extra["ip"]] = await response.json()
+        command, _ = build_effect(CFG["effects"][moment], extra_state["names"][extra["ip"]], CFG,
+                                  await extra_count(session, extra), rng=random.Random(seed))
+        return command
+
+    await asyncio.gather(*(post_extra(session, number, extra, build)
+                           for number, extra in enumerate(EXTRAS, 1) if extra in targets(EXTRAS, True)))
+
+
+async def extras_watchdog(session):
+    # A controller that comes back (or was switched off) gets the current status color again.
+    while True:
+        for number, extra in enumerate(EXTRAS, 1):
+            try:
+                async with session.get(f"http://{extra['ip']}/json/state", timeout=EXTRA_TIMEOUT) as response:
+                    response.raise_for_status()
+                    state = await response.json()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                extra_state["up"].discard(number)
+                extra_report(number, type(e).__name__)
+                continue
+            shown = extra_state["shown"]
+            if shown and (number not in extra_state["up"] or not state.get("on")):
+                async def build(extra, shown=shown):
+                    return resized(shown, await extra_count(session, extra))
+                await post_extra(session, number, extra, build)
+        await asyncio.sleep(WLED_WATCHDOG_INTERVAL)
+
+
 async def boot_send(session, command):
+    if EXTRAS:
+        spawn(mirror(session, command))
     async with session.post(
         f"http://{WLED_IP}/json/state",
         json=command
@@ -573,12 +680,15 @@ async def wled_watchdog(session):
         await asyncio.sleep(WLED_WATCHDOG_INTERVAL)
 
 async def watchdog_context(app):
-    task = asyncio.create_task(wled_watchdog(app["session"]))
+    tasks = [asyncio.create_task(wled_watchdog(app["session"]))]
+    if EXTRAS:
+        tasks.append(asyncio.create_task(extras_watchdog(app["session"])))
     try:
         yield
     finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        for task in [*tasks, *background]:
+            task.cancel()
+        await asyncio.gather(*tasks, *background, return_exceptions=True)
 
 
 async def connection_recovery(session):
@@ -656,13 +766,23 @@ async def dartglow_effects(session):
                     async with lock:
                         await upstream.send_json(command)
 
+                async def show(command):
+                    # A status color: on the main controller over its WebSocket, and on every extra one.
+                    if EXTRAS:
+                        spawn(mirror(session, command))
+                    await send(command)
+
                 async def pulse():
                     down, up, wait = pulse_commands(
                         CFG["brightness"], CFG["dart_pulse_depth"], CFG["dart_pulse_ms"]
                     )
                     try:
+                        if EXTRAS:
+                            spawn(mirror(session, down, effects=True))
                         await send(down)
                         await asyncio.sleep(wait + 0.05)
+                        if EXTRAS:
+                            spawn(mirror(session, up, effects=True))
                         await send(up)
                     except Exception:
                         pass
@@ -693,7 +813,11 @@ async def dartglow_effects(session):
                     try:
                         if names is None:
                             names = await get_json(session, f"http://{WLED_IP}/json/eff")
-                        command, seconds = build_effect(CFG["effects"][moment], names, CFG, LED_COUNT)
+                        seed = random.random()  # the same random choice on every controller
+                        command, seconds = build_effect(CFG["effects"][moment], names, CFG, LED_COUNT,
+                                                        rng=random.Random(seed))
+                        if EXTRAS:
+                            spawn(mirror_effect(session, moment, seed))
                         await send(command)
                     except Exception as e:
                         print("Effect skipped:", moment, type(e).__name__, flush=True)
@@ -717,12 +841,12 @@ async def dartglow_effects(session):
                             shown = (mode, player_rgb(mode, name, CFG))
                             if shown != state["shown"]:
                                 state["until"] = 0.0  # a new status ends a running effect
-                                await send(color_command(mode, name))
+                                await show(color_command(mode, name))
                                 print(f"{name} -> {color_label(mode)}", flush=True)
                                 state["mode"], state["shown"] = mode, shown
                             elif state["until"] and loop.time() >= state["until"]:
                                 state["until"] = 0.0
-                                await send(color_command(mode, name))
+                                await show(color_command(mode, name))
                         await asyncio.sleep(0.25)
 
                 async def listen():

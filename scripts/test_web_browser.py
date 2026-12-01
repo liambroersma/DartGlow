@@ -22,7 +22,8 @@ def simulated(action,body):
     if action=='status':
         return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
                 'media':state['media'],'signed_in':True,'autodarts':True,'darts':True,
-                'services':{u:state['running'] for u in web.linux.UNITS}}
+                'services':{u:state['running'] for u in web.linux.UNITS},
+                'extras':[{'name':'Light strip','leds':60} for _ in settings['extra_wled']]}
     if action in ('save','apply'):
         if body['revision']!=web.revision(settings):raise web.Conflict('Reload required')
         settings=copy.deepcopy(body['config']);applied.append(copy.deepcopy(settings));state['running']=True
@@ -207,9 +208,22 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.locator('#codeInput').fill('ps|1 ps|2');page.locator('#codeInput').press('Tab')
             expect(page.locator('#sheetAdvancedNote')).to_be_visible()
             page.get_by_role('button',name='Done').click()
+            # A second WLED controller that shows only the status colors.
+            page.get_by_role('tab',name='Settings').click()
+            page.locator('#extraIp').fill('192.168.1.77');page.locator('#addExtra').click()
+            expect(page.locator('#notice')).to_contain_text('already in the list')
+            page.locator('#extraIp').fill('192.168.1.88');page.locator('#addExtra').click()
+            expect(page.locator('#extras')).to_contain_text('192.168.1.88')
+            page.locator('#extras select').select_option('status')
+            page.locator('#extras input').fill('60')
+            page.screenshot(path=str(shots/'more-lights.png'),full_page=True)
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             expect(page.locator('#savebar')).to_be_hidden()
+            assert settings['extra_wled']==[{'ip':'192.168.1.88','led_count':60,'effects':False}]
+            page.get_by_role('tab',name='Overview').click()
+            expect(page.locator('#checks')).to_contain_text('Extra lights 1')
+            page.get_by_role('tab',name='Effects').click()
             assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|1 ps|2'
             assert settings['effects']['match_won']=='ps|2|d5' and settings['effects']['range_60_99']=='running|blue'
             assert settings['effects']['field_t20']=='solid|gold1|d1' and settings['effects']['combo_d25_s1_t20']=='rainbow|d3'

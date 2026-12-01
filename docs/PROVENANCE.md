@@ -41,6 +41,13 @@ only when `dart_pulse` is enabled and the mode is green, sends a brightness dip 
 the same WLED WebSocket. Status logic, takeout fix and effect filtering are unchanged; with the
 setting off (the default) the proxy behaves as before.
 
+Later addition (extra WLED controllers): every status color, start-up animation state and effect
+the proxy sends to the main controller is also sent over HTTP to the controllers in `extra_wled`
+(effects and dart pulse only to those with `effects` on), resized to their LED count. A separate
+watchdog gives a controller that comes back the current status color again. These sends run as
+separate tasks with a 2-second timeout, so the main controller's timing and the status logic are
+unchanged; with no extra controllers (the default) the proxy behaves as before.
+
 The original conversation reported working automatic takeout and manual turn switching.
 The packaged version was subsequently tested on the owner's Pi; see TESTING.md for evidence
 and unverified scenarios. English interface translations preserve stored schema keys and

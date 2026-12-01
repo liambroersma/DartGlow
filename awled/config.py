@@ -26,9 +26,13 @@ DEFAULT = {
     "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600,
     "boot_color": [214,188,250],
     # "My turn" color per player name, for several players on this board.
-    "player_colors": {}
+    "player_colors": {},
+    # More WLED controllers next to the main one: [{"ip", "led_count" (0 = detect), "effects"}].
+    # All show the status colors and start-up animation; effects=True also plays the effects there.
+    "extra_wled": []
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors")
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled")
+MAX_EXTRA_WLED = 3
 # effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
 REMOVED_KEYS = ("effects_engine", "voice_download", "voice_language")
@@ -64,6 +68,26 @@ def validate(c, ready=False):
             uuid.UUID(c["board_id"])
         except (ValueError, AttributeError, TypeError):
             raise ValueError("The Board ID should look like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f") from None
+    extras = c["extra_wled"]
+    if not isinstance(extras, list) or len(extras) > MAX_EXTRA_WLED:
+        raise ValueError("Up to 3 extra WLED controllers")
+    seen = {c["wled_ip"]}
+    for extra in extras:
+        if not isinstance(extra, dict) or set(extra) != {"ip", "led_count", "effects"}:
+            raise ValueError("Unknown WLED controller setting")
+        try:
+            ip = ipaddress.ip_address(extra["ip"])
+        except (ValueError, TypeError):
+            raise ValueError("The WLED address should look like 192.168.1.50") from None
+        if ip.version != 4:
+            raise ValueError("Use an IPv4 address")
+        if extra["ip"] in seen:
+            raise ValueError("This WLED controller is already in the list")
+        seen.add(extra["ip"])
+        if type(extra["led_count"]) is not int or not 0 <= extra["led_count"] <= 8192:
+            raise ValueError("led_count: expected integer 0..8192")
+        if type(extra["effects"]) is not bool:
+            raise ValueError("effects: expected true or false")
     if ready and (not c["wled_ip"] or not c["board_id"]):
         raise ValueError("Set the WLED IP and Board ID")
     limits = {"led_count": (0,8192), "brightness": (1,255), "boot_speed": (0,255),
@@ -189,6 +213,10 @@ def wled_presets(c, timeout=5):
         name=value.get('n') if isinstance(value.get('n'),str) and value.get('n').strip() else f'Preset {key}'
         presets.append({'id':int(key),'name':name.strip()[:60],'playlist':isinstance(value.get('playlist'),dict)})
     return sorted(presets,key=lambda p:p['id'])
+
+def controller(c, extra):
+    """Settings as seen by one extra WLED controller, for wled() and led_count()."""
+    return {**c, "wled_ip": extra["ip"], "led_count": extra["led_count"], "extra_wled": []}
 
 def led_count(c):
     count=c['led_count'] or wled(c)['leds']['count']

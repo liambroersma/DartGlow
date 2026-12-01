@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from . import access, cli, discover, linux, media, pulse, updates
-from .config import CONFIG, DEFAULT, load, save, validate, led_count, local_board_id, wled, wled_presets
+from .config import CONFIG, DEFAULT, controller, load, save, validate, led_count, local_board_id, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
 PORT = 8089
@@ -59,6 +59,14 @@ def status():
                               'leds': info.get('leds', {}).get('count')}
         except (OSError, ValueError, AttributeError):
             result['wled'] = False
+    result['extras'] = []
+    for extra in c['extra_wled']:
+        try:
+            info = wled(controller(c, extra), 'info', timeout=3)
+            result['extras'].append({'name': str(info.get('name') or 'WLED')[:60],
+                                     'leds': info.get('leds', {}).get('count')})
+        except (OSError, ValueError, AttributeError):
+            result['extras'].append(False)
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:3180/api/state', timeout=3) as r:
             result['autodarts'] = True

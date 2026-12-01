@@ -89,7 +89,7 @@ Autodarts*).
 | **Overzicht** | Zien of je bord klaar is. Is er iets nodig, dan toont het de ene stap die je moet doen. |
 | **Verlichting** | Helderheid, de kleur voor *Mijn beurt*, *Pijlen pakken*, *Tegenstander*, *Offline* en *Kalibratie*, een beurtkleur per speler, en *Puls bij elke pijl*. |
 | **Effecten** | Tik op een moment (180, bust, leg gewonnen…) en kies animatie, kleuren, snelheid en duur, of *Geen effect*. Voeg eigen scores en scorebereiken toe of verwijder ze, effecten voor één pijl (triple 20, bullseye) of combinaties van drie pijlen, en Cricket-marks per beurt. |
-| **Instellingen** | WLED-adres, Board ID en aantal leds. Verbindingstimers staan ingeklapt onder *Geavanceerd*. |
+| **Instellingen** | WLED-adres, Board ID en aantal leds, en *Meer verlichting*: tot drie extra WLED-controllers (een tweede ring of een strip) met alleen statuskleuren of ook effecten. Verbindingstimers staan ingeklapt onder *Geavanceerd*. |
 | **Onderhoud** | Verlichting pauzeren of starten, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
 
 *Test* laat een wijziging drie seconden op je bord zien en zet daarna je verlichting terug,

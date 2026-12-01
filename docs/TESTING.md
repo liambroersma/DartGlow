@@ -64,11 +64,23 @@ aside, a fresh clone of `liambroersma/DartGlow` was installed with `install.sh -
 the browser, a fresh Autodarts device login, Darts-Caller downloading a voice by itself (no
 imported media) and normal play.
 
+## Rename to DartGlow: confirmed by the owner
+
+On the Pi, updating an installation from before the rename moved `~/.config/autodarts-wled` and
+`~/.local/share/autodarts-wled` to their `dartglow` names and left links at the old names. The first
+attempt stopped with "unit not loaded" (stopping `dartglow-*` units that did not exist yet); after
+that fix, installing again with sudo for `dartglow-poweroff` and starting the lights from the web app
+worked, with settings, password, voice and Autodarts sign-in kept.
+
 ## Not separately confirmed on hardware
 
-- **Rename to DartGlow names.** Moving an existing installation (folders, links at the old names,
-  units, enabled state, menu command, shutdown unit with sudo) and rolling back to a pre-rename
-  release are covered by mocked tests only.
+- **More lights (extra WLED controllers).** Settings, status overview, shutdown and the web editor
+  are covered by unit and browser tests; sending status colors, effects and the dart pulse to a
+  real second controller, and restoring it after it comes back, are not yet confirmed on hardware.
+
+- **Rename to DartGlow names, partly.** Moving running or enabled services from their `awled-*`
+  names to `dartglow-*` (the owner had uninstalled the services before the successful run) and
+  rolling back to a pre-rename release are covered by mocked tests only.
 
 - The home-network web app (awled-web service, pairing, sign-in, first-setup wizard, WLED
   network search, Save & apply, overview status) on a physical Pi. Browser CI uses a simulated
