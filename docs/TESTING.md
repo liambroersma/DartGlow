@@ -64,9 +64,8 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
-- **Cricket.** The owner's Cricket game confirmed that fields (`field=…`) and the match win are
-  detected (match_won played). The `marks` value per turn is not yet confirmed; the system check now
-  logs it as `marks=…`.
+- **Cricket.** Confirmed by the owner on the board: fields (`field=…`), the match win and effects
+  per number of marks in a turn. Tactics uses the same marks logic but was not tested separately.
 - **Turn color per player.** Confirmed by the owner on the board. Autodarts shows player names in
   capitals, so names now match regardless of capitals. Not yet confirmed with several players
   taking turns on one board.
