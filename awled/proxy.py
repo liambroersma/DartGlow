@@ -6,7 +6,7 @@ from pathlib import Path
 
 from awled.config import load, led_count, ROOT, color_label
 from awled.pulse import dart_count, dart_landed, pulse_commands
-from awled.engine import MatchTracker, build_effect, describe, log_line, structure
+from awled.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -298,7 +298,9 @@ async def get_mode(session, fresh=False):
     return "GEEL", name + " / " + str(status)
 
 
-def color_command(color):
+def color_command(color, name=None):
+    # A player's own "my turn" color (Settings: turn color per player) replaces green.
+    rgb = player_rgb(color, name, CFG) or COLORS[color]
     return {
         "on": True,
         "bri": CFG["brightness"],
@@ -309,7 +311,7 @@ def color_command(color):
             "stop": LED_COUNT,
             "fx": 0,
             "frz": False,
-            "col": [COLORS[color]]
+            "col": [rgb]
         }]
     }
 
@@ -456,7 +458,7 @@ async def boot_lighting(session):
                     or loop.time() - ready_since >= CFG["boot_ready_seconds"]
                 )
             ):
-                command = color_command(mode)
+                command = color_command(mode, name)
                 command["seg"][0].update({
                     "sx": 128,
                     "ix": 128,
@@ -538,7 +540,7 @@ async def wled_watchdog(session):
 
             if not state.get("on") and not boot_pending:
                 mode, name = await get_mode(session)
-                await boot_send(session, color_command(mode))
+                await boot_send(session, color_command(mode, name))
                 print(
                     f"WLED watchdog: lighting restored -> {color_label(mode)}",
                     flush=True
@@ -593,11 +595,12 @@ async def connection_recovery(session):
                 if not boot_pending:
                     mode, name = await get_mode(session)
 
-                    if mode != last_mode and not boot_clients:
+                    shown = (mode, player_rgb(mode, name, CFG))
+                    if shown != last_mode and not boot_clients:
                         await boot_send(
-                            session, color_command(mode)
+                            session, color_command(mode, name)
                         )
-                        last_mode = mode
+                        last_mode = shown
                         print(
                             f"Standalone status: {name} -> {color_label(mode)}",
                             flush=True
@@ -645,7 +648,7 @@ async def dartglow_effects(session):
         try:
             async with session.ws_connect(f"ws://{WLED_IP}/ws", heartbeat=5) as upstream:
                 lock = asyncio.Lock()
-                state = {"mode": None, "until": 0.0, "seen": None, "reported": False}
+                state = {"mode": None, "shown": None, "until": 0.0, "seen": None, "reported": False}
                 boot_clients.add("dartglow")
                 print("DartGlow effects active", flush=True)
 
@@ -711,14 +714,15 @@ async def dartglow_effects(session):
                                 if mode == "GROEN" and dart_landed(state["seen"], latest_darts) and not effect_playing:
                                     asyncio.create_task(pulse())
                                 state["seen"] = latest_darts if mode == "GROEN" else None
-                            if mode != state["mode"]:
+                            shown = (mode, player_rgb(mode, name, CFG))
+                            if shown != state["shown"]:
                                 state["until"] = 0.0  # a new status ends a running effect
-                                await send(color_command(mode))
+                                await send(color_command(mode, name))
                                 print(f"{name} -> {color_label(mode)}", flush=True)
-                                state["mode"] = mode
+                                state["mode"], state["shown"] = mode, shown
                             elif state["until"] and loop.time() >= state["until"]:
                                 state["until"] = 0.0
-                                await send(color_command(mode))
+                                await send(color_command(mode, name))
                         await asyncio.sleep(0.25)
 
                 async def listen():

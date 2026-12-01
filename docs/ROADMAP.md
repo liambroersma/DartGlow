@@ -20,7 +20,7 @@ Nothing here is promised for a date; order within a group is a suggestion.
 - **Other game modes.** ([#5](https://github.com/liambroersma/DartGlow/issues/5)) Score effects for Cricket and other modes, and confirmed bust/win effects there.
 - ~~**WLED presets in the picker.**~~ ([#6](https://github.com/liambroersma/DartGlow/issues/6)) Done: presets and playlists are listed by name in the effect sheet.
 - **Several WLED controllers.** ([#7](https://github.com/liambroersma/DartGlow/issues/7)) More than one ring or strip, or separate segments.
-- **Per-player turn colors.** ([#8](https://github.com/liambroersma/DartGlow/issues/8)) A different "my turn" color per player on the same board.
+- ~~**Per-player turn colors.**~~ ([#8](https://github.com/liambroersma/DartGlow/issues/8)) Done: a "my turn" color per player name.
 
 ## Ease of use
 

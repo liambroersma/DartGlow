@@ -86,7 +86,7 @@ first time it starts. To hear the caller, open `https://<your-autodarts-computer
 | Page | What you do there |
 | --- | --- |
 | **Overview** | See whether your board is ready. If something needs attention, it shows the one thing to do. |
-| **Lights** | Brightness, the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*, and *Pulse on every dart*. |
+| **Lights** | Brightness, the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*, a turn color per player, and *Pulse on every dart*. |
 | **Effects** | Tap a moment (180, bust, game won…) and choose an animation, colors, speed and length, or *No effect*. Add or remove your own scores and score ranges, and effects for single darts (triple 20, bullseye) or three-dart combinations. |
 | **Settings** | WLED address, Board ID and LED count. Connection timing is tucked away under *Advanced*. |
 | **Maintenance** | Pause or start the lights, run a system check, go back to previous or standard settings, change password. |

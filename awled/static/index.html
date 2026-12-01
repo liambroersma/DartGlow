@@ -79,6 +79,11 @@
   <section data-panel="lights" class="panel" hidden>
     <div class="card"><h2 data-t>Brightness</h2><input id="brightness" type="range" min="1" max="255" aria-label="Brightness"><small id="brightnessValue"></small></div>
     <div class="card"><h2 data-t>Colors</h2><p data-t>Tap a color to change it. Test shows it on your ring for three seconds.</p><div id="colors" class="colors"></div></div>
+    <div class="card"><h2 data-t>Turn color per player</h2>
+      <p data-t>Playing with several people on this board? Give each player their own "my turn" color. Others keep the standard color.</p>
+      <div id="playerColors" class="players"></div>
+      <div class="add"><label><span data-t>Player name, exactly as in Autodarts</span><input id="playerName" maxlength="40" spellcheck="false" autocomplete="off"></label><button id="addPlayer" type="button" data-t>Add</button></div>
+    </div>
     <div class="card">
       <div class="switchrow"><div><h2 data-t>Pulse on every dart</h2><p data-t>Your ring briefly dims and comes back when a dart lands, so you see the hit.</p></div>
         <label class="switch"><input id="pulseOn" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Pulse on every dart</span></label></div>

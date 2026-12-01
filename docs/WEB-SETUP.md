@@ -59,8 +59,10 @@ Every other setting starts at its standard value.
 
 - **Overview** checks WLED, Board ID, local Autodarts, voice pack, light services and Caller
   sign-in, and names the single next action (for example *Start lights* or *Open sign-in page*).
-- **Lights**: brightness, the five status colors with a color wheel, RGB and hex input, and the
-  optional *Pulse on every dart*.
+- **Lights**: brightness, the five status colors with a color wheel, RGB and hex input, a
+  **turn color per player** (for several players on one board; stored by player name in
+  `player_colors`, matched to the name in the Autodarts match, up to 16), and the optional
+  *Pulse on every dart*.
 - **Effects**: each moment (scores, high finish, bust, game/match won, extra scores 0–180) and the
   start-up animation, shown with an animated ring preview. Tapping a moment opens a sheet; see below.
 - **Settings**: WLED address with search, Board ID, LED count with detection, and an *Advanced*

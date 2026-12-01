@@ -64,6 +64,8 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
+- **Turn color per player.** Matched to the player name in the Autodarts match state; not yet
+  confirmed with several players on the board.
 - **Field and combination effects.** The field of each dart is read from `segment.number` and
   `segment.multiplier` in the match state; this is not yet confirmed on the board (the system
   check shows `field=…` per update), nor whether short effects disturb dart detection.

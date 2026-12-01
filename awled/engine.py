@@ -51,6 +51,13 @@ def score_moment(total, c):
     return min(matches)[2] if matches else None
 
 
+def player_rgb(mode, name, c):
+    """The player's own "my turn" color when one is set, otherwise None (use the status color)."""
+    if mode != 'GROEN' or not isinstance(name, str):
+        return None
+    return c['player_colors'].get(name)
+
+
 def throw_points(throw):
     """Points of one dart in an Autodarts throw: its own points, or segment number x multiplier."""
     if not isinstance(throw, dict):

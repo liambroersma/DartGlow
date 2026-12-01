@@ -24,9 +24,11 @@ DEFAULT = {
     "high_finish_min": 100,
     # Added after V3.1; load() fills them in for older configuration files.
     "dart_pulse": False, "dart_pulse_depth": 50, "dart_pulse_ms": 600,
-    "boot_color": [214,188,250]
+    "boot_color": [214,188,250],
+    # "My turn" color per player name, for several players on this board.
+    "player_colors": {}
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color")
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors")
 # effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
 REMOVED_KEYS = ("effects_engine", "voice_download", "voice_language")
@@ -76,7 +78,13 @@ def validate(c, ready=False):
             raise ValueError(f"{key}: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):
         raise ValueError("Unknown status color")
-    for rgb in [*c["colors"].values(), c["boot_color"]]:
+    players=c["player_colors"]
+    if not isinstance(players,dict) or len(players)>16:
+        raise ValueError("Up to 16 player colors")
+    for name in players:
+        if not isinstance(name,str) or not 1<=len(name.strip())<=40 or any(ord(x)<32 for x in name):
+            raise ValueError("A player name needs 1 to 40 characters")
+    for rgb in [*c["colors"].values(), c["boot_color"], *players.values()]:
         if not isinstance(rgb,list) or len(rgb)!=3 or any(type(v) is not int or not 0<=v<=255 for v in rgb):
             raise ValueError("RGB must contain three integers between 0 and 255")
     if not set(DEFAULT["effects"]).issubset(c["effects"]):

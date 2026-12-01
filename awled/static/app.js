@@ -255,7 +255,27 @@ function renderPulseSupport() {
   $('pulseSupport').textContent = !s || s.darts === undefined ? '' :
     t(s.darts ? 'Your board reports each dart, so the pulse can work.' : 'Your board did not report single darts yet. Check again during a game.');
 }
+function renderPlayers() {
+  $('playerColors').replaceChildren(...Object.keys(config.player_colors).map(name => {
+    const row = element('div', '', 'player');
+    const swatch = button('', () => openPicker('player:' + name), 'swatch');
+    swatch.id = 'swatch-player:' + name; swatch.style.backgroundColor = hex(config.player_colors[name]);
+    swatch.setAttribute('aria-label', t('Choose {name} color', {name}));
+    row.append(swatch, element('strong', name),
+      button(t('Remove'), () => { delete config.player_colors[name]; renderPlayers(); changed(); }, 'link'));
+    return row;
+  }));
+}
+$('addPlayer').onclick = () => {
+  const name = $('playerName').value.trim();
+  if (!name) return notice(t('Type the player name first.'), true);
+  if (name in config.player_colors) return notice(t('This player already has a color.'), true);
+  if (Object.keys(config.player_colors).length >= 16) return notice(t('Up to 16 player colors'), true);
+  config.player_colors[name] = clone(config.colors.GROEN); $('playerName').value = '';
+  renderPlayers(); changed(); openPicker('player:' + name);
+};
 function renderLights() {
+  renderPlayers();
   $('brightness').value = config.brightness; $('brightnessValue').textContent = Math.round(config.brightness / 2.55) + '%';
   $('colors').replaceChildren(...Object.entries(colorNames).map(([key, [name, help]]) => {
     const card = element('div', '', 'colorcard');
@@ -526,7 +546,7 @@ $('previous').onclick = () => operation(async () => {
   config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));
 });
 $('defaults').onclick = () => {
-  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count};
+  const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count, player_colors: config.player_colors};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };
@@ -545,8 +565,13 @@ function drawWheel() {
   const a = hsv[0] * Math.PI / 180, r = hsv[1] / 100 * 118;
   ctx.beginPath(); ctx.arc(120 + Math.cos(a) * r, 120 + Math.sin(a) * r, 6, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
 }
-const getColor = key => key === 'boot' ? config.boot_color : config.colors[key];
-function setColor(key, rgb) { if (key === 'boot') config.boot_color = rgb; else config.colors[key] = rgb; }
+const playerOf = key => key.startsWith('player:') ? key.slice(7) : null;
+const getColor = key => key === 'boot' ? config.boot_color : playerOf(key) !== null ? config.player_colors[playerOf(key)] : config.colors[key];
+function setColor(key, rgb) {
+  if (key === 'boot') config.boot_color = rgb;
+  else if (playerOf(key) !== null) config.player_colors[playerOf(key)] = rgb;
+  else config.colors[key] = rgb;
+}
 function syncPicker(mark = true) {
   if (mark) { setColor(selected, toRgb(...hsv)); changed(); } else hsv = toHsv(getColor(selected));
   const exact = getColor(selected);
@@ -554,7 +579,11 @@ function syncPicker(mark = true) {
   ['red', 'green', 'blue'].forEach((id, i) => { $(id).value = exact[i]; });
   $('swatch-' + selected).style.backgroundColor = hex(exact); drawWheel();
 }
-function openPicker(key) { selected = key; hsv = toHsv(getColor(key)); $('pickerTitle').textContent = key === 'boot' ? t('Start-up animation') : t(colorNames[key][0]); syncPicker(false); $('picker').showModal(); }
+function openPicker(key) {
+  selected = key; hsv = toHsv(getColor(key));
+  $('pickerTitle').textContent = key === 'boot' ? t('Start-up animation') : playerOf(key) !== null ? t('My turn: {name}', {name: playerOf(key)}) : t(colorNames[key][0]);
+  syncPicker(false); $('picker').showModal();
+}
 $('swatch-boot').onclick = () => openPicker('boot');
 $('picker').addEventListener('close', () => { if (selected === 'boot') { renderEffects(); if (sheet) renderSheet(); } });
 ['hue', 'saturation', 'value'].forEach((id, i) => { $(id).oninput = () => { hsv[i] = Number($(id).value); syncPicker(); }; });
@@ -572,7 +601,12 @@ function pick(e) { const rect = wheel.getBoundingClientRect(), x = (e.clientX - 
 wheel.onpointerdown = e => { wheel.setPointerCapture(e.pointerId); pick(e); };
 wheel.onpointermove = e => { if (wheel.hasPointerCapture(e.pointerId)) pick(e); };
 wheel.onpointerup = e => { if (wheel.hasPointerCapture(e.pointerId)) wheel.releasePointerCapture(e.pointerId); };
-$('testColor').onclick = () => test(selected);
+$('testColor').onclick = () => {
+  if (playerOf(selected) === null) return test(selected);
+  // A player's color is shown as "my turn" with that color, without saving.
+  const draft = clone(config); draft.colors.GROEN = getColor(selected);
+  return operation(async () => { notice(serverText((await api('preview', {config: draft, event: 'GROEN'})).message)); }, 'Testing on your board for three seconds…');
+};
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 translatePage();

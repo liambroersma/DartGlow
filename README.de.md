@@ -86,7 +86,7 @@ Autodarts anmelden*).
 | Seite | Was du dort machst |
 | --- | --- |
 | **Übersicht** | Sehen, ob dein Board bereit ist. Ist etwas nötig, zeigt sie den einen Schritt, den du tun musst. |
-| **Beleuchtung** | Helligkeit, die Farbe für *Mein Zug*, *Darts holen*, *Gegner*, *Offline* und *Kalibrierung*, und *Puls bei jedem Dart*. |
+| **Beleuchtung** | Helligkeit, die Farbe für *Mein Zug*, *Darts holen*, *Gegner*, *Offline* und *Kalibrierung*, eine Zugfarbe pro Spieler, und *Puls bei jedem Dart*. |
 | **Effekte** | Tippe auf einen Moment (180, Bust, Leg gewonnen…) und wähle Animation, Farben, Geschwindigkeit und Dauer oder *Kein Effekt*. Eigene Punktzahlen und Bereiche hinzufügen oder entfernen, dazu Effekte für einzelne Darts (Triple 20, Bullseye) oder Kombinationen aus drei Darts. |
 | **Einstellungen** | WLED-Adresse, Board-ID und LED-Anzahl. Verbindungs-Timing steckt unter *Erweitert*. |
 | **Wartung** | Beleuchtung pausieren oder starten, Systemprüfung, zurück zu vorherigen oder Standardeinstellungen, Passwort ändern. |

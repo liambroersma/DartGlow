@@ -2,6 +2,7 @@
 
 ## Unreleased — DartGlow
 
+- A "my turn" color per player for several players on one board (liambroersma/DartGlow#8).
 - Effects for single darts (triple 20, bullseye, outer bull, miss, any field) and for combinations of
   three darts in one turn (liambroersma/DartGlow#3).
 - Own score ranges (for example 60–99) next to the standard ranges; exact scores win, and the

@@ -253,3 +253,24 @@ class FieldMomentTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         validate(c)
+
+
+class PlayerColorTests(unittest.TestCase):
+    def test_player_color_only_for_own_turn(self):
+        c = copy.deepcopy(DEFAULT); c['player_colors'] = {'Anna': [1, 2, 3]}
+        self.assertEqual(engine.player_rgb('GROEN', 'Anna', c), [1, 2, 3])
+        self.assertIsNone(engine.player_rgb('GROEN', 'Ben', c))
+        self.assertIsNone(engine.player_rgb('BLAUW', 'Anna', c))
+        self.assertIsNone(engine.player_rgb('GROEN', None, c))
+
+    def test_player_colors_validated(self):
+        for value, ok in (({'Anna': [1, 2, 3]}, True), ({}, True), ({'': [1, 2, 3]}, False),
+                          ({'Anna': [1, 2, 300]}, False), ({'x' * 41: [0, 0, 0]}, False),
+                          ({f'p{i}': [0, 0, 0] for i in range(17)}, False), ([], False)):
+            with self.subTest(value=value if len(str(value)) < 60 else 'long'):
+                c = copy.deepcopy(DEFAULT); c['player_colors'] = value
+                if ok:
+                    validate(c)
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(c)
