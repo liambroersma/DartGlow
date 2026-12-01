@@ -259,7 +259,8 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
 
         def account(self, action, body, token):
             if action == 'session':
-                return self.respond(200, {'claimed': access.claimed(store), 'authenticated': bool(token)})
+                return self.respond(200, {'claimed': access.claimed(store), 'authenticated': bool(token),
+                                          'device': socket.gethostname().split('.')[0][:63]})
             if action == 'logout':
                 access.logout(token, store)
                 return self.respond(200, {'message': 'Signed out.'}, cookie='')
@@ -306,7 +307,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                     result = perform(action, body)
                 self.respond(200, result)
             except BlockingIOError:
-                self.respond(409, {'error': 'An update is running on the Pi. Try again when it has finished.'})
+                self.respond(409, {'error': 'An update is running on your Autodarts computer. Try again when it has finished.'})
             except Exception as exc:
                 code, message = friendly(exc)
                 self.respond(code, {'error': message})

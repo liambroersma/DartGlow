@@ -99,9 +99,12 @@ class WebSecurityTests(unittest.TestCase):
 
     def test_session_reports_pairing_state(self):
         status,body,_=self.request('/api/session')
-        self.assertEqual((status,json.loads(body)),(200,{'claimed':False,'authenticated':False}))
+        data=json.loads(body)
+        self.assertEqual((status,data['claimed'],data['authenticated']),(200,False,False))
+        self.assertTrue(data['device'])  # shown as "Your Autodarts computer: <name>"
         self.pair()
-        self.assertEqual(json.loads(self.request('/api/session')[1]),{'claimed':True,'authenticated':True})
+        data=json.loads(self.request('/api/session')[1])
+        self.assertEqual((data['claimed'],data['authenticated']),(True,True))
 
     def test_pair_then_use_and_logout(self):
         self.pair()

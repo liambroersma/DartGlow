@@ -6,7 +6,7 @@
 
 **Ein Lichtring, der deinem Autodarts-Spiel folgt.** Grün, wenn du dran bist, gelb, während du deine
 Darts holst, blau für deinen Gegner, und eine Animation bei einer 180, einem Bust oder einem
-gewonnenen Match. Du installierst es einmal auf dem Raspberry Pi deines Autodarts-Boards; danach
+gewonnenen Match. Du installierst es einmal auf dem Computer deines Autodarts-Boards (meist ein Raspberry Pi); danach
 richtest du alles vom Handy oder Computer aus ein.
 
 <p align="center">
@@ -20,21 +20,21 @@ richtest du alles vom Handy oder Computer aus ein.
 - **Effekte für die großen Momente.** 180, High Finish, Bust, gewonnenes Leg und Match oder jede
   Punktzahl, die du wählst. Animation, Farben, Geschwindigkeit und Dauer per Fingertipp; kein Code nötig.
 - **Jeden Dart treffen sehen.** Optional: Dein Ring dimmt bei jedem Dart kurz und kommt zurück.
-- **Eine Startanimation** beim Hochfahren des Boards und Licht aus, wenn der Pi herunterfährt.
+- **Eine Startanimation** beim Hochfahren des Boards und Licht aus, wenn dieser Computer herunterfährt.
 - **Erholt sich selbst** nach WLAN-Aussetzern, Autodarts-Anmeldeproblemen oder einem WLED-Neustart.
 - **Eine einfache Webseite** auf Handy oder Computer, auf Deutsch, Englisch oder Niederländisch.
 - **Lässt Autodarts in Ruhe.** Deine bestehende Autodarts-Installation und -Einstellungen bleiben unverändert.
 
 ## Was du brauchst
 
-- Einen Raspberry Pi (oder anderen Computer) mit **Autodarts**, auf 64-Bit Raspberry Pi OS oder Debian 12/13.
+- Den Computer, auf dem **Autodarts** läuft, vorerst mit Linux: 64-Bit Raspberry Pi OS oder Debian 12/13.
 - Einen **WLED**-Lichtcontroller (zum Beispiel einen LED-Ring) im selben Netzwerk.
 - Ein **Darts-Caller-Voicepack** (Sounddateien). Es ist nicht enthalten; du importierst dein eigenes einmalig.
 - Ein Handy oder einen Computer im selben WLAN.
 
 ## Installieren
 
-Öffne ein Terminal auf dem Pi (zum Beispiel per SSH) als normaler Benutzer, nicht als root.
+Öffne ein Terminal auf deinem Autodarts-Computer (bei einem Raspberry Pi meist per SSH) als normaler Benutzer, nicht als root.
 
 **1. Herunterladen.** Solange dieses Repository privat ist, meldest du dich einmal bei GitHub an:
 
@@ -51,14 +51,14 @@ bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
 ```
 
 Der Installer prüft dein System, installiert, was nötig ist, wählt Standardeinstellungen und sorgt
-dafür, dass alles beim Start des Pi automatisch läuft. Eventuell fragt er einmal nach deinem Passwort (sudo).
+dafür, dass alles beim Start des Computers automatisch läuft. Eventuell fragt er einmal nach deinem Passwort (sudo).
 
 **3. Öffne die angezeigte Adresse** auf Handy oder Computer:
 
 ```text
   DartGlow is ready.
 
-  On your phone or computer (same Wi-Fi as the Pi), open:
+  On your phone or computer (same network as this computer), open:
       http://raspberrypi.local:8089
   or  http://192.168.1.20:8089
 
@@ -76,7 +76,7 @@ Das ist der letzte Terminal-Schritt für den Alltag.
 
 Farben, Helligkeit, Effekte und Zeiten beginnen mit Standardwerten; ändere sie, wann du willst.
 
-**Voicepack (einmalig):** Meldet die Übersicht, dass ein Voicepack fehlt, führe auf dem Pi
+**Voicepack (einmalig):** Meldet die Übersicht, dass ein Voicepack fehlt, führe auf deinem Autodarts-Computer
 `~/.local/bin/autodarts-wled` aus und wähle **11**, um deinen Voicepack-Ordner zu importieren.
 Öffne dann die Übersicht erneut und folge dem angezeigten Schritt (meist *Bei Autodarts anmelden*).
 
@@ -106,15 +106,15 @@ einzelne Darts meldet.
 ## Wenn etwas nicht klappt
 
 - **Die Seite öffnet sich nicht.** Nutze die Adresse mit Zahlen (die zweite vom Installer).
-  Achte darauf, dass dein Handy im selben WLAN wie der Pi ist, nicht in mobilen Daten.
-- **Kopplungscode oder Adresse verloren.** Auf dem Pi: `~/.local/bin/autodarts-wled web`
-- **Passwort vergessen.** Auf dem Pi: `~/.local/bin/autodarts-wled reset-password`, dann neu koppeln.
+  Achte darauf, dass dein Handy im selben Netzwerk wie dein Autodarts-Computer ist, nicht in mobilen Daten.
+- **Kopplungscode oder Adresse verloren.** Auf deinem Autodarts-Computer: `~/.local/bin/autodarts-wled web`
+- **Passwort vergessen.** Auf deinem Autodarts-Computer: `~/.local/bin/autodarts-wled reset-password`, dann neu koppeln.
 - **Beleuchtung reagiert nicht.** Prüfe Strom und WLAN des Rings, dann *Einstellungen → WLED suchen*.
 - **Kommst du nicht weiter?** *Wartung → Systemprüfung starten* zeigt, was nicht funktioniert.
 
 ## Aktualisieren
 
-Sieh dir auf dem Pi zuerst die Änderungen an und wende sie dann an:
+Sieh dir auf deinem Autodarts-Computer zuerst die Änderungen an und wende sie dann an:
 
 ```bash
 git -C "$HOME/autodarts-wled-source" fetch origin main &&
@@ -127,6 +127,23 @@ bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
 Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, wenn sich Abhängigkeiten geändert haben.
+
+## Credits
+
+DartGlow ist ein unabhängiges Projekt, nicht von Autodarts, WLED oder den Machern von Darts-Caller
+und Darts-WLED erstellt oder unterstützt. Es arbeitet zusammen mit:
+
+- [Autodarts](https://autodarts.io), das deine Darts erkennt.
+- [Darts-Caller](https://github.com/Peschi90/darts-caller) von Peschi90 (ursprünglich lbormann), das
+  dein Spiel ansagt und seine Ereignisse teilt.
+- [Darts-WLED](https://github.com/Peschi90/darts-wled) von Peschi90 (ursprünglich lbormann), das
+  aus Spielereignissen WLED-Effekte macht. DartGlow schreibt die Effektcodes für dich.
+- [WLED](https://kno.wled.ge), das auf deinem Lichtcontroller läuft.
+
+DartGlow lädt die offiziellen Releases von Darts-Caller und Darts-WLED bei der Installation herunter
+und liefert oder verändert sie nicht selbst. Diese Projekte haben keine Lizenz veröffentlicht, daher
+gelten ihre eigenen Bedingungen; siehe [Upstream und Nutzungsrechte](docs/UPSTREAM.md). Die
+Standardeffekte sind DartGlows eigene Auswahl an WLED-Animationen.
 
 ---
 

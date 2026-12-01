@@ -4,7 +4,8 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 let config = null, saved = null, revision = '', defaults = null, busy = false, selected = null, hsv = [0, 0, 100];
-let lastStatus = null, lastHeadline = null, wledEffects = null, sheet = null;
+let lastStatus = null, lastHeadline = null, wledEffects = null, sheet = null, device = '';
+function showDevice() { document.querySelectorAll('.devicename').forEach(el => { el.textContent = device ? t('Your Autodarts computer: {name}', {name: device}) : ''; }); }
 
 // ---------- language ----------
 let lang = localStorage.getItem('awled-lang') || 'en';
@@ -29,6 +30,7 @@ function translatePage() {
   if (lastStatus) renderStatus(lastStatus);
   else if (lastHeadline) headline(...lastHeadline);
   if (sheet) renderSheet();
+  showDevice();
 }
 $('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('awled-lang', lang); translatePage(); };
 
@@ -110,12 +112,13 @@ function changed() { updateSavebar(); }
 async function start() {
   try {
     const s = await api('session');
+    device = s.device || ''; showDevice();
     if (!s.claimed) return show('pairView');
     if (!s.authenticated) return show('loginView');
     await loadConfig();
     if (config.wled_ip && config.board_id) { show('app'); openTab('overview'); }
     else { show('wizard'); wizardStep(1); }
-  } catch (e) { show('loading'); notice(t('Cannot reach your Pi. Check that it is switched on and that you use the address shown after installation.'), true); }
+  } catch (e) { show('loading'); notice(t('Cannot reach your Autodarts computer. Check that it is switched on and that you use the address shown after installation.'), true); }
 }
 async function loadConfig() {
   const d = await api('config');
@@ -207,7 +210,7 @@ function renderStatus(s) {
   const checks = [
     [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
-    [s.autodarts, 'Autodarts on this Pi', t(s.autodarts ? 'Running' : 'Not reachable')],
+    [s.autodarts, 'Autodarts on this computer', t(s.autodarts ? 'Running' : 'Not reachable')],
     [s.media, 'Caller voice pack', t(s.media ? 'Installed' : 'Missing')],
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
@@ -216,10 +219,10 @@ function renderStatus(s) {
     const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
   }));
   if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
-  else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same Wi-Fi as the Pi. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
-  else if (!s.media) headline('One more step: a voice pack', 'DartGlow needs a Darts-Caller voice pack. On the Pi, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
+  else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same network as your Autodarts computer. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
+  else if (!s.media) headline('One more step: a voice pack', 'DartGlow needs a Darts-Caller voice pack. On your Autodarts computer, run ~/.local/bin/autodarts-wled and choose 11 to import your voice pack folder.', null);
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
-  else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the Pi\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
+  else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
   renderPulseSupport();
 }

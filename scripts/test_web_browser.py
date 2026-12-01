@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.goto(url)
             # Pairing: wrong code first, then the real one.
             expect(page.locator('#pairView')).to_be_visible()
+            expect(page.locator('#pairView .devicename')).to_contain_text('Your Autodarts computer: ')
             page.screenshot(path=str(shots/'pairing.png'))
             page.locator('#pairCode').fill('AAAA-AAAA')
             page.locator('#pairPassword').fill('password1');page.locator('#pairPassword2').fill('password1')
@@ -175,6 +176,8 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
             page.get_by_role('tab',name='Maintenance').click()
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
+            expect(page.get_by_role('link',name='Darts-WLED')).to_have_attribute('href','https://github.com/Peschi90/darts-wled')
+            expect(page.locator('.credits')).to_contain_text('Peschi90')
             page.locator('#diagnostics').click();expect(page.locator('#report')).to_contain_text('LEDs : 153')
             page.locator('#defaults').click()
             expect(page.locator('#savebar')).to_be_visible()

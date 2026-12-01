@@ -6,7 +6,7 @@
 
 **Een lichtring die je Autodarts-spel volgt.** Groen als jij aan de beurt bent, geel terwijl je je
 pijlen pakt, blauw voor je tegenstander, en een animatie bij een 180, een bust of een gewonnen
-match. Je installeert het één keer op de Raspberry Pi van je Autodarts-bord; daarna stel je
+match. Je installeert het één keer op de computer van je Autodarts-bord (meestal een Raspberry Pi); daarna stel je
 alles in vanaf je telefoon of computer.
 
 <p align="center">
@@ -20,21 +20,21 @@ alles in vanaf je telefoon of computer.
 - **Effecten voor de grote momenten.** 180, high finish, bust, gewonnen leg en match, of elke score die je kiest.
   Kies een animatie, kleuren, snelheid en duur door te tikken; codes zijn niet nodig.
 - **Zie elke pijl landen.** Optioneel: je ring dimt even en komt terug bij elke pijl.
-- **Een opstartanimatie** terwijl het bord opstart, en lichten uit als de Pi afsluit.
+- **Een opstartanimatie** terwijl het bord opstart, en lichten uit als die computer afsluit.
 - **Herstelt zichzelf** na wifi-haperingen, Autodarts-aanmeldproblemen of een herstart van WLED.
 - **Een eenvoudige webpagina** op je telefoon of computer, in het Nederlands, Engels of Duits.
 - **Laat Autodarts met rust.** Je bestaande Autodarts-installatie en -instellingen blijven zoals ze zijn.
 
 ## Wat je nodig hebt
 
-- Een Raspberry Pi (of andere computer) met **Autodarts**, op 64-bit Raspberry Pi OS of Debian 12/13.
+- De computer waarop **Autodarts** draait, voorlopig met Linux: 64-bit Raspberry Pi OS of Debian 12/13.
 - Een **WLED**-lichtcontroller (bijvoorbeeld een ledring) op hetzelfde netwerk.
 - Een **Darts-Caller-voicepack** (geluidsbestanden). Dat zit er niet bij; je importeert je eigen pack één keer.
 - Een telefoon of computer op hetzelfde wifi-netwerk.
 
 ## Installeren
 
-Open een terminal op de Pi (bijvoorbeeld via SSH) als je normale gebruiker, niet als root.
+Open een terminal op je Autodarts-computer (bij een Raspberry Pi meestal via SSH) als je normale gebruiker, niet als root.
 
 **1. Downloaden.** Zolang deze repository privé is, meld je je één keer aan bij GitHub:
 
@@ -51,14 +51,14 @@ bash "$HOME/autodarts-wled-source/install.sh" --deps --download-official
 ```
 
 De installer controleert je systeem, installeert wat nodig is, kiest standaardinstellingen en
-zorgt dat alles automatisch start als de Pi opstart. Mogelijk vraagt hij één keer je wachtwoord (sudo).
+zorgt dat alles automatisch start als de computer opstart. Mogelijk vraagt hij één keer je wachtwoord (sudo).
 
 **3. Open het adres dat hij toont**, op je telefoon of computer:
 
 ```text
   DartGlow is ready.
 
-  On your phone or computer (same Wi-Fi as the Pi), open:
+  On your phone or computer (same network as this computer), open:
       http://raspberrypi.local:8089
   or  http://192.168.1.20:8089
 
@@ -76,7 +76,7 @@ Dat is de laatste terminalstap voor dagelijks gebruik.
 
 Kleuren, helderheid, effecten en timers krijgen standaardwaarden; die pas je aan wanneer je wilt.
 
-**Voicepack (eenmalig):** meldt het overzicht dat een voicepack ontbreekt, start dan op de Pi
+**Voicepack (eenmalig):** meldt het overzicht dat een voicepack ontbreekt, start dan op je Autodarts-computer
 `~/.local/bin/autodarts-wled` en kies **11** om je voicepackmap te importeren. Open daarna het
 overzicht opnieuw en volg de stap die het toont (meestal *Meld je aan bij Autodarts*).
 
@@ -105,15 +105,15 @@ terwijl de puls aan staat, maak hem dan subtieler. Het overzicht laat zien of je
 ## Als iets niet werkt
 
 - **De pagina opent niet.** Gebruik het adres met cijfers (het tweede adres van de installer).
-  Controleer dat je telefoon op hetzelfde wifi zit als de Pi, niet op mobiele data.
-- **Koppelcode of adres kwijt.** Op de Pi: `~/.local/bin/autodarts-wled web`
-- **Wachtwoord vergeten.** Op de Pi: `~/.local/bin/autodarts-wled reset-password`, en koppel opnieuw.
+  Controleer dat je telefoon op hetzelfde netwerk zit als je Autodarts-computer, niet op mobiele data.
+- **Koppelcode of adres kwijt.** Op je Autodarts-computer: `~/.local/bin/autodarts-wled web`
+- **Wachtwoord vergeten.** Op je Autodarts-computer: `~/.local/bin/autodarts-wled reset-password`, en koppel opnieuw.
 - **Verlichting reageert niet.** Controleer stroom en wifi van de ring, dan *Instellingen → Zoek WLED*.
 - **Kom je er niet uit?** *Onderhoud → Systeemcontrole uitvoeren* laat zien wat er niet werkt.
 
 ## Bijwerken
 
-Bekijk op de Pi eerst wat er veranderd is en pas het daarna toe:
+Bekijk op je Autodarts-computer eerst wat er veranderd is en pas het daarna toe:
 
 ```bash
 git -C "$HOME/autodarts-wled-source" fetch origin main &&
@@ -126,6 +126,23 @@ bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
 Je instellingen, wachtwoord en voicepack blijven behouden. Voeg `--deps` toe als afhankelijkheden veranderd zijn.
+
+## Credits
+
+DartGlow is een onafhankelijk project, niet gemaakt of goedgekeurd door Autodarts, WLED of de makers
+van Darts-Caller en Darts-WLED. Het werkt samen met:
+
+- [Autodarts](https://autodarts.io), dat je pijlen herkent.
+- [Darts-Caller](https://github.com/Peschi90/darts-caller) van Peschi90 (oorspronkelijk lbormann), dat
+  je spel omroept en de gebeurtenissen deelt.
+- [Darts-WLED](https://github.com/Peschi90/darts-wled) van Peschi90 (oorspronkelijk lbormann), dat
+  spelgebeurtenissen omzet in WLED-effecten. DartGlow schrijft de effectcodes voor je.
+- [WLED](https://kno.wled.ge), dat op je lichtcontroller draait.
+
+DartGlow downloadt tijdens de installatie de officiële releases van Darts-Caller en Darts-WLED en
+levert of wijzigt ze niet zelf. Die projecten hebben geen licentie gepubliceerd, dus hun eigen
+voorwaarden gelden; zie [upstream en gebruiksrechten](docs/UPSTREAM.md). De standaardeffecten zijn
+DartGlows eigen keuze uit WLED-animaties.
 
 ---
 

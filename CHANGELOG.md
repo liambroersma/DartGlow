@@ -2,6 +2,11 @@
 
 ## Unreleased — DartGlow
 
+- Web app and installer speak of "your Autodarts computer" instead of the Pi, and show its name.
+- Credits for Autodarts, Darts-Caller, Darts-WLED and WLED in the web app (Maintenance → About
+  DartGlow) and the READMEs, with a clear statement that DartGlow is independent.
+- Standard *My turn* color is now DartGlow green `#2FD36B` for new installations and
+  *Use standard colors*; existing settings are not changed.
 - New product name **DartGlow** in the web app, installer output, menu and README; technical names
   (command, services, folders) are unchanged.
 - New look: neutral dark design with dartboard-green light and a red/green ring logo.

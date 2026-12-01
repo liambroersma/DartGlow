@@ -9,14 +9,15 @@
 
 <section id="pairView" class="view card narrow" hidden>
   <p class="eyebrow" data-t>WELCOME</p><h1 data-t>Let's set up your lights.</h1>
-  <p data-t>Enter the pairing code that the Pi showed at the end of the installation. Then choose a password for this page.</p>
+  <p data-t>Enter the pairing code that the installer showed on your Autodarts computer. Then choose a password for this page.</p>
   <form id="pairForm">
     <label><span data-t>Pairing code</span><input id="pairCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" required></label>
     <label><span data-t>Choose a password</span><input id="pairPassword" type="password" autocomplete="new-password" minlength="8" required><small data-t>At least 8 characters. Your browser can remember it.</small></label>
     <label><span data-t>Repeat password</span><input id="pairPassword2" type="password" autocomplete="new-password" minlength="8" required></label>
     <button class="primary wide" type="submit" data-t>Continue</button>
   </form>
-  <p class="hint"><span data-t>Lost the code? On the Pi, run:</span> <code>~/.local/bin/autodarts-wled web</code></p>
+  <p class="hint"><span data-t>Lost the code? On your Autodarts computer, run:</span> <code>~/.local/bin/autodarts-wled web</code></p>
+  <p class="hint devicename"></p>
 </section>
 
 <section id="loginView" class="view card narrow" hidden>
@@ -25,7 +26,8 @@
     <label><span data-t>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required></label>
     <button class="primary wide" type="submit" data-t>Sign in</button>
   </form>
-  <p class="hint"><span data-t>Forgot your password? On the Pi, run:</span> <code>~/.local/bin/autodarts-wled reset-password</code></p>
+  <p class="hint"><span data-t>Forgot your password? On your Autodarts computer, run:</span> <code>~/.local/bin/autodarts-wled reset-password</code></p>
+  <p class="hint devicename"></p>
 </section>
 
 <section id="wizard" class="view card narrow" hidden>
@@ -52,7 +54,7 @@
       <div class="actions"><button id="wizNo" type="button" data-t>No, help me</button><button id="wizYes" class="primary" type="button" data-t>Yes, it works</button></div></div>
     <div id="wizHelp" class="help" hidden><h2 data-t>Let's fix it</h2><ul>
       <li data-t>Is the ring's controller powered on? The WLED app or its own web page should open.</li>
-      <li data-t>Are the Pi and the ring on the same Wi-Fi network?</li>
+      <li data-t>Are your Autodarts computer and the ring on the same network?</li>
       <li data-t>Is the address right? Go back and search again.</li>
       <li data-t>Only part of the ring lit up? Set the LED count under Settings after setup.</li></ul>
       <div class="actions"><button id="wizRestart" type="button" data-t>Back to step 1</button><button id="wizRetry" type="button" data-t>Test again</button></div></div>
@@ -109,7 +111,14 @@
     <div class="card"><h2 data-t>System check</h2><p data-t>Checks WLED, Autodarts and the light services. It shows no passwords or personal details.</p><button id="diagnostics" type="button" data-t>Run system check</button><pre id="report" hidden></pre></div>
     <div class="card"><h2 data-t>Settings</h2><p data-t>Both options load into the editor first; nothing changes until you choose Save &amp; apply.</p><div class="row"><button id="previous" type="button" data-t>Go back to previous settings</button><button id="defaults" type="button" data-t>Use standard colors and effects</button></div></div>
     <div class="card"><h2 data-t>Password</h2><form id="passwordForm" class="grid"><label><span data-t>Current password</span><input id="oldPassword" type="password" autocomplete="current-password" required></label><label><span data-t>New password</span><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><button type="submit" data-t>Change password</button></form><small data-t>Changing it signs out your other browsers.</small></div>
-    <div class="card"><h2 data-t>On the Pi</h2><p><span data-t>These steps still use the terminal on the Pi: import a voice pack (11), update, roll back (9) or uninstall (10). Run:</span> <code>~/.local/bin/autodarts-wled</code></p></div>
+    <div class="card"><h2 data-t>On your Autodarts computer</h2><p><span data-t>These steps still use a terminal on your Autodarts computer: import a voice pack (11), update, roll back (9) or uninstall (10). Run:</span> <code>~/.local/bin/autodarts-wled</code></p><p class="hint devicename"></p></div>
+    <div class="card"><h2 data-t>About DartGlow</h2><p data-t>DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the makers of Darts-Caller and Darts-WLED. It works together with:</p>
+      <ul class="credits">
+        <li><a href="https://autodarts.io" target="_blank" rel="noopener noreferrer">Autodarts</a> <span data-t>recognizes your darts.</span></li>
+        <li><a href="https://github.com/Peschi90/darts-caller" target="_blank" rel="noopener noreferrer">Darts-Caller</a> <span data-t>by Peschi90 (originally lbormann): announces your game and shares its events.</span></li>
+        <li><a href="https://github.com/Peschi90/darts-wled" target="_blank" rel="noopener noreferrer">Darts-WLED</a> <span data-t>by Peschi90 (originally lbormann): turns game events into WLED effects.</span></li>
+        <li><a href="https://kno.wled.ge" target="_blank" rel="noopener noreferrer">WLED</a> <span data-t>runs on your light controller.</span></li>
+      </ul><p class="hint" data-t>DartGlow downloads the official Darts-Caller and Darts-WLED releases during installation; it does not include them.</p></div>
   </section>
 </div>
 

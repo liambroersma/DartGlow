@@ -112,6 +112,8 @@ dialog .actions{position:sticky;bottom:-24px;background:var(--panel);padding:12p
 /* settings and maintenance */
 details summary{cursor:pointer;font-weight:700;font-size:18px}details[open] summary{margin-bottom:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);padding:16px;border-radius:12px;font-size:14px}
+.credits{padding-left:20px;color:var(--muted)}.credits li{margin:6px 0}.credits a{color:var(--text);font-weight:600}
+.devicename:empty{display:none}
 #ledResult{display:block;margin-top:10px;color:var(--accent)}
 canvas{display:block;margin:10px auto;touch-action:none;width:240px;height:240px}
 .rgb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}

@@ -214,7 +214,7 @@ def welcome():
     addresses=web_addresses(8089)
     code=pairing_code()
     print('\n  DartGlow is ready.\n')
-    print('  On your phone or computer (same Wi-Fi as the Pi), open:')
+    print('  On your phone or computer (same network as this computer), open:')
     print('      '+addresses[0])
     if len(addresses)>1: print('  or  '+addresses[1])
     if code:

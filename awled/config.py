@@ -15,7 +15,7 @@ DEFAULT = {
     "sync_interval": 15, "fallback_interval": 2, "reconnect_interval": 10,
     "watchdog_interval": 10, "auth_confirm_seconds": 15, "auth_cooldown": 600,
     "auth_interval": 120, "effect_duration": 3,
-    "colors": {"GROEN": [32,220,0], "GEEL": [252,211,77], "BLAUW": [99,179,237],
+    "colors": {"GROEN": [47,211,107], "GEEL": [252,211,77], "BLAUW": [99,179,237],
                "ORANJE": [237,137,54], "PAARS": [214,188,250]},
     "effects": {"score_0": "breathe|orange|red1", "score_26": "dynamic",
                 "score_100_139": "running|blue", "score_140_179": "running|purple1",
