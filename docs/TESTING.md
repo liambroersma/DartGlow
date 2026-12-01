@@ -64,10 +64,10 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
-- **DartGlow's own effect engine.** The Darts-Caller socket route was tested on the owner's Pi and
-  rejected (auth token required). The match-state route is not yet confirmed: field names (`turns`,
-  `throws`, `points`, `busted`, `gameWinner`, `winner`) are assumptions. The system check lists the
-  field names and numbers DartGlow receives, to confirm them in one game.
+- **Effects without Darts-WLED.** The owner confirmed on the Pi that score, bust and win
+  animations play in X01 with DartGlow's own engine (match-state route). Not yet confirmed: other
+  game modes, the update that removes the old Darts-WLED service, and rollback to a release that
+  still used it.
 - **Dart pulse dart detection.** Whether the local board API reports a per-turn dart count
   (`numThrows` or `throws`) is not yet confirmed; the proxy logs it once and the overview shows it.
   Also unconfirmed: whether the dip disturbs camera detection at the default strength.

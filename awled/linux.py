@@ -17,12 +17,10 @@ import urllib.request
 import uuid
 from .config import ROOT, CONFIG, load, save, validate, write_raw
 
-UNITS=['awled-caller.service','awled-proxy.service','awled-effects.service','awled-auth.timer']
-EFFECTS_UNIT='awled-effects.service'
-
-def light_units(c):
-    """The light services this configuration runs; Darts-WLED only when it plays the effects."""
-    return [u for u in UNITS if u!=EFFECTS_UNIT or c['effects_engine']=='darts-wled']
+UNITS=['awled-caller.service','awled-proxy.service','awled-auth.timer']
+# Darts-WLED ran here until DartGlow played the effects itself. Kept only to retire it on update,
+# to remove it on uninstall, and to restore it when rolling back to a release that still needs it.
+LEGACY_EFFECTS_UNIT='awled-effects.service'
 
 # The web app is not part of the light services: it keeps running while lights are stopped.
 WEB_UNIT='awled-web.service'
@@ -70,11 +68,13 @@ def conflict_check():
             try: s.bind(('127.0.0.1',port))
             except OSError: raise RuntimeError(f'Port {port} is in use; nothing changed')
 
-def units(c):
+def units(c,legacy_effects=False):
     current=ROOT/'current'
     common=f'WorkingDirectory={current}\nEnvironment=PYTHONUNBUFFERED=1\nUMask=0077\nNoNewPrivileges=yes\nTimeoutStopSec=10\n'
     result={}
-    for name,module in [('caller','runtime caller'),('proxy','proxy'),('effects','runtime effects')]:
+    services=[('caller','runtime caller'),('proxy','proxy')]
+    if legacy_effects: services.append(('effects','runtime effects'))
+    for name,module in services:
         after=''
         if name=='effects': after='Wants=awled-caller.service awled-proxy.service\nAfter=awled-caller.service awled-proxy.service\n'
         result[f'awled-{name}.service']=MARKER+f'[Unit]\nDescription=Autodarts WLED {name}\n{after}StartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
@@ -83,14 +83,24 @@ def units(c):
     result['awled-auth.timer']=MARKER+f'[Unit]\nDescription=Autodarts WLED auth timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
     return result
 
-def write_units(c):
+def write_units(c,legacy_effects=False):
     UNITDIR.mkdir(parents=True,exist_ok=True)
-    for name,content in units(c).items():
+    wanted=units(c,legacy_effects)
+    for name,content in wanted.items():
         p=UNITDIR/name
         if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}')
-    for name,content in units(c).items():
+    for name,content in wanted.items():
         p=UNITDIR/name; tmp=p.with_suffix('.tmp'); tmp.write_text(content); os.replace(tmp,p)
+    if not legacy_effects: retire_legacy_effects()
     ctl('daemon-reload')
+
+def retire_legacy_effects():
+    """Stop and remove the Darts-WLED service of older releases (only our own unit file)."""
+    p=UNITDIR/LEGACY_EFFECTS_UNIT
+    if p.is_symlink() or not p.exists() or not p.read_text().startswith(MARKER): return
+    ctl('disable','--now',LEGACY_EFFECTS_UNIT,check=False)
+    p.unlink()
+    print('Darts-WLED service removed; DartGlow plays the effects itself.',flush=True)
 
 def switch(target):
     temp=ROOT/'current.new'
@@ -284,9 +294,7 @@ def start():
     c=load(ready=True)
     if not c['voice_download']: require_media()
     write_units(c)
-    units=light_units(c)
-    if EFFECTS_UNIT not in units: ctl('disable','--now',EFFECTS_UNIT,check=False)
-    ctl('enable',*units); ctl('restart',*units)
+    ctl('enable',*UNITS); ctl('restart',*UNITS)
 
 def rollback():
     with locked():
@@ -294,11 +302,15 @@ def rollback():
         if old.parent!=ROOT/'releases' or not (old/'complete').exists(): raise RuntimeError('No valid previous release')
         current=(ROOT/'current').resolve(); backup=current/'previous-config.json'
         c=load(backup); raw=backup.read_bytes(); present=load()  # load() only validates
+        # Releases from before DartGlow's own effects still need their Darts-WLED service.
+        try: old_engine=json.loads(raw).get('effects_engine','darts-wled')
+        except ValueError: old_engine='darts-wled'
+        legacy=(old/'bin'/'darts-wled').is_dir() and old_engine!='dartglow'
         active=[u for u in UNITS if ctl('is-active','--quiet',u,check=False).returncode==0]
         ctl('stop',*UNITS,'awled-auth.service')
         try:
-            switch(old); write_raw(raw); write_units(c)
-            if active: ctl('start',*active)
+            switch(old); write_raw(raw); write_units(c,legacy)
+            if active: ctl('start',*active,*([LEGACY_EFFECTS_UNIT] if legacy else []))
             ctl('restart',WEB_UNIT,check=False)
         except BaseException:
             ctl('stop',*UNITS,'awled-auth.service',check=False)
@@ -341,7 +353,7 @@ def uninstall():
     with locked():
         # Inspect ownership before stopping anything. No valid config is required.
         owned=[]
-        for name in [*UNITS,'awled-auth.service',WEB_UNIT]:
+        for name in [*UNITS,'awled-auth.service',WEB_UNIT,LEGACY_EFFECTS_UNIT]:
             p=UNITDIR/name
             if p.is_symlink(): raise RuntimeError(f'Unknown unit symlink: {name}; nothing changed')
             if p.exists():
@@ -356,7 +368,7 @@ def uninstall():
             if target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
         if owned:
             ctl('stop',*owned)
-            enabled=[name for name in [*UNITS,WEB_UNIT] if name in owned]
+            enabled=[name for name in [*UNITS,WEB_UNIT,LEGACY_EFFECTS_UNIT] if name in owned]
             if enabled: ctl('disable',*enabled)
         if target.exists():
             run('sudo','systemctl','disable','--now',target.name)

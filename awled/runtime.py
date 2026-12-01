@@ -4,7 +4,7 @@ import platform
 import subprocess
 import sys
 import time
-from .config import OFF, ROOT, load, wled
+from .config import ROOT, load, wled
 from .media import require_media
 
 def arguments(kind,c):
@@ -13,21 +13,7 @@ def arguments(kind,c):
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
                 '-LPB','0','-DL','1' if c['voice_download'] else '0','-DLLA',str(c['voice_language']),
                 '-DEB','0','-MLA','0','-CBA','0']
-    args=['-CON','127.0.0.1:8079','-WEPS','127.0.0.1:8088','-DU',str(c['effect_duration']),
-          '-BRI',str(c['brightness']),'-BSS','0','-BSW','0','-IDE','solid|green1',
-          '--takeout_effect','solid|yellow1','-BSE','solid|red1','-CE','solid|blue']
-    flags={'score_0':'-S0','score_26':'-S26','score_180':'-S180','high_finish':'-HF',
-           'bust':'-B','game_won':'-G','match_won':'-M'}
-    on=lambda event: c['effects'][event].strip().lower()!=OFF  # switched-off moments get no flag
-    for event,flag in flags.items():
-        if on(event): args.extend([flag,c['effects'][event]])
-    for event,effect in c['effects'].items():
-        if event.startswith('score_') and event[6:].isdigit() and event not in flags and on(event):
-            args.extend(['-S'+event[6:],effect])
-    for flag,event,scores in (('-A1','score_100_139','100-139'),('-A2','score_140_179','140-179')):
-        if on(event): args.extend([flag,scores,c['effects'][event]])
-    args += ['-HFO',str(c['high_finish_min']),'-OFF','0','-SOFF','0','-DEB','0','-WSD','0']
-    return args
+    raise ValueError('Unknown upstream component')
 
 def main():
     kind=sys.argv[1]
@@ -44,7 +30,7 @@ def main():
             if result.returncode==0 and result.stdout.strip()=='yes': break
             time.sleep(2)
         else: raise RuntimeError('Time is not synchronized; retry after NTP recovery')
-    name={'caller':'darts-caller','effects':'darts-wled'}[kind]
+    name={'caller':'darts-caller'}[kind]
     executable=name+('-arm64' if platform.machine()=='aarch64' else '')
     binary=ROOT/'current/bin'/name/executable
     os.chdir(binary.parent)

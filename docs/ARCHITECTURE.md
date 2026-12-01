@@ -1,25 +1,20 @@
 # Architecture and boundaries
 
 ```text
-Local Autodarts :3180 + Autodarts cloud
-                |                 |
-          Darts-Caller       V3.1 status proxy
-                |                 |
-          Darts-WLED --> loopback :8088 --> WLED
-                                  |
-                         heartbeat / boot / recovery
+Local Autodarts :3180 ----------------------------+
+Autodarts cloud (match state) <-- Caller sign-in  |
+                |                                 |
+        DartGlow light service (awled-proxy): status colors, effects,
+        dart pulse, start-up animation, heartbeat, recovery --> WLED
 
+Darts-Caller (awled-caller): Autodarts sign-in (tokens) and the caller voice
 Phone / PC on home network --> web app :8089 (awled-web) --> settings, preview, systemctl --user
 ```
 
-With *Settings → Who plays the effects → DartGlow*, Darts-WLED is not started. The proxy reads
-the Autodarts match states it already receives for the status colors (`engine.py`) and plays the
-effects on WLED's WebSocket itself:
-
-```text
-Autodarts match state (cloud, via the Caller sign-in) --> proxy: DartGlow effects --> WLED
-                                                          + status colors, pulse, boot animation
-```
+DartGlow decides the status color from the local board state and the Autodarts match state, and
+plays each moment's effect itself (`engine.py`). Darts-WLED, which V3.1 used for effects, is no
+longer installed; updates remove its old service. The proxy still listens on loopback :8088 but no
+other program connects to it any more.
 
 - `config.py`: validation, atomic settings storage, WLED HTTP and LED detection.
 - `proxy.py`: original asynchronous V3.1 status logic and effect filtering.
@@ -32,7 +27,7 @@ Autodarts match state (cloud, via the Caller sign-in) --> proxy: DartGlow effect
   `awled-web` service that keeps running while the light services are stopped.
 - `access.py`: pairing code, scrypt owner password and hashed session tokens for the web app.
 - `discover.py`: WLED search on the Pi's own private /24 network and the Pi's own addresses.
-- `engine.py`: DartGlow's own effect engine, an independent implementation (no Darts-WLED code):
+- `engine.py`: DartGlow's effect engine, an independent implementation (no Darts-WLED code):
   match states to moments (`MatchTracker`), effect codes to WLED state (`build_effect`, also used
   by previews) and a name-free log of game updates for the system check.
 - `pulse.py`: dart counting and the brightness-dip commands for the optional dart pulse

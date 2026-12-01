@@ -80,16 +80,16 @@ At the top of the Effects tab, **Standard length** (2/3/5/8 s) sets how long a m
 it has no length of its own (`effect_duration`). The sheet for a moment offers:
 
 - **Animation**: *No effect* (stored as `off`; DartGlow then passes no flag for that moment to
-  Darts-WLED, so nothing plays), and friendly names (Steady, Breathe, Blink, Strobe, Heartbeat, Rainbow, Color cycle,
+  nothing plays), and friendly names (Steady, Breathe, Blink, Strobe, Heartbeat, Rainbow, Color cycle,
   Random colors, Running light, Chase, Scanner, Meteor, Fire, Fireworks, Twinkle, Sparkle,
   Lightning, Fade) mapped to WLED effect names. Animations your WLED lacks are hidden once its effect
   list has loaded; every other WLED effect is under *Other WLED animation*.
-- **Colors**: main and optional second color from Darts-WLED's color list (`red1`, `darkorange1`,
+- **Colors**: main and optional second color, stored by their X11 names (`red1`, `darkorange1`,
   `orange`, `gold1`, `yellow1`, `green1`, `springgreen1`, `dodgerblue1`, `blue`, `purple1`,
   `magenta`, `deeppink1`, `white`), or *Automatic* for the animation's own colors.
 - **Speed**: Slow (`s60`), Normal (no option) or Fast (`s200`).
 - **How long**: Standard (the *Effect duration* setting) or 2/3/5/8 seconds (`d…`).
-- **Advanced: effect code**: the generated Darts-WLED code, editable. Codes the sheet cannot
+- **Advanced: effect code**: the generated effect code (Darts-WLED's format), editable. Codes the sheet cannot
   represent (presets `ps|3`, random `x`, endpoints `e:…`, unknown colors) are kept as-is.
 
 For **High finish** the sheet also sets from which checkout it counts (`high_finish_min`).
@@ -119,23 +119,21 @@ outdated copy cannot overwrite settings that were changed elsewhere; reload firs
 **Test** previews the current draft without saving. It checks the effect first, stops the active
 light services, captures the WLED state, shows the effect for three seconds and restores the state
 and services in a `finally` block, also after failure. Avoid previews during a competitive game.
-Complex upstream effect expressions still need a real game; this is not a full emulator of
-Darts-WLED timing, palettes or score-rule priority.
+Random choices between several codes only show in a real game.
 
 ## What still needs the terminal
 
 Importing your own voice pack (menu 11), updates, software rollback (9) and uninstall (10).
 
-## Who plays the effects
+## How effects are played
 
-*Settings → Who plays the effects* chooses between **Darts-WLED** (as in V3.1, the default) and
-**DartGlow (new)**. With DartGlow, the Darts-WLED service is stopped and disabled on Save & apply;
-the proxy reads the Autodarts match state it already receives and plays each moment's effect during
-your own turn, for the moment's length (or *Standard length*), then returns to the status color. A
-new status (for example takeout) ends a running effect. Score effects are chosen when the turn has
-three darts (X01 only); bust, leg won (high finish when the last turn reaches the threshold) and
-match won follow the match state. *Maintenance → Run system check* shows the last game updates
-(field names and numbers only, no names).
+DartGlow plays the effects itself. The light service reads the Autodarts match state it already
+receives and plays each moment's effect during your own turn, for the moment's length (or
+*Standard length*), then returns to the status color. A new status (for example takeout) ends a
+running effect. Score effects are chosen when the turn has three darts (X01 only); bust, leg won
+(high finish when the last turn reaches the threshold) and match won follow the match state.
+*Maintenance → Run system check* shows the last game updates (field names and numbers only, no
+names).
 
 ## Caller voice
 

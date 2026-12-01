@@ -40,13 +40,11 @@ class ConfigTests(unittest.TestCase):
     def test_led_invalid(self):
         with patch('awled.config.wled',return_value={'leds':{'count':0}}):
             with self.assertRaises(ValueError):led_count(self.c)
-    def test_arguments_keep_no_board_stop(self):
-        args=arguments('effects',self.c)
-        self.assertEqual(args[args.index('-BSS')+1],'0');self.assertEqual(args[args.index('-BSW')+1],'0')
-        self.assertIn('rainbow|d6',args)
-    def test_effects_not_shell(self):
-        self.c['effects']['bust']='blink|red1; echo example'
-        self.assertIn('blink|red1; echo example',arguments('effects',self.c))
+    def test_only_darts_caller_is_launched(self):
+        self.c['board_id']='00000000-0000-0000-0000-000000000001'
+        args=arguments('caller',self.c)
+        self.assertEqual(args[args.index('-B')+1],self.c['board_id'])
+        with self.assertRaises(ValueError):arguments('effects',self.c)
     def test_web_unit_is_separate_from_light_services(self):
         from awled.linux import WEB_UNIT,UNITS
         self.assertIn(WEB_UNIT,units(self.c));self.assertNotIn(WEB_UNIT,UNITS)

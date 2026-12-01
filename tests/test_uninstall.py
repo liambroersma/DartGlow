@@ -24,7 +24,7 @@ class UninstallTests(unittest.TestCase):
         self.stack.enter_context(patch.object(linux,'load',side_effect=ValueError('broken settings')))
         self.ctl=self.stack.enter_context(patch.object(linux,'ctl'))
         self.run=self.stack.enter_context(patch.object(linux,'run'))
-        for name in [*linux.UNITS,'awled-auth.service',linux.WEB_UNIT]:
+        for name in [*linux.UNITS,'awled-auth.service',linux.WEB_UNIT,linux.LEGACY_EFFECTS_UNIT]:
             (self.units/name).write_text(linux.MARKER+'[Service]\n')
     def test_removes_own_units_preserves_user_data_and_autodarts(self):
         sentinels=[self.root/'backup',self.home/'tokens.json',self.units/'autodarts.service']

@@ -29,11 +29,12 @@ unit uses the real UID and reads WLED IP from the same settings.
 Later change (start-up color): the boot animation used the calibration color (`PAARS`); it now
 uses its own `boot_color`, which older settings files fill from their calibration color.
 
-Later addition (own effect engine): when `effects_engine` is `dartglow`, a new `engine_context`
-task connects to WLED, keeps the status colors and dart pulse like the Darts-WLED connection
-handler does, and plays effects for your own turn. `publish_match` passes each match state it
-already receives to that task (`match_hooks`, empty unless the engine runs). The Darts-WLED handler,
-takeout fix and status logic are unchanged; with the default `darts-wled` the task does not run.
+Later change (own effects, Darts-WLED removed): an `engine_context` task connects to WLED, keeps the
+status colors and dart pulse like the former Darts-WLED connection handler did, and plays effects
+for your own turn. `publish_match` passes each match state it already receives to that task
+(`match_hooks`). The Darts-WLED WebSocket/HTTP bridge, its status-command filter (including the
+90-LED segment conversion) and the recovery restart of Darts-WLED were removed. Takeout fix, status
+priority, boot animation and standalone status recovery are unchanged.
 
 Later addition (dart pulse): the proxy records the local board's dart count in `get_mode` and,
 only when `dart_pulse` is enabled and the mode is green, sends a brightness dip and restore through

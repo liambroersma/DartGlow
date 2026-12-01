@@ -8,7 +8,7 @@ User-facing product name: **DartGlow**. Technical names stay `autodarts-wled` / 
 `awled` package so existing installations keep working; don't rename those without a migration.
 
 A Linux-only (Debian 12/13 / Raspberry Pi OS, arm64/amd64, systemd, Python 3.11+) integration
-manager that wraps the upstream Darts-Caller and Darts-WLED binaries with the owner's "FINAL V3.1"
+manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
 status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
 development on Windows is limited to running the (mostly mocked) unit tests. Pure stdlib plus
 `aiohttp`/`requests` (installed via apt on the Pi) — no pip packaging, no build step.
@@ -31,9 +31,11 @@ Python's `write_text` produces CRLF.
 
 ## Architecture
 
-Runtime flow: Darts-Caller ↔ local Autodarts (:3180) → Darts-WLED → **loopback proxy :8088**
-(`proxy.py`) → WLED. The proxy also subscribes to the Autodarts cloud WebSocket (HTTP fallback)
-to decide status colors, and drives boot animation, heartbeat and recovery.
+Runtime flow: Darts-Caller only signs in to Autodarts (`~/.config/darts-caller/tokens.json`)
+and provides the voice. The light service (`proxy.py`, unit `awled-proxy`) reads the local board
+state (:3180) and the Autodarts cloud match state (WebSocket, HTTP fallback) with that sign-in,
+decides status colors, plays effects itself (`engine.py`) over WLED's WebSocket, and drives boot
+animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTREAM.md`).
 
 - `config.py` — single source of truth: `DEFAULT` schema, strict `validate()`, atomic `save()`,
   `load(ready=True)` (requires WLED IP + Board UUID), the WLED HTTP helper `wled()`, and LED
@@ -73,13 +75,13 @@ Web UI text: English strings are the translation keys. Static text uses `data-t`
 Server messages are translated client-side by exact English text, so changing a message in
 Python means updating its key in `i18n.js` too. `pulse.py` holds the dart-pulse logic shared by
 the proxy and the preview. `static/ring.js` simulates a 24-LED ring per WLED effect for previews;
-add an entry there when adding an animation to `ANIMS` in `app.js`. `engine.py` is DartGlow's own effect engine (Autodarts match state → moments → WLED state; the
-proxy feeds it from `publish_match` via `match_hooks`). Darts-Caller's socket needs an
-undocumented auth token, so don't connect to it or extract Darts-WLED's token. The proxy runs the
-engine only when `effects_engine == 'dartglow'`, and `linux.light_units()` then leaves out
-the Darts-WLED service. Never copy Darts-Caller/Darts-WLED code (no license); implement from their
-documented behavior. An effect value of `off`
-means "no effect": `runtime.arguments` omits that moment's Darts-WLED flag.
+add an entry there when adding an animation to `ANIMS` in `app.js`. `engine.py` is DartGlow's
+effect engine (Autodarts match state → moments → WLED state; the proxy feeds it from
+`publish_match` via `match_hooks`). Darts-Caller's socket needs an undocumented auth token, so
+don't connect to it or extract Darts-WLED's token. Never copy Darts-Caller/Darts-WLED code (no
+license); implement from documented behavior. Effect codes keep Darts-WLED's format; `off` means
+"no effect". `linux.LEGACY_EFFECTS_UNIT` exists only to retire, uninstall or (on rollback)
+restore the old Darts-WLED service; `config.REMOVED_KEYS` drops obsolete settings on load.
 
 ## Invariants to preserve
 

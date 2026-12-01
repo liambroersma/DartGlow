@@ -44,12 +44,8 @@ class ManifestTests(unittest.TestCase):
         self.download_json(b'{"payload": "fixture", "signature": "test-only"}\n')
     def test_invalid_json_rejected(self):
         with self.assertRaises(ValueError):self.download_json(b'[]')
-    def test_each_arch_has_own_pinned_manifest(self):
+    def test_only_darts_caller_is_downloaded(self):
         lock=json.loads((Path(__file__).parents[1]/'upstream.lock.json').read_text())
-        manifests=lock['components']['darts-wled']['manifests']
-        self.assertEqual(set(manifests),{'arm64','amd64'})
-        self.assertTrue(manifests['arm64']['url'].endswith('-arm64'))
-        self.assertNotEqual(manifests['arm64']['sha256'],manifests['amd64']['sha256'])
-        for item in manifests.values():self.assertRegex(item['sha256'],r'^[a-f0-9]{64}$')
+        self.assertEqual(set(lock['components']),{'darts-caller'})
 
 if __name__=='__main__':unittest.main()

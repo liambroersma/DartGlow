@@ -132,24 +132,33 @@ class BuildEffectTests(unittest.TestCase):
             engine.build_effect('nonexistent', NAMES, self.c, 153)
 
 
-class EngineSettingTests(unittest.TestCase):
-    def test_setting_is_validated(self):
-        c = copy.deepcopy(DEFAULT); c['effects_engine'] = 'other'
+class DartsWledRemovalTests(unittest.TestCase):
+    def test_old_engine_setting_is_dropped_on_load(self):
+        old = copy.deepcopy(DEFAULT); old['effects_engine'] = 'darts-wled'
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'config.json'; path.write_text(__import__('json').dumps(old))
+            from awled.config import load
+            self.assertNotIn('effects_engine', load(path))
         with self.assertRaises(ValueError):
-            validate(c)
+            validate(old)
 
-    def test_darts_wled_service_only_with_its_engine(self):
+    def test_update_retires_only_our_darts_wled_service(self):
         c = copy.deepcopy(DEFAULT)
-        self.assertIn(linux.EFFECTS_UNIT, linux.light_units(c))
-        c['effects_engine'] = 'dartglow'
-        self.assertNotIn(linux.EFFECTS_UNIT, linux.light_units(c))
-        c.update(wled_ip='192.0.2.1', board_id='00000000-0000-0000-0000-000000000001')
-        with patch.object(linux, 'load', return_value=c), patch.object(linux, 'write_units'), \
+        with tempfile.TemporaryDirectory() as d, patch.object(linux, 'UNITDIR', Path(d)), \
              patch.object(linux, 'ctl', return_value=subprocess.CompletedProcess([], 0)) as ctl:
-            linux.start()
-        calls = [call.args for call in ctl.call_args_list]
-        self.assertIn(('disable', '--now', linux.EFFECTS_UNIT), calls)
-        self.assertIn(('restart', *linux.light_units(c)), calls)
+            legacy = Path(d) / linux.LEGACY_EFFECTS_UNIT
+            legacy.write_text(linux.MARKER + '[Service]\n')
+            linux.write_units(c)
+            self.assertFalse(legacy.exists())
+            self.assertIn(('disable', '--now', linux.LEGACY_EFFECTS_UNIT), [call.args for call in ctl.call_args_list])
+            self.assertNotIn(linux.LEGACY_EFFECTS_UNIT, linux.units(c))
+            legacy.write_text('# someone else\n')
+            linux.write_units(c)
+            self.assertTrue(legacy.exists())  # not ours: left alone
+
+    def test_rollback_target_can_get_its_darts_wled_service_back(self):
+        self.assertIn(linux.LEGACY_EFFECTS_UNIT, linux.units(copy.deepcopy(DEFAULT), legacy_effects=True))
+        self.assertNotIn(linux.LEGACY_EFFECTS_UNIT, linux.UNITS)
 
 
 if __name__ == '__main__':

@@ -39,8 +39,8 @@ class Conflict(ValueError):
     pass
 
 
-def active_units(c):
-    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.light_units(c)}
+def active_units():
+    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.UNITS}
 
 
 def status():
@@ -48,7 +48,7 @@ def status():
     c = load()
     result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
               'media': media.has_media(), 'voice_download': c['voice_download'], 'signed_in': TOKENS.is_file(),
-              'services': active_units(c), 'autodarts': False, 'engine': c['effects_engine']}
+              'services': active_units(), 'autodarts': False}
     if c['wled_ip']:
         try:
             info = wled(c, 'info', timeout=3)

@@ -313,39 +313,6 @@ def color_command(color):
         }]
     }
 
-def is_status_command(data):
-    segments = data.get("seg", [])
-
-    if isinstance(segments, dict):
-        segments = [segments]
-
-    if not isinstance(segments, list) or len(segments) != 1:
-        return False
-
-    seg = segments[0]
-
-    if str(seg.get("fx")) != "0":
-        return False
-
-    colors = seg.get("col", [])
-
-    if not colors or not isinstance(colors[0], list):
-        return False
-
-    rgb = tuple(colors[0][:3])
-
-    return rgb in (
-        (0, 255, 0),
-        (255, 255, 0),
-        (255, 0, 0),
-        (0, 0, 255),
-        (104, 211, 145),
-        (252, 211, 77),
-        (237, 137, 54),
-        (214, 188, 250),
-        (99, 179, 237)
-    )
-
 LED_COUNT = led_count(CFG)
 BOOT_SPEED = CFG["boot_speed"]
 BOOT_INTENSITY = CFG["boot_intensity"]
@@ -533,166 +500,6 @@ async def boot_context(app):
         await asyncio.gather(task, return_exceptions=True)
 
 
-async def websocket_handler(request):
-    session = request.app["session"]
-
-    async with session.ws_connect(f"ws://{WLED_IP}/ws", heartbeat=5) as upstream:
-        downstream = web.WebSocketResponse()
-        await downstream.prepare(request)
-        boot_clients.add(id(downstream))
-
-        lock = asyncio.Lock()
-        last = None
-        seen_darts = None
-        reported_counts = False
-
-        print("Darts-WLED connected", flush=True)
-
-        async def pulse():
-            down, up, wait = pulse_commands(
-                CFG["brightness"], CFG["dart_pulse_depth"], CFG["dart_pulse_ms"]
-            )
-            try:
-                async with lock:
-                    await upstream.send_json(down)
-                await asyncio.sleep(wait + 0.05)
-                async with lock:
-                    await upstream.send_json(up)
-            except Exception:
-                pass  # connection closed; the status color is resent on reconnect
-
-        def watch_darts(mode):
-            # Optional dart pulse: only during your own normal turn, never in boot mode.
-            nonlocal seen_darts, reported_counts
-            if not CFG["dart_pulse"]:
-                return
-            if mode == "GROEN" and not reported_counts:
-                print("Dart pulse:", "board reports darts" if latest_darts is not None
-                      else "board does not report darts; pulse unavailable", flush=True)
-                reported_counts = True
-            if mode == "GROEN" and dart_landed(seen_darts, latest_darts):
-                asyncio.create_task(pulse())
-            seen_darts = latest_darts if mode == "GROEN" else None
-
-        async def refresh(fresh=False):
-            if boot_pending:
-                return "BOOT"
-            nonlocal last
-            mode, name = await get_mode(session, fresh)
-            watch_darts(mode)
-            current = (mode, name)
-
-            if current != last:
-                print(f"{name} -> {color_label(mode)}", flush=True)
-
-                if last is None or last[0] != mode:
-                    await upstream.send_json(color_command(mode))
-
-                last = current
-
-            return mode
-
-        async def monitor():
-            nonlocal last
-            while True:
-                async with lock:
-                    await refresh()
-                await asyncio.sleep(0.25)
-
-        async def forward_commands():
-            async for msg in downstream:
-                if msg.type != aiohttp.WSMsgType.TEXT:
-                    continue
-
-                try:
-                    data = json.loads(msg.data)
-                except ValueError:
-                    continue
-
-                if not isinstance(data, dict):
-                    continue
-
-                if set(data).issubset({"v", "lv"}):
-                    await upstream.send_str(msg.data)
-                    continue
-
-                async with lock:
-                    mode = await refresh(fresh=True)
-                    if mode == "BOOT":
-                        continue
-
-                    if mode == "GROEN":
-                        if is_status_command(data):
-                            await upstream.send_json(color_command(mode))
-                            print("Status color updated", flush=True)
-                        else:
-                            segments = data.get("seg", [])
-                            if isinstance(segments, dict):
-                                segments = [segments]
-                            for segment in segments:
-                                if isinstance(segment, dict):
-                                    if segment.get("stop") == 90 and segment.get("start", 0) == 0 and segment.get("id", 0) == 0:
-                                        segment["stop"] = LED_COUNT
-                            await upstream.send_json(data)
-                            print("Effect forwarded", flush=True)
-                    else:
-                        await upstream.send_json(color_command(mode))
-                        print(
-                            f"Effect blocked -> {color_label(mode)}",
-                            flush=True
-                        )
-
-        async def forward_responses():
-            async for msg in upstream:
-                if msg.type == aiohttp.WSMsgType.TEXT:
-                    await downstream.send_str(msg.data)
-                elif msg.type == aiohttp.WSMsgType.BINARY:
-                    await downstream.send_bytes(msg.data)
-
-        tasks = [
-            asyncio.create_task(monitor()),
-            asyncio.create_task(forward_commands()),
-            asyncio.create_task(forward_responses())
-        ]
-
-        try:
-            await asyncio.wait(
-                tasks,
-                return_when=asyncio.FIRST_COMPLETED
-            )
-        finally:
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(
-                *tasks, return_exceptions=True
-            )
-            boot_clients.discard(id(downstream))
-            await downstream.close()
-            print("Connection closed", flush=True)
-
-        return downstream
-
-async def http_handler(request):
-    session = request.app["session"]
-
-    if request.method not in ("GET", "HEAD"):
-        return web.Response(status=405)
-
-    async with session.request(
-        request.method,
-        f"http://{WLED_IP}{request.rel_url}",
-        allow_redirects=False
-    ) as response:
-        return web.Response(
-            body=await response.read(),
-            status=response.status,
-            headers={
-                "Content-Type": response.headers.get(
-                    "Content-Type", "application/json"
-                )
-            }
-        )
-
 async def session_context(app):
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(
@@ -773,21 +580,16 @@ async def watchdog_context(app):
 
 
 async def connection_recovery(session):
-    loop = asyncio.get_running_loop()
+    # Status colors over HTTP while the WebSocket to WLED is down.
     last_mode = None
-    next_retry = None
     last_error = None
 
     while True:
         try:
             if boot_clients:
                 last_mode = None
-                next_retry = None
 
             else:
-                if next_retry is None:
-                    next_retry = loop.time() + 20
-
                 if not boot_pending:
                     mode, name = await get_mode(session)
 
@@ -800,34 +602,6 @@ async def connection_recovery(session):
                             f"Standalone status: {name} -> {color_label(mode)}",
                             flush=True
                         )
-
-                if loop.time() >= next_retry:
-                    next_retry = loop.time() + 30
-
-                    await get_json(
-                        session,
-                        f"http://{WLED_IP}/json/state"
-                    )
-
-                    proc = await asyncio.create_subprocess_exec(
-                        "systemctl", "--user", "is-active",
-                        "--quiet", "awled-effects.service"
-                    )
-
-                    active = await proc.wait() == 0
-
-                    if active and not boot_clients:
-                        print(
-                            "Restoring Darts-WLED connection",
-                            flush=True
-                        )
-
-                        proc = await asyncio.create_subprocess_exec(
-                            "systemctl", "--user", "--no-block",
-                            "try-restart", "awled-effects.service"
-                        )
-
-                        await proc.wait()
 
             last_error = None
 
@@ -859,7 +633,7 @@ async def recovery_context(app):
         await asyncio.gather(task, return_exceptions=True)
 
 async def dartglow_effects(session):
-    """DartGlow's own effects (Settings: effects by DartGlow). Replaces Darts-WLED: reads the
+    """DartGlow's effects (replacing Darts-WLED since DartGlow plays them itself): reads the
     Autodarts match states this proxy already receives, plays each moment's effect during your
     own turn, then returns to the status color. Status colors and the dart pulse keep working."""
     tracker = MatchTracker()
@@ -978,15 +752,12 @@ async def dartglow_effects(session):
         await asyncio.sleep(5)
 
 async def engine_context(app):
-    task = None
-    if CFG["effects_engine"] == "dartglow":
-        task = asyncio.create_task(dartglow_effects(app["session"]))
+    task = asyncio.create_task(dartglow_effects(app["session"]))
     try:
         yield
     finally:
-        if task:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 app = web.Application()
 app.cleanup_ctx.append(session_context)
@@ -994,11 +765,8 @@ app.cleanup_ctx.append(boot_context)
 app.cleanup_ctx.append(watchdog_context)
 app.cleanup_ctx.append(recovery_context)
 app.cleanup_ctx.append(engine_context)
-app.router.add_get("/ws", websocket_handler)
-app.router.add_route("*", "/{path:.*}", http_handler)
 
-print("WLED proxy with automatic Board ID filtering")
-print("Listening on 127.0.0.1:8088")
+print("DartGlow light service: status colors, effects and start-up animation")
 
 if __name__ == "__main__":
     web.run_app(app, host="127.0.0.1", port=PORT, shutdown_timeout=3)

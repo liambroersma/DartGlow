@@ -2,6 +2,10 @@
 
 ## Unreleased — DartGlow
 
+- **Darts-WLED removed.** DartGlow plays all effects itself from the Autodarts match state. The
+  installer no longer downloads Darts-WLED; updates remove its old service. The engine switch is gone
+  (the old `effects_engine` setting is dropped on load). Credits keep Darts-WLED for the effect-code
+  format and the community profiles the standard effects are based on.
 - DartGlow's own effects now read the Autodarts match state instead of Darts-Caller's socket, which
   rejects clients without an undocumented auth token. `python3-socketio` is no longer needed.
 - Updates reuse the installed Darts-Caller/Darts-WLED files when their SHA256 matches the pinned

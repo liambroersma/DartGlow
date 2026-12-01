@@ -18,6 +18,7 @@ alles in vanaf je telefoon of computer.
 
 - **Direct zien wie er gooit.** De ring toont wiens beurt het is en wanneer je je pijlen pakt.
 - **Effecten voor de grote momenten.** 180, high finish, bust, gewonnen leg en match, of elke score die je kiest.
+  DartGlow speelt ze zelf af, rechtstreeks vanuit je Autodarts-spel.
   Kies een animatie, kleuren, snelheid en duur door te tikken; codes zijn niet nodig.
 - **Zie elke pijl landen.** Optioneel: je ring dimt even en komt terug bij elke pijl.
 - **Een opstartanimatie** terwijl het bord opstart, en lichten uit als die computer afsluit.
@@ -124,27 +125,26 @@ git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
 bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
-Je instellingen, wachtwoord en voicepack blijven behouden. Voeg `--deps` toe als afhankelijkheden veranderd zijn
-(één keer nodig voor *DartGlow speelt de effecten*).
+Je instellingen, wachtwoord en voicepack blijven behouden. Voeg `--deps` toe als afhankelijkheden veranderd zijn.
 
 ## Credits
 
-DartGlow is een onafhankelijk project, niet gemaakt of goedgekeurd door Autodarts, WLED of de makers
-van Darts-Caller en Darts-WLED. Het werkt samen met:
+DartGlow is een onafhankelijk project, niet gemaakt of goedgekeurd door Autodarts, WLED of de maker
+van Darts-Caller. Het werkt samen met:
 
 - [Autodarts](https://autodarts.io), dat je pijlen herkent.
 - [Darts-Caller](https://github.com/Peschi90/darts-caller) van Peschi90 (oorspronkelijk lbormann), dat
-  je spel omroept en de gebeurtenissen deelt.
-- [Darts-WLED](https://github.com/Peschi90/darts-wled) van Peschi90 (oorspronkelijk lbormann), dat
-  spelgebeurtenissen omzet in WLED-effecten. Optioneel: DartGlow kan de effecten ook zelf
-  afspelen (*Instellingen → Wie speelt de effecten*).
+  je bord bij Autodarts aanmeldt en je spel omroept.
 - [WLED](https://kno.wled.ge), dat op je lichtcontroller draait.
 
-DartGlow downloadt tijdens de installatie de officiële releases van Darts-Caller en Darts-WLED en
-levert of wijzigt ze niet zelf. Die projecten hebben geen licentie gepubliceerd, dus hun eigen
-voorwaarden gelden; zie [upstream en gebruiksrechten](docs/UPSTREAM.md). Voicepacks downloadt
-Darts-Caller zelf. De standaardeffecten zijn deels gebaseerd op de communityprofielen in de
-Darts-WLED-README, vooral dat van Tullaris.
+DartGlow downloadt tijdens de installatie de officiële release van Darts-Caller en levert of wijzigt
+die niet zelf. Daarvoor is geen licentie gepubliceerd, dus de eigen voorwaarden gelden; zie
+[upstream en gebruiksrechten](docs/UPSTREAM.md). Voicepacks downloadt Darts-Caller zelf.
+
+Eerdere versies gebruikten [Darts-WLED](https://github.com/Peschi90/darts-wled) van Peschi90
+(oorspronkelijk lbormann) voor de effecten. DartGlow speelt ze nu zelf af, met eigen code; het
+formaat van de effectcodes en de standaardeffecten komen van Darts-WLED en de communityprofielen
+daarvan, vooral dat van Tullaris.
 
 ---
 

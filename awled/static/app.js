@@ -53,7 +53,7 @@ const ANIMS = [['off', 'No effect', 'off'], ['solid', 'Steady', 'solid'], ['brea
   ['fade', 'Fade', 'breathe']];
 const animInfo = name => ANIMS.find(a => a[0] === String(name).toLowerCase());
 const animName = name => { const a = animInfo(name); return a ? t(a[1]) : name; };
-// Darts-WLED color names (from its color list) with their RGB.
+// Color names for effect codes (the X11 names Darts-WLED also used) with their RGB.
 const COLORS = [['red1', 'Red', '#ff0000'], ['darkorange1', 'Orange', '#ff7f00'], ['orange', 'Amber', '#ffa500'],
   ['gold1', 'Gold', '#ffd700'], ['yellow1', 'Yellow', '#ffff00'], ['green1', 'Green', '#00ff00'],
   ['springgreen1', 'Mint', '#00ff7f'], ['dodgerblue1', 'Sky blue', '#1e90ff'], ['blue', 'Blue', '#0000ff'],
@@ -214,7 +214,6 @@ function renderStatus(s) {
     [s.media || s.voice_download, 'Caller voice pack', t(s.media ? 'Installed' : s.voice_download ? 'Downloads automatically on first start' : 'Missing')],
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
-  checks.push([true, 'Effects', s.engine === 'dartglow' ? t('Played by DartGlow') : t('Played by Darts-WLED')]);
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
   $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
     const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
@@ -266,7 +265,7 @@ function test(event) {
   return operation(async () => { notice(serverText((await api('preview', {config, event})).message)); }, 'Testing on your board for three seconds…');
 }
 
-// ---------- effects: parse and build Darts-WLED codes ----------
+// ---------- effects: parse and build effect codes ----------
 function parseCode(code) {
   const parts = String(code).split('|').map(s => s.trim());
   const name = parts.shift().toLowerCase();
@@ -426,10 +425,6 @@ function addField(key) {
   label.append(input); if (help) label.append(element('small', t(help)));
   $(group).append(label);
 }
-function renderEngine() {
-  segmented($('engineSeg'), [['dartglow', t('DartGlow (new)')], ['darts-wled', 'Darts-WLED']], config.effects_engine,
-    v => { config.effects_engine = v; changed(); renderEngine(); });
-}
 function renderVoice() {
   $('voiceDownload').checked = config.voice_download; $('voiceLanguageWrap').hidden = !config.voice_download;
   $('voiceLanguage').value = String(config.voice_language);
@@ -437,7 +432,7 @@ function renderVoice() {
 $('voiceDownload').onchange = () => { config.voice_download = $('voiceDownload').checked; renderVoice(); changed(); };
 $('voiceLanguage').onchange = () => { config.voice_language = Number($('voiceLanguage').value); changed(); };
 function render() {
-  renderVoice(); renderEngine();
+  renderVoice();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); updateSavebar();
@@ -465,7 +460,7 @@ $('previous').onclick = () => operation(async () => {
 });
 $('defaults').onclick = () => {
   const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
-    voice_download: config.voice_download, voice_language: config.voice_language, effects_engine: config.effects_engine};
+    voice_download: config.voice_download, voice_language: config.voice_language};
   config = Object.assign(clone(defaults), keep); render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };

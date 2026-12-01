@@ -18,6 +18,7 @@ up from your phone or computer.
 
 - **Your turn, at a glance.** The ring shows whose turn it is and when to collect your darts.
 - **Effects for the big moments.** 180, high finish, bust, game and match won, or any score you choose.
+  DartGlow plays them itself, straight from your Autodarts game.
   Pick an animation, colors, speed and duration by tapping; no codes needed.
 - **See every dart land.** Optional: your ring briefly dims and comes back on each dart.
 - **A start-up animation** while the board starts, and lights off when that computer shuts down.
@@ -126,27 +127,27 @@ git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
 bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
-Your settings, password and voice pack are kept. Add `--deps` if dependencies changed (needed once
-for *DartGlow plays the effects*).
+Your settings, password and voice pack are kept. Add `--deps` if dependencies changed.
 
 ## Credits
 
-DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the makers of
-Darts-Caller and Darts-WLED. It works together with:
+DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the maker of
+Darts-Caller. It works together with:
 
 - [Autodarts](https://autodarts.io), which recognizes your darts.
 - [Darts-Caller](https://github.com/Peschi90/darts-caller) by Peschi90 (originally lbormann), which
-  announces your game and shares its events.
-- [Darts-WLED](https://github.com/Peschi90/darts-wled) by Peschi90 (originally lbormann), which turns
-  game events into WLED effects. Optional: DartGlow can play the effects itself instead
-  (*Settings → Who plays the effects*).
+  signs your board in to Autodarts and announces your game.
 - [WLED](https://kno.wled.ge), which runs on your light controller.
 
-DartGlow downloads the official Darts-Caller and Darts-WLED releases during installation and does not
-include or change them. Those projects have not published a license, so their terms apply; see
+DartGlow downloads the official Darts-Caller release during installation and does not include or
+change it. It has not published a license, so its own terms apply; see
 [upstream versions and usage rights](docs/UPSTREAM.md). Voice packs are downloaded by Darts-Caller
-itself. The standard effects are partly based on the community profiles in the Darts-WLED README,
-especially the one by Tullaris.
+itself.
+
+Earlier versions used [Darts-WLED](https://github.com/Peschi90/darts-wled) by Peschi90 (originally
+lbormann) for the effects. DartGlow now plays them itself, with its own code; the effect-code format
+and the standard effects come from Darts-WLED and its community profiles, especially the one by
+Tullaris.
 
 ---
 
@@ -180,8 +181,8 @@ Shortcuts: `autodarts-wled setup`, `autodarts-wled web`, `autodarts-wled reset-p
 Debian 12/13 or 64-bit Raspberry Pi OS, systemd and Python 3.11+, on arm64 or amd64. Other
 distributions and armv7 are rejected. There is no Windows version yet; WSL is a test environment only.
 `--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries through apt.
-`--download-official` downloads the pinned official Darts-Caller and Darts-WLED releases and checks
-their SHA256 and architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
+`--download-official` downloads the pinned official Darts-Caller release and checks its SHA256 and
+architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
 If you still run the original V3.1 services, follow the [migration](docs/OPERATIONS.md) first.
 
 The installer enables *linger* for your user (services start at boot without a login) and installs
@@ -190,10 +191,12 @@ removes the services and menu and keeps settings, releases, media and tokens.
 
 ### Effects under the hood
 
-The web app writes [Darts-WLED effect codes](https://github.com/Peschi90/darts-wled): a WLED
-animation name, colors from Darts-WLED's color list, and options `s` (speed), `i` (intensity),
-`p` (palette) and `d` (seconds), separated by `|`, for example `blink|red1|d5`. Presets (`ps|3`),
-random choices and endpoints still work through *Advanced: effect code*.
+DartGlow follows your match through Autodarts (with the sign-in Darts-Caller manages) and plays each
+moment's effect on WLED itself; no other effects program runs. Effects are stored as short codes in
+the format Darts-WLED introduced, so existing settings keep working: a WLED animation name, colors,
+and options `s` (speed), `i` (intensity), `p` (palette) and `d` (seconds), separated by `|`, for
+example `blink|red1|d5`, or `off` for no effect. Presets (`ps|3`) and random choices still work
+through *Advanced: effect code*.
 
 The dart pulse is done by the status proxy: it watches the local board's dart count during your own
 turn and briefly lowers WLED brightness with a transition; color and running effect stay unchanged.
@@ -202,8 +205,8 @@ turn and briefly lowers WLED brightness with a transition; color and running eff
 
 Priority: offline/stopped → orange; calibration → purple; opponent during takeout → blue;
 own takeout → yellow; own normal turn → green. The start-up animation blocks score effects;
-score effects play only during your own turn, as in the original V3.1. Effects use Darts-WLED
-syntax such as `rainbow|d6` and `blink|red1`; complex expressions can only be fully tested in a game.
+score effects play only during your own turn, as in the original V3.1. Score effects are for X01;
+bust, leg won and match won follow the match.
 
 ### Documentation
 

@@ -119,7 +119,7 @@ report connectivity, LED count and service states without printing names, Board 
 For local investigation:
 
 ```bash
-journalctl --user -u awled-proxy -u awled-caller -u awled-effects -u awled-web --since '-10 min'
+journalctl --user -u awled-proxy -u awled-caller -u awled-web --since '-10 min'
 ```
 
 Runtime/upstream logs may contain player names or temporary login information; redact them

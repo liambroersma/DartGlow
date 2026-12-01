@@ -19,6 +19,7 @@ richtest du alles vom Handy oder Computer aus ein.
 - **Sofort sehen, wer dran ist.** Der Ring zeigt, wer wirft und wann du deine Darts holst.
 - **Effekte für die großen Momente.** 180, High Finish, Bust, gewonnenes Leg und Match oder jede
   Punktzahl, die du wählst. Animation, Farben, Geschwindigkeit und Dauer per Fingertipp; kein Code nötig.
+  DartGlow spielt sie selbst ab, direkt aus deinem Autodarts-Spiel.
 - **Jeden Dart treffen sehen.** Optional: Dein Ring dimmt bei jedem Dart kurz und kommt zurück.
 - **Eine Startanimation** beim Hochfahren des Boards und Licht aus, wenn dieser Computer herunterfährt.
 - **Erholt sich selbst** nach WLAN-Aussetzern, Autodarts-Anmeldeproblemen oder einem WLED-Neustart.
@@ -125,27 +126,27 @@ git -C "$HOME/autodarts-wled-source" merge --ff-only origin/main &&
 bash "$HOME/autodarts-wled-source/install.sh" --download-official
 ```
 
-Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, wenn sich Abhängigkeiten geändert haben
-(einmal nötig für *DartGlow spielt die Effekte*).
+Einstellungen, Passwort und Voicepack bleiben erhalten. Füge `--deps` hinzu, wenn sich Abhängigkeiten geändert haben.
 
 ## Credits
 
-DartGlow ist ein unabhängiges Projekt, nicht von Autodarts, WLED oder den Machern von Darts-Caller
-und Darts-WLED erstellt oder unterstützt. Es arbeitet zusammen mit:
+DartGlow ist ein unabhängiges Projekt, nicht von Autodarts, WLED oder dem Macher von Darts-Caller
+erstellt oder unterstützt. Es arbeitet zusammen mit:
 
 - [Autodarts](https://autodarts.io), das deine Darts erkennt.
 - [Darts-Caller](https://github.com/Peschi90/darts-caller) von Peschi90 (ursprünglich lbormann), das
-  dein Spiel ansagt und seine Ereignisse teilt.
-- [Darts-WLED](https://github.com/Peschi90/darts-wled) von Peschi90 (ursprünglich lbormann), das
-  aus Spielereignissen WLED-Effekte macht. Optional: DartGlow kann die Effekte auch selbst
-  abspielen (*Einstellungen → Wer spielt die Effekte*).
+  dein Board bei Autodarts anmeldet und dein Spiel ansagt.
 - [WLED](https://kno.wled.ge), das auf deinem Lichtcontroller läuft.
 
-DartGlow lädt die offiziellen Releases von Darts-Caller und Darts-WLED bei der Installation herunter
-und liefert oder verändert sie nicht selbst. Diese Projekte haben keine Lizenz veröffentlicht, daher
-gelten ihre eigenen Bedingungen; siehe [Upstream und Nutzungsrechte](docs/UPSTREAM.md). Voicepacks
-lädt Darts-Caller selbst herunter. Die Standardeffekte basieren teilweise auf den Community-Profilen
-in der Darts-WLED-README, vor allem dem von Tullaris.
+DartGlow lädt das offizielle Release von Darts-Caller bei der Installation herunter und liefert oder
+verändert es nicht selbst. Dafür ist keine Lizenz veröffentlicht, daher gelten die eigenen
+Bedingungen; siehe [Upstream und Nutzungsrechte](docs/UPSTREAM.md). Voicepacks lädt Darts-Caller
+selbst herunter.
+
+Frühere Versionen nutzten [Darts-WLED](https://github.com/Peschi90/darts-wled) von Peschi90
+(ursprünglich lbormann) für die Effekte. DartGlow spielt sie jetzt selbst ab, mit eigenem Code; das
+Format der Effektcodes und die Standardeffekte stammen von Darts-WLED und dessen Community-Profilen,
+vor allem dem von Tullaris.
 
 ---
 

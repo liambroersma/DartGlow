@@ -23,12 +23,11 @@ def diagnostics():
     for name in linux.UNITS:
         r=linux.ctl('is-active',name,check=False,capture_output=True,text=True)
         print(name,':',r.stdout.strip())
-    print('Effects played by:','DartGlow' if c['effects_engine']=='dartglow' else 'Darts-WLED')
     from .engine import EVENT_LOG
     if EVENT_LOG.exists():
         print('Recent game updates seen by DartGlow (numbers and field names only, no names):')
         print('\n'.join(EVENT_LOG.read_text().splitlines()[-20:]))
-    elif c['effects_engine']=='dartglow':
+    else:
         print('Game updates: nothing recorded yet. Start a game; the list fills while you play.')
     print('This report contains no tokens, names or personal addresses.')
 
@@ -112,7 +111,7 @@ def edit():
     for key in c['colors']:
         value=input(f'RGB {color_label(key)} {c["colors"][key]}: ').strip()
         if value:c['colors'][key]=[int(x.strip()) for x in value.split(',')]
-    print('Darts-WLED effect syntax, for example rainbow|d6 or blink|red1.')
+    print('Effect codes, for example rainbow|d6 or blink|red1 (or off for no effect).')
     for key in c['effects']:
         value=input(f'{key} [{c["effects"][key]}]: ').strip()
         if value:c['effects'][key]=value
