@@ -1,43 +1,45 @@
-# Architectuur en grenzen
+# Architecture and boundaries
 
 ```text
-Autodarts lokaal :3180 + Autodarts cloud
+Local Autodarts :3180 + Autodarts cloud
                 |                 |
-          Darts-Caller       V3.1 statusproxy
+          Darts-Caller       V3.1 status proxy
                 |                 |
           Darts-WLED --> loopback :8088 --> WLED
                                   |
                          heartbeat / boot / recovery
 ```
 
-- `config.py`: validatie, atomische configuratieopslag, WLED HTTP en led-detectie.
-- `proxy.py`: bewezen async V3.1-statuslogica en effectfilter.
-- `auth.py`: bestaande authentificatieherstelprocedure.
-- `runtime.py`: upstream-argumenten en processtart zonder shell; shutdown-opdracht.
-- `linux.py`: uitsluitend platformzaken: apt-bootstrap, systemd, releases en rollback.
-- `cli.py`: setup, wijzigingsmenu, diagnose, preview met herstel in finally.
+- `config.py`: validation, atomic settings storage, WLED HTTP and LED detection.
+- `proxy.py`: original asynchronous V3.1 status logic and effect filtering.
+- `auth.py`: original authentication recovery procedure.
+- `runtime.py`: upstream argument arrays and process launch without a shell; shutdown.
+- `linux.py` and `install.sh`: Linux dependencies, systemd, releases and rollback.
+- `cli.py`: setup, settings, diagnostics and preview with finally-based recovery.
+- `media.py`: protected import of user-provided voice packs.
 
-Windows later vraagt een eigen lifecycle-adapter voor servicebeheer, boot-identiteit,
-runtime/cooldownpaden, authenticatieopslag, shutdown-ordering en upstreamargumenten.
-De proxy gebruikt nu nog Linux boot-id en systemd-herstel. Een Windows-port is dus geen
-simpele installerwissel. Unit-tests op Windows zijn geen claim van Windows-ondersteuning.
+A future Windows version needs its own lifecycle adapter for service management, boot
+identity, runtime/cooldown paths, authentication storage, shutdown ordering and upstream
+arguments. The proxy currently uses Linux boot ID and systemd recovery. A Windows port is
+not just a different installer; passing unit tests on Windows does not imply runtime support.
 
-## Veiligheidskeuzes
+## Safety decisions
 
-Eigen services draaien als de aanmeldgebruiker, met NoNewPrivileges en umask 0077.
-De root-geïnstalleerde shutdown-unit voert zijn stopactie expliciet als diezelfde gebruiker uit.
-Alleen dependencies, linger en de eigen shutdown-unit gebruiken sudo. Geen firewall-,
-DNS-, netwerk-, Autodarts- of WLED-firmwareconfiguratie wordt aangepast.
-WLED lichtstate en de bestaande nightlight-heartbeat worden wel geschreven.
+Integration services run as the installation user with NoNewPrivileges and umask 0077.
+The system shutdown unit also runs its stop action as that user. Only system packages,
+linger and the owned shutdown unit require sudo. No firewall, DNS, network, Autodarts or
+WLED firmware configuration is changed. WLED lighting state and nightlight heartbeat are written.
 
-Configuratie en CLI-argumenten worden niet als shellcode uitgevoerd. WLED-invoer is een
-IPv4-adres, Board ID een UUID; numerieke waarden en RGB worden begrensd. De configuratie
-is schema-gecontroleerd. Tokens worden nooit naar projectbestanden of diagnostiek gekopieerd.
-De proxy luistert lokaal; gewone WLED-HTTP/WebSocket blijft zoals het origineel onversleuteld
-op het lokale netwerk. Caller TLS/authenticatie is upstreamverantwoordelijkheid.
+Settings and command arguments are never evaluated as shell code. WLED uses validated IPv4,
+Board ID uses UUID, and numeric/RGB values are bounded. Configuration has a strict schema.
+Tokens are not copied into project files or diagnostics. WLED HTTP/WebSocket remains
+unencrypted on the LAN, as in the original; Caller TLS/authentication belongs to upstream.
 
-Releases zijn inhoudsgeadresseerd. Downloads worden vóór omschakelen gecontroleerd.
-Installeracties zijn vergrendeld, maar pas menu-instellingen niet gelijktijdig toe tijdens
-een update. Updates van distro-pakketten vallen buiten de rollback van dit project.
-Een eigen gebruiker kan zijn eigen installatie aanpassen; de eigen releasebestanden zijn
-geen beveiligingsgrens tegen diezelfde gebruiker.
+Releases are content-addressed. Downloads are verified before switching. Installer operations
+are locked; do not edit settings while an update runs. Distribution package changes are not
+rolled back by this project. A user can edit their own installation; release files are not a
+security boundary against that same user.
+
+English is the display language. Schema-1 color keys retain their original Dutch identifiers
+for compatibility with installed configurations and rollback. Display labels and preview
+inputs use English names; existing saved values do not need migration.

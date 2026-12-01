@@ -1,33 +1,32 @@
-# Bronherkomst en behoud
+# Source provenance and preservation
 
-Bronbestand: `autodarts-wled-FINAL-V3.1.tar.gz`, 7300 bytes, rechtstreeks gelezen uit
-de door de eigenaar genoemde lokale Downloads-map. Upload bleek niet nodig.
+Source: `autodarts-wled-FINAL-V3.1.tar.gz`, 7300 bytes, read directly from the local Downloads
+file specified by the owner; a chat upload was not needed.
 
-SHA256:
-`9aa9c887690f1d90ad553f2e296a8abeb27433a6bc1e77ec54c9bf3a00a04b45`
+SHA256: `9aa9c887690f1d90ad553f2e296a8abeb27433a6bc1e77ec54c9bf3a00a04b45`
 
-Deze digest is gelijk aan de eerder in de gerefereerde conversatie geverifieerde digest.
-Het archief bevatte twee Python-scripts, user-unitbestanden/drop-in en een shutdown-unit.
-Geen upstreambinaries, tokenbestanden, complete schijfback-up of upstreamversienummers.
-Het ruwe archief is vanwege persoonlijke instellingen niet opgenomen in dit project.
+This matches the digest verified in the referenced conversation. The archive contained two
+Python scripts, user units/drop-in and a shutdown unit. It did not include upstream binaries,
+tokens, a full disk backup or upstream version numbers. The raw archive is excluded because
+it contains personal settings.
 
-`awled/proxy.py` is de daadwerkelijke V3.1-proxy met gerichte aanpassingen:
-persoonlijke Board ID en WLED IP vervangen door gevalideerde configuratie; kleuren,
-helderheid, leds, boot-/cloud-/watchdogtimers configureerbaar; marker naar eigen datamap;
-herstarttarget naar eigen effects-service. ThreadedResolver en uitgeschakelde DNS-cache,
-cloud/WebSocket-terugval, statusprioriteit, V3.1-takeout-fix en effectfilter zijn behouden.
-De oorspronkelijke omzetting van upstreamsegmentlengte 90 naar led_count is behouden.
-Een expliciete afwijkende segmentlengte in upstream-effecten blijft intact.
+`awled/proxy.py` is the actual V3.1 proxy with targeted changes: personal Board ID and WLED IP
+replaced by validated settings; configurable colors, brightness, LEDs and boot/cloud/watchdog
+timers; marker moved into integration data; restart target changed to the owned effects service.
+ThreadedResolver with DNS caching disabled, cloud/WebSocket fallback, status priority,
+V3.1 takeout fix and effect filtering are preserved. The original conversion of upstream
+segment length 90 to configured LED count remains; other explicit segment lengths are preserved.
 
-`awled/auth.py` behoudt de oorspronkelijke dubbele 401-controle, vergelijking van tokens
-en monotone cooldown. Alleen Board ID, timers en eigen servicenaam zijn aangepast.
-De service-timeout blijft 45s; de instelbare bevestigingstijd is daarom maximaal 20s.
+`awled/auth.py` retains two 401 checks, token equality and monotonic cooldown. Board ID,
+timers and service name are configurable/isolated. Its service timeout remains 45 seconds;
+the configurable confirmation delay is therefore limited to 20 seconds.
 
-De caller- en effects-argumenten volgen de V3.1-servicebestanden. Media staan nu onder
-de eigen datamap. `-BSS 0` en `-BSW 0` blijven behouden: score-effecten stoppen Autodarts niet.
-Tijdsync wordt nu via timedatectl gecontroleerd zodat niet uitsluitend timesyncd werkt.
-De shutdown-unit gebruikt de echte UID en leest WLED IP uit dezelfde configuratie.
+Caller and effects arguments follow the V3.1 unit files. Media now lives in integration data.
+`-BSS 0` and `-BSW 0` are preserved so score effects do not stop Autodarts. Time synchronization
+is checked through timedatectl rather than depending exclusively on timesyncd. The shutdown
+unit uses the real UID and reads WLED IP from the same settings.
 
-De conversatie meldt succesvolle oorspronkelijke automatische takeout en handmatige
-beurtwisseling. Dit is historische gebruikersvalidatie; de nieuwe verpakking vraagt
-opnieuw hardwareacceptatie. De aantoonbare unit-testuitslagen staan in TESTING.md.
+The original conversation reported working automatic takeout and manual turn switching.
+The packaged version was subsequently tested on the owner's Pi; see TESTING.md for evidence
+and unverified scenarios. English interface translations preserve stored schema keys and
+status decisions; upstream-generated output remains controlled by upstream.

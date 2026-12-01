@@ -4,7 +4,7 @@ import aiohttp
 from aiohttp import web
 from pathlib import Path
 
-from awled.config import load, led_count, ROOT
+from awled.config import load, led_count, ROOT, color_label
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -32,7 +32,7 @@ SYNC_INTERVAL = CFG["sync_interval"]
 FALLBACK_INTERVAL = CFG["fallback_interval"]
 RECONNECT_INTERVAL = CFG["reconnect_interval"]
 
-cloud_result = (None, "Wedstrijdstatus onbekend")
+cloud_result = (None, "Match status unknown")
 cloud_valid_until = 0.0
 
 def publish_player(result, ttl=20):
@@ -43,7 +43,7 @@ def publish_player(result, ttl=20):
     )
 
 def publish_unknown():
-    publish_player((None, "Wedstrijdstatus onbekend"))
+    publish_player((None, "Match status unknown"))
 
 def publish_match(data, ttl=20):
     players = data["players"]
@@ -57,7 +57,7 @@ def publish_match(data, ttl=20):
 
     publish_player((
         player.get("boardId") == BOARD_ID,
-        player.get("name", "Onbekend")
+        player.get("name", "Unknown")
     ), ttl)
 
 async def read_match_id(session):
@@ -70,7 +70,7 @@ async def read_match_id(session):
 
 async def read_match(session, match_id, ttl=20):
     if not match_id:
-        publish_player((True, "Geen wedstrijd"), ttl)
+        publish_player((True, "No match"), ttl)
         return
 
     data = await get_json(
@@ -82,7 +82,7 @@ async def read_match(session, match_id, ttl=20):
 
 async def get_player(session, fresh=False):
     if asyncio.get_running_loop().time() >= cloud_valid_until:
-        return None, "Wedstrijdstatus onbekend"
+        return None, "Match status unknown"
 
     return cloud_result
 
@@ -98,7 +98,7 @@ async def cloud_socket(session):
         heartbeat=20
     ) as ws:
 
-        print("Cloud WebSocket: VERBONDEN", flush=True)
+        print("Cloud WebSocket: CONNECTED", flush=True)
 
         current_match = None
         loop = asyncio.get_running_loop()
@@ -131,7 +131,7 @@ async def cloud_socket(session):
                         current_match + ".state"
                     )
                     print(
-                        "Live wedstrijd gekoppeld",
+                        "Live match connected",
                         flush=True
                     )
 
@@ -227,7 +227,7 @@ async def cloud_worker(session):
 
         publish_unknown()
 
-        print("HTTP-terugval actief", flush=True)
+        print("HTTP fallback active", flush=True)
 
         retry_at = loop.time() + RECONNECT_INTERVAL
 
@@ -253,18 +253,18 @@ async def get_mode(session, fresh=False):
             session, "http://127.0.0.1:3180/api/state"
         )
     except Exception:
-        return "ORANJE", "Bord niet bereikbaar"
+        return "ORANJE", "Board unreachable"
 
     status = local.get("status")
 
     if not local.get("connected"):
-        return "ORANJE", "Bord niet verbonden"
+        return "ORANJE", "Board disconnected"
 
     if status == "calibrating":
-        return "PAARS", "Kalibratie"
+        return "PAARS", "Calibration"
 
     if not local.get("running"):
-        return "ORANJE", "Bord gestopt"
+        return "ORANJE", "Board stopped"
 
     # V3.1 takeout-fix
     is_local, name = await get_player(session, fresh)
@@ -272,7 +272,7 @@ async def get_mode(session, fresh=False):
     if status == "takeoutInProgress":
         if is_local is False:
             return "BLAUW", name
-        return "GEEL", "Takeout gedetecteerd"
+        return "GEEL", "Takeout detected"
 
     if is_local is None:
         return "GEEL", name
@@ -369,7 +369,7 @@ async def boot_lighting(session):
     ready_candidate = None
     loop = asyncio.get_running_loop()
 
-    print("Wachten op Autodarts: opstartmodus", flush=True)
+    print("Waiting for Autodarts: boot mode", flush=True)
 
     while boot_pending:
         try:
@@ -433,7 +433,7 @@ async def boot_lighting(session):
                     }]
                 })
 
-                print("Lichtpaarse opstartanimatie actief", flush=True)
+                print("Light purple boot animation active", flush=True)
 
             candidate = None
 
@@ -490,7 +490,7 @@ async def boot_lighting(session):
                 boot_pending = False
 
                 print(
-                    f"Opstartanimatie klaar -> {mode}",
+                    f"Boot animation complete -> {color_label(mode)}",
                     flush=True
                 )
                 return
@@ -506,7 +506,7 @@ async def boot_lighting(session):
             error = type(e).__name__
 
             if error != last_error:
-                print("Opstartmodus wacht:", error, flush=True)
+                print("Boot mode waiting:", error, flush=True)
 
             last_error = error
 
@@ -532,7 +532,7 @@ async def websocket_handler(request):
         lock = asyncio.Lock()
         last = None
 
-        print("Darts-WLED verbonden", flush=True)
+        print("Darts-WLED connected", flush=True)
 
         async def refresh(fresh=False):
             if boot_pending:
@@ -542,7 +542,7 @@ async def websocket_handler(request):
             current = (mode, name)
 
             if current != last:
-                print(f"{name} -> {mode}", flush=True)
+                print(f"{name} -> {color_label(mode)}", flush=True)
 
                 if last is None or last[0] != mode:
                     await upstream.send_json(color_command(mode))
@@ -583,7 +583,7 @@ async def websocket_handler(request):
                     if mode == "GROEN":
                         if is_status_command(data):
                             await upstream.send_json(color_command(mode))
-                            print("Statuskleur aangepast", flush=True)
+                            print("Status color updated", flush=True)
                         else:
                             segments = data.get("seg", [])
                             if isinstance(segments, dict):
@@ -593,11 +593,11 @@ async def websocket_handler(request):
                                     if segment.get("stop") == 90 and segment.get("start", 0) == 0 and segment.get("id", 0) == 0:
                                         segment["stop"] = LED_COUNT
                             await upstream.send_json(data)
-                            print("Effect doorgelaten", flush=True)
+                            print("Effect forwarded", flush=True)
                     else:
                         await upstream.send_json(color_command(mode))
                         print(
-                            f"Effect geblokkeerd -> {mode}",
+                            f"Effect blocked -> {color_label(mode)}",
                             flush=True
                         )
 
@@ -627,7 +627,7 @@ async def websocket_handler(request):
             )
             boot_clients.discard(id(downstream))
             await downstream.close()
-            print("Verbinding afgesloten", flush=True)
+            print("Connection closed", flush=True)
 
         return downstream
 
@@ -692,7 +692,7 @@ async def wled_watchdog(session):
                 mode, name = await get_mode(session)
                 await boot_send(session, color_command(mode))
                 print(
-                    f"WLED-watchdog: verlichting hersteld -> {mode}",
+                    f"WLED watchdog: lighting restored -> {color_label(mode)}",
                     flush=True
                 )
 
@@ -704,7 +704,7 @@ async def wled_watchdog(session):
 
             if not announced or last_error is not None:
                 print(
-                    "WLED-watchdog actief: 10s heartbeat / 60s timeout",
+                    "WLED watchdog active: 10s heartbeat / 60s timeout",
                     flush=True
                 )
                 announced = True
@@ -717,7 +717,7 @@ async def wled_watchdog(session):
         except Exception as e:
             error = type(e).__name__
             if error != last_error:
-                print("WLED-watchdog wacht:", error, flush=True)
+                print("WLED watchdog waiting:", error, flush=True)
             last_error = error
 
         await asyncio.sleep(WLED_WATCHDOG_INTERVAL)
@@ -756,7 +756,7 @@ async def connection_recovery(session):
                         )
                         last_mode = mode
                         print(
-                            f"Zelfstandige status: {name} -> {mode}",
+                            f"Standalone status: {name} -> {color_label(mode)}",
                             flush=True
                         )
 
@@ -777,7 +777,7 @@ async def connection_recovery(session):
 
                     if active and not boot_clients:
                         print(
-                            "Darts-WLED verbinding herstellen",
+                            "Restoring Darts-WLED connection",
                             flush=True
                         )
 
@@ -799,7 +799,7 @@ async def connection_recovery(session):
 
             if error != last_error:
                 print(
-                    "Verbindingsherstel wacht:", error,
+                    "Connection recovery waiting:", error,
                     flush=True
                 )
 
@@ -825,8 +825,8 @@ app.cleanup_ctx.append(recovery_context)
 app.router.add_get("/ws", websocket_handler)
 app.router.add_route("*", "/{path:.*}", http_handler)
 
-print("WLED-proxy met automatisch Board ID-filter")
-print("Luistert op 127.0.0.1:8088")
+print("WLED proxy with automatic Board ID filtering")
+print("Listening on 127.0.0.1:8088")
 
 if __name__ == "__main__":
     web.run_app(app, host="127.0.0.1", port=PORT, shutdown_timeout=3)

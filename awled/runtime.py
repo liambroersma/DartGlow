@@ -35,7 +35,7 @@ def main():
             result=subprocess.run(['timedatectl','show','-p','NTPSynchronized','--value'],capture_output=True,text=True)
             if result.returncode==0 and result.stdout.strip()=='yes': break
             time.sleep(2)
-        else: raise RuntimeError('Geen tijdsynchronisatie; probeer opnieuw na herstel van NTP')
+        else: raise RuntimeError('Time is not synchronized; retry after NTP recovery')
     name={'caller':'darts-caller','effects':'darts-wled'}[kind]
     executable=name+('-arm64' if platform.machine()=='aarch64' else '')
     binary=ROOT/'current/bin'/name/executable

@@ -1,135 +1,125 @@
-# Beheerhandleiding
+# Operations guide
 
-## Bestanden en rechten
+## Files and permissions
 
-- `~/.local/share/autodarts-wled/releases/<inhoudshash>`: eigen code en gecontroleerde binaries.
-- `~/.local/share/autodarts-wled/current`: atomair verwisselde symlink naar actieve release.
-- `~/.local/share/autodarts-wled/previous`: vorige release voor rollback.
-- `~/.config/autodarts-wled/config.json`: instellingen; mode 0600.
-- `~/.config/systemd/user/awled-*`: uitsluitend eigen user-services.
-- `/etc/systemd/system/awled-poweroff.service`: optionele eigen shutdown-service.
-- `~/.local/bin/autodarts-wled`: menu. Voeg `~/.local/bin` toe aan PATH voor het korte commando.
+- `~/.local/share/autodarts-wled/releases/<content-hash>`: integration code and verified binaries.
+- `~/.local/share/autodarts-wled/current`: atomically switched active-release symlink.
+- `~/.local/share/autodarts-wled/previous`: previous release checkpoint.
+- `~/.config/autodarts-wled/config.json`: settings, mode 0600.
+- `~/.config/systemd/user/awled-*`: integration user services only.
+- `/etc/systemd/system/awled-poweroff.service`: optional integration shutdown service.
+- `~/.local/bin/autodarts-wled`: menu; add `~/.local/bin` to PATH for the short command.
 
-De installer moet als gewone gebruiker draaien. De systemd user-manager moet bereikbaar
-zijn (bijvoorbeeld via een normale SSH-login, geen uitgeklede su-omgeving). Home-paden
-met spaties of bijzondere tekens worden momenteel geweigerd. De installer neemt een
-exclusieve lock, downloadt eerst naar staging en verandert pas daarna de actieve release.
-Een download-/hashfout laat de actieve versie intact. Een identieke herinstallatie is
-een no-op. Updates behouden configuratie en herstarten uitsluitend eerder actieve units.
-Er wordt geen globale pip-installatie of `curl | bash` uitgevoerd.
+Run as the regular installation user with a working systemd user manager, for example
+through a normal SSH login. Home paths containing spaces or special characters are
+currently rejected. The installer takes an exclusive lock, downloads into staging and
+verifies files before switching releases. Download/hash failures leave the active version
+intact. An identical reinstall preserves settings and the active release. Updates preserve
+settings and restart only previously active integration services. No global pip installation
+or network-response-to-shell pipeline is used.
 
-## Migreren vanaf de bestaande V3.1-Pi
+## Install and update from GitHub
 
-Na een gecontroleerde privé-herstelback-up is er een expliciet hulpmiddel:
-`scripts/legacy_migration.py`. Dit is geen onderdeel van een automatische installatie.
-Start het als de oorspronkelijke gebruiker met `retire --backup <back-upmap>`.
-De map moet onder `~/darts-backups` staan en `integratie.tar.gz` plus
-`integratie.tar.gz.sha256` bevatten, met de oorspronkelijke programma-, configuratie-
-en unitpaden. Het hulpmiddel controleert de hash en bewaart de servicebestanden en hun
-actief/ingeschakeld-status voordat het wijzigingen doet.
+Follow the [README](../README.md#install-directly-from-github) on the Pi. Private downloads
+require GitHub access. Do not copy credentials into URLs, project files or support logs.
+The project is downloaded to `~/autodarts-wled-source`; runtime data is stored separately.
+A clone is not an installation and does not change the running services until install.sh runs.
 
-`retire` stopt alleen de oude integratie, schakelt haar autostart uit en verplaatst de
-unitbestanden en drop-ins naar die privé-back-upmap. De oude programma's en tokens blijven
-staan en Autodarts zelf wordt niet gestopt. Stoppen van de oude shutdown-unit schakelt
-de verlichting uit. Bij een fout probeert het hulpmiddel de oude services terug te zetten.
+For updates, fetch and review changes, then fast-forward and rerun the installer as shown
+in the [update instructions](../README.md#update). Dependencies change only with `--deps`.
+Upstream versions remain pinned; there are no automatic latest/nightly updates. On activation
+failure, the installer attempts to restore the previous symlink, unit files and active services.
+After power loss inspect `current`, services and diagnostics: this is not a full filesystem
+transaction. Interrupted staging directories are never automatically activated.
 
-Herstellen kan met hetzelfde script, `restore --backup <dezelfde back-upmap>`.
-Als de nieuwe integratie inmiddels geïnstalleerd is, voer eerst haar uninstall uit om
-conflicterende services te vermijden. Restore zet alleen de oude integratieservices terug;
-het pakt niet de gehele back-up uit en schrijft geen tokens of Autodarts-configuratie over.
-De oude WLED-service kan bij herstel wachten op de caller/proxy; het script probeert dit
-maximaal 90 seconden opnieuw. Controleer altijd de services en de verlichting na herstel.
-De root-geïnstalleerde shutdown-unit wordt bij herstel weer eigendom van root.
+## Migrate the original V3.1 integration
 
-De handmatige route en overige beperkingen staan hieronder.
+The installer refuses existing legacy integration services and occupied ports 8079/8088.
+It does not stop or overwrite them. Make a complete private recovery backup first, record
+original upstream versions, and preferably test on a second system. Do not modify
+`autodarts.service`, whether installed as a user or system unit.
 
-De installer weigert gevonden legacy-integratieservices of bezette poorten 8079/8088.
-Hij stopt, verwijdert of overschrijft die niet. Maak eerst een volledige back-up van de
-Pi en noteer de originele upstreamversies. Test bij voorkeur op een tweede systeem.
+The explicit helper `scripts/legacy_migration.py` is separate from automatic installation.
+Run it as the original user with `retire --backup <backup-directory>`. The directory must
+be under `~/darts-backups` and contain `integratie.tar.gz` and `integratie.tar.gz.sha256`
+with the original application, configuration and unit paths. These historical filenames
+are intentionally unchanged. The helper verifies the hash and saves service files and
+active/enabled states before changing anything.
 
-Als je bewust wilt migreren: bewaar en schakel de oude caller/WLED/proxy/auth-services
-en oude poweroff-service handmatig uit; verplaats hun unitbestanden en drop-ins naar
-een eigen back-up buiten de systemd-zoekpaden en voer daemon-reload uit. Controleer ook
-user- én systeemunits. Verander **niet** de bestaande `autodarts.service`.
-Controleer daarna dat poorten 8079/8088 vrij zijn. De nieuwe caller kan dezelfde bestaande
-tokenlocatie gebruiken; maak daarvan uitsluitend een privéback-up en publiceer die nooit.
-De nieuwe configuratie neemt persoonlijke gegevens niet automatisch uit de back-up over.
+`retire` stops only the original integration, disables its autostart and moves unit files
+and drop-ins into the private backup directory. Original programs and tokens are retained;
+Autodarts itself is not stopped. Stopping the old shutdown unit turns off the lights.
+On failure, the helper attempts to restore the original services.
 
-## Update
+To restore, use the same script with `restore --backup <same-directory>`. If the new
+integration has been installed, uninstall it first to avoid conflicting services. Restore
+returns only the original integration services; it does not extract the entire archive or
+overwrite tokens or Autodarts settings. The old WLED service may need Caller/proxy to finish
+starting; the helper retries for up to 90 seconds. Check services and lighting afterwards.
+The restored system shutdown unit is owned by root.
 
-Pak een beoordeelde nieuwe projectversie uit in een aparte map. Controleer changelog en
-manifest, en voer opnieuw uit:
-
-```bash
-bash install.sh --download-official
-```
-
-Dependencies wijzigen alleen bij expliciet `--deps`. Er worden geen automatische
-nightly/latest-updates opgehaald. Bij activatiefout probeert de installer de oude symlink,
-unitbestanden en eerder actieve services terug te zetten. Bij een onderbroken stroomvoorziening
-controleer je `current`, services en diagnostiek; dit is geen volledige filesystemtransactie.
-Stagingmappen van afgebroken downloads worden niet automatisch als release gebruikt.
+For a manual migration, preserve and disable original caller/WLED/proxy/auth and poweroff
+services, move unit files and drop-ins outside systemd search paths, and reload both managers.
+Check user and system units and confirm ports 8079/8088 are free. The new Caller can reuse
+its existing token location; keep any backup private. Personal settings are not automatically
+imported from the original backup.
 
 ## Rollback
 
-Kies Rollback in het menu, of:
+Select menu option 9, or run as the installation user:
 
 ```bash
 cd ~/.local/share/autodarts-wled/current
 python3 -m awled.linux rollback
 ```
 
-Rollback herstelt de vorige softwareversie plus de instellingen van vóór de update.
-Tokens blijven bewust buiten de rollback: de caller beheert geldige OAuth-tokens.
-Er is geen vorige versie na de allereerste installatie. Instellingen zonder software-update
-kun je apart terugzetten via Instellingen herstellen; kies daarna Start/herstart.
-Een succesvolle rollback verbruikt het checkpoint. Een volgende update maakt weer een
-nieuw checkpoint; dit is geen menu om willekeurig tussen alle oude versies te wisselen.
+Rollback restores the previous software and settings from before the update. Tokens are
+excluded because Caller manages valid OAuth tokens. The first installation has no previous
+release. A successful rollback consumes the checkpoint; the next update creates a new one.
+For settings-only changes, select Restore settings, then Start/restart.
 
 ## Uninstall
 
-Start `~/.local/bin/autodarts-wled`, kies **10 — Uninstall** en typ **VERWIJDER**.
-Het menu toont vooraf wat wordt verwijderd en behouden.
-Als het menu niet werkt, gebruik als dezelfde gewone installatiegebruiker:
+Open `~/.local/bin/autodarts-wled`, select **10 — Uninstall** and type **REMOVE**.
+The menu describes what will be removed and retained. If the menu is unavailable:
 
 ```bash
 cd ~/.local/share/autodarts-wled/current
 python3 -m awled.linux uninstall
 ```
 
-Deze rechtstreekse opdracht voert de deïnstallatie direct uit, zonder extra bevestiging.
-Dit verwijdert alleen herkenbare eigen units en het menucommando. Configuratie, releases,
-media en tokens blijven behouden. De shutdown-unit wordt eerst gestopt: dat schakelt WLED uit.
-Linger blijft staan omdat andere user-services daarvan afhankelijk kunnen zijn.
-Autodarts zelf en via apt geïnstalleerde gedeelde dependencies blijven behouden.
-De uninstall heeft geen geldig instellingenbestand nodig. Onbekende servicebestanden of
-een onbekend menucommando worden vóór stopacties geweigerd. Als stoppen mislukt blijven de
-bestanden staan en wordt een fout gemeld. Opnieuw uitvoeren na herstel is mogelijk.
-Voor een volledige opruiming kun je daarna uitsluitend de hierboven genoemde eigen
-configuratie-/datamappen verwijderen. Verwijder niet de gedeelde darts-caller-tokenmap.
+This direct command uninstalls immediately without a confirmation prompt. Only recognized
+integration units and the launcher are removed. Settings, releases, media and tokens are
+retained. Stopping an active shutdown unit turns WLED off. Linger, shared apt dependencies
+and Autodarts itself are preserved. Uninstall does not require valid configuration. Unknown
+unit files or launchers are rejected before stopping anything. Stop failures preserve files
+and report an error; retry after resolving the cause.
 
-## Diagnostiek en herstel
+For full cleanup afterwards, remove only the integration configuration/data directories
+listed above. Do not delete the shared darts-caller token directory. Removing the downloaded
+source checkout is optional and separate from uninstalling runtime services.
 
-Voor caller-media: stop de integratie via menuoptie 5, kies optie 11 en voer de absolute
-paden naar bestaande voice-packs en eventueel gedeelde media in. Bij de oorspronkelijke
-V3.1-indeling zijn dit `~/darts-tools/media` en `~/darts-tools/media-shared` (tilde wordt
-uitgebreid). De inhoud wordt naar de eigen datamap gekopieerd; de bron blijft intact.
-Een reeds gevuld doel wordt geweigerd. De eenvoudige aanwezigheidscontrole garandeert
-niet dat upstream ieder aangeleverd pack als geldig herkent; controleer de daadwerkelijke start.
+## Media and diagnostics
 
-Als `journalctl --user` geen regels toont, lees het centrale journal met sudo en filter
-op `_UID` en `_SYSTEMD_USER_UNIT`. Deel geen tokens of tijdelijke aanmeldgegevens.
+Stop integration services with option 5, then import existing voice packs with option 11.
+Original V3.1 directories are typically `~/darts-tools/media` and `~/darts-tools/media-shared`.
+Tilde is expanded. Files are copied into the integration data directory without changing the
+source. An occupied destination is rejected. The presence check does not guarantee upstream
+will accept every supplied pack; verify actual service startup.
 
-Het menu meldt bereikbaarheid, led-aantal en status van eigen services, zonder tokens,
-spelersnamen, Board ID of IP-adressen uit te schrijven. Voor eigen diepere analyse:
+If `journalctl --user` is empty, inspect the central journal with sudo and filter on `_UID`
+and `_SYSTEMD_USER_UNIT`. Never share tokens or temporary login codes. Menu diagnostics
+report connectivity, LED count and service states without printing names, Board ID or IP.
+For local investigation:
 
 ```bash
 journalctl --user -u awled-proxy -u awled-caller -u awled-effects --since '-10 min'
 ```
 
-Die upstream/runtime-logs kunnen spelersnamen of tijdelijke logininformatie bevatten;
-deel ze niet onbewerkt. Een 401 leidt pas na bevestiging met dezelfde token tot caller-herstart.
-DNS/netwerkfouten leiden niet tot een auth-herstart. De caller wacht maximaal 60 seconden
-op tijdsynchronisatie en systemd probeert later opnieuw. Controleer NTP bij een herstartlus.
-Bij boot blijft de animatie wachten tot caller/WLED, lokale bordstatus en cloudstatus
-voldoende stabiel zijn. Een ontbrekende login kan dus bewust een blijvende bootanimatie geven.
+Runtime/upstream logs may contain player names or temporary login information; redact them
+before sharing. A repeated 401 with the same token triggers authentication recovery; DNS
+or network failures do not. Caller waits up to 60 seconds for clock synchronization and
+systemd retries afterwards. Check NTP if services keep restarting.
+
+Boot animation waits for Caller/WLED, local board state and cloud state to stabilize.
+Missing login can therefore intentionally leave the boot animation running.

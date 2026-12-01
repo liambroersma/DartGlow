@@ -1,63 +1,59 @@
-# Testverslag — 1 december 2026
+# Local test report — 1 December 2026
 
-## Huidige uitkomst
+## Observed outcome
 
-De basismigratie werkt op de Raspberry Pi van de eigenaar: Debian 13, arm64, bestaande
-Autodarts-installatie en WLED met 153 leds. Terminaluitvoer is door de eigenaar aangeleverd
-en door de assistent gecontroleerd. Hardwaregedrag is door de eigenaar bevestigd.
+Basic migration worked on the owner's Raspberry Pi: Debian 13 arm64, existing Autodarts,
+and WLED with 153 LEDs. The owner supplied terminal output and confirmed physical behavior.
 
-| Controle | Bewijs / uitkomst |
+| Check | Evidence / result |
 | --- | --- |
-| Volledige suite op Pi | 56 tests in 0.416s; OK, geen skips |
-| Herstelback-up | Archiefcontrole op Pi en overeenkomende SHA256 op Windows |
-| Legacy apart zetten | Hulpmiddel meldt gereed; Autodarts blijft actief |
-| Nieuwe installatie | Dependencies en officiele arm64-assets geinstalleerd |
-| Gecorrigeerde manifestinstallatie | Installer voltooit download/hashcontrole; effects start daarna |
-| Media-import | Media en media-shared gekopieerd; oorspronkelijke en vorige doelmappen behouden |
-| Diensten | Caller, proxy, effects en auth-timer alle vier active |
-| Diagnostiek | WLED en lokale Autodarts bereikbaar; 153 leds; tokenbestand aanwezig |
-| Speelstatus | Eigenaar meldt groen en werkend bord |
-| Boot/shutdown | Licht uit, bootanimatie, groen en werkend bord na reboot |
-| Handmatige takeout-fix | Eigenaar bevestigt de expliciet gevraagde wisselcontrole met 'werkt' |
+| Pi suite | 56 tests in 0.416s; OK, no skips |
+| Recovery backup | Pi archive validation and matching SHA256 on Windows |
+| Legacy retirement | Helper completed; Autodarts remained active |
+| Installation | Dependencies and official arm64 assets installed |
+| Corrected manifest | Installer completed hash checks; effects subsequently started |
+| Media import | Media/media-shared copied; originals and previous destinations preserved |
+| Services | Caller, proxy, effects and auth timer active |
+| Diagnostics | WLED/local Autodarts reachable; 153 LEDs; token file present |
+| Gameplay | Green light and working board confirmed |
+| Boot/shutdown | Lights off, boot animation, green and working board after reboot |
+| Manual takeout fix | Owner confirmed the requested opponent/own-turn switch check |
 
-Opstart zonder login en shutdown zijn via het menu ingeschakeld. Voor de reboot was
-gevraagd niet via SSH in te loggen; de eigenaar bevestigde het gedrag, maar benoemde
-het uitblijven van een SSH-login niet afzonderlijk. Dit onderscheid staat in TESTING.md.
+Startup without login and shutdown were enabled. The reboot instructions requested no SSH
+login; the owner confirmed behavior but did not separately confirm absence of an SSH login.
 
-## Eerdere installatieproeven
+## Earlier lifecycle tests
 
-Op Debian 13 amd64 in WSL: 42 en vervolgens 43 regressietests geslaagd. Installatie,
-herinstallatie, uninstall, herhaalde uninstall, opnieuw installeren, update en rollback
-zijn met echte unitbestanden en officiele downloads uitgevoerd. De update gebruikte een
-extra testbestand als nieuwe release. Configuratiehash en releasepaden zijn voor/na
-gecontroleerd; alle units waren loaded/inactive. Geen actieve servicebelasting in die proef.
+Debian 13 amd64 in WSL: 42, then 43 regression tests passed. Install, reinstall, uninstall,
+repeated uninstall, reinstall again, update and rollback used real units and official downloads.
+A source copy with an extra test file served as the update. Configuration hashes and release
+paths were checked before/after; units remained loaded/inactive. No active service load was tested.
 
-Eerder op Docker Debian Bookworm/Python 3.11: 36 tests in 0.135s, OK zonder skips.
-Image-digest: sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1.
-Op Windows zijn gerichte tests en compileall uitgevoerd. Bash-syntaxcontrole slaagde via
-Git Bash. Windows-asyncio had in de beperkte uitvoering problemen; de oorspronkelijke
-tests zijn daarbuiten opnieuw uitgevoerd en slaagden. Latere volledige suites liepen op Linux.
+Earlier Docker Debian Bookworm/Python 3.11 run: 36 tests in 0.135s, OK without skips.
+Image digest: `sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1`.
+Targeted tests and compileall ran on Windows; bash syntax passed through Git Bash. Restricted
+Windows asyncio initially had execution problems; the original tests passed when rerun outside
+that restriction. Later complete suites ran on Linux, not as evidence of Windows runtime support.
 
-## Fouten tijdens de praktijkproef
+## Faults corrected during hardware testing
 
-- High-finish-maximum gecorrigeerd van 180 naar 170 volgens upstream-help.
-- Caller-herstartlus door lege media, ondanks geslaagde --help-starttest.
-- Effects-herstartlus door ontbrekend manifest.sig.json, ondanks geslaagde --help-starttest.
-- Media-import blokkeerde terecht op bestaande favoured.txt/banned.txt; deze doelmappen
-  zijn apart bewaard voordat de oorspronkelijke voice-packmap werd gekopieerd.
+- High-finish maximum corrected from 180 to upstream's 170.
+- Caller restart loop caused by empty media despite a passing --help check.
+- Effects restart loop caused by missing manifest.sig.json despite a passing --help check.
+- Media import correctly rejected existing favoured.txt/banned.txt; destination directories
+  were privately preserved before importing the original pack.
 
-Na de correcties zijn alle 56 tests op de Pi geslaagd, media geimporteerd, de nieuwe release
-geinstalleerd en de diensten succesvol gestart. De Pi bevestigt vervolgens boot, shutdown,
-groene status en handmatige takeout-fix. De arm64-caller uit release v3.0.1.15 meldt zelf
-versie 3.0.1.14; de identiteit blijft de officiele release-URL plus vastgezette SHA256.
+After fixes, 56 Pi tests passed and the services started. Boot, shutdown, green status and
+manual takeout were confirmed. The arm64 Caller from release v3.0.1.15 reports 3.0.1.14;
+the official asset URL and pinned SHA256 define its identity.
 
-## Grenzen
+## Limits
 
-Release candidate met bevestigde werking op een bestaande Pi-installatie. Geen volledige
-nieuwe OAuth-login of installatie zonder bestaande media uitgevoerd. Niet alle animaties,
-fout-/netwerkscenario's of beheeracties met actieve services zijn op hardware getest.
-Zie TESTING.md. Dit lokale rapport bevestigt geen GitHub Actions-run.
-De repository is bedoeld voor privepublicatie; Windows-productondersteuning ontbreekt.
+No fully clean installation or new OAuth login was performed. Not all animations, network
+failures or lifecycle actions with active services were tested on hardware. See TESTING.md.
+This historical local report does not verify subsequent English-interface changes or the
+new direct GitHub installation instructions on a real Pi. GitHub CI evidence is listed separately
+in TESTING.md. There is no native Windows product support.
 
-Priveback-ups, tokens, persoonlijke Board ID, IP-adressen en upstreambinaries zijn niet
-opgenomen in de project-ZIP. De ZIP krijgt een nieuwe integriteitscontrole bij verpakking.
+Private backups, tokens, personal Board ID, addresses and upstream binaries are excluded from
+the project ZIP. Packaging includes integrity and personal-setting checks.

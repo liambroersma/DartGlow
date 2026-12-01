@@ -1,58 +1,51 @@
-# Volgende stap: Debian-testomgeving met systemd
+# Debian systemd testing in WSL
 
-De gewone Docker-container heeft de regressietests uitgevoerd, inclusief Linux-symlinks.
-Voor installatie en echte user-services gebruiken we een afzonderlijke Debian-omgeving
-in WSL 2. Dit test de Linux-software op deze Windows-pc; het is geen Windows-port van het project.
-Fysieke Pi-reboots, arm64 en WLED-shutdown blijven aparte acceptatietests.
+WSL tests the Linux software on a Windows computer; it is not native Windows support.
+Physical Pi reboot, arm64 and WLED shutdown require separate hardware acceptance.
 
-## 1. Debian toevoegen
+## Create a test environment
 
-Voer in PowerShell uit:
+From PowerShell:
 
 ```powershell
 wsl --install -d Debian
 ```
 
-Maak bij de eerste start een gewone Linux-gebruiker aan, bijvoorbeeld `awledtest`,
-met een eigen wachtwoord. Het wachtwoord is alleen lokaal nodig voor sudo; deel het niet.
-Een reeds bestaande Debian-installatie mag niet verwijderd of overschreven worden:
-gebruik die niet als wegwerptestomgeving zonder eerst de inhoud te controleren.
-Dit staat los van de bestaande Docker Desktop-distributie. De Pi wordt niet gebruikt.
+Create a regular Linux user, for example `awledtest`, with a local sudo password. Do not share
+it. Do not delete or overwrite an existing Debian distribution; inspect it before using it as
+a disposable test environment. This is separate from Docker Desktop and does not use the Pi.
 
-## 2. Eerst de omgeving controleren
+## Check the environment
 
-Voer in de Debian-terminal uit en controleer de resultaten vóór installatie:
+In the Debian terminal:
 
 ```bash
 cat /etc/os-release
 uname -m
 ps -p 1 -o comm=
-systemctl --user show-environment >/dev/null && echo 'User-services bereikbaar'
+systemctl --user show-environment >/dev/null && echo 'User services available'
 ```
 
-Verwacht Debian 12 of 13, x86_64 op een gewone Intel/AMD-pc, en `systemd` als proces 1.
-Als systemd ontbreekt: volg de officiële Microsoft-handleiding, voeg de instelling
-`systemd=true` onder `[boot]` toe aan `/etc/wsl.conf` met behoud van bestaande instellingen.
-Herstart daarna alleen deze distributie vanuit PowerShell met `wsl --terminate Debian`
-en open haar opnieuw met `wsl -d Debian`. Stop Docker Desktop niet onnodig met een globale
-WSL-shutdown. Controleer de user-manager opnieuw voordat je verdergaat.
+Expect Debian 12/13, x86_64 on an Intel/AMD PC and systemd as PID 1. If systemd is absent,
+follow Microsoft's documentation: add `systemd=true` under `[boot]` in `/etc/wsl.conf`,
+preserving existing settings. Restart only this distribution with `wsl --terminate Debian`
+and reopen using `wsl -d Debian`. Avoid unnecessarily stopping Docker with a global WSL
+shutdown. Verify the user manager before testing installation.
 
-## 3. Uit te voeren installatieproef
+## Lifecycle test sequence
 
-Deze stappen worden pas uitgevoerd na controle van bovenstaande omgeving:
+1. Download the project into the Linux home using the README's GitHub instructions, or copy
+   an existing checkout there. Avoid relying on Windows filesystem permissions.
+2. Run the full unittest suite.
+3. Run install.sh as a regular user with dependencies and official downloads.
+4. Check real units, dependencies and unchanged configuration after reinstall.
+5. Use local test fixtures; do not configure real board/WLED credentials for this lifecycle test.
+6. Test update and rollback; check which services restart.
+7. Test uninstall, data retention, repeated uninstall and reinstall.
 
-1. Kopieer de projectmap naar de Linux-home, zodat tests niet op Windows-bestandsrechten leunen.
-2. Voer alle 42 regressietests uit.
-3. Draai install.sh als gewone gebruiker met dependencies en officiële downloads.
-4. Controleer echte unitbestanden, dependencies en onveranderde configuratie na herinstallatie.
-5. Test services met lokale testvoorzieningen; configureer geen echte Board ID of WLED IP
-   voor deze installatietest en voer geen echte OAuth-login uit.
-6. Test een update en rollback en controleer welke services opnieuw starten.
-7. Test uninstall, bewaarde instellingen, herhaalde uninstall en opnieuw installeren.
+An environment failure is not proof of an installer defect, and successful WSL testing does
+not replace Pi acceptance. See TESTING.md for completed checks and limitations.
 
-WSL-servicebeheer moet eerst werken; een fout in de testomgeving is geen bewijs van een
-installerfout. Een geslaagde WSL-proef vervangt evenmin de hardwareacceptatie op een Pi.
-
-Officiële bronnen:
-- [WSL-opdrachten en installatie](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
+Official references:
+- [WSL installation and commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
 - [Systemd in WSL](https://learn.microsoft.com/en-us/windows/wsl/systemd/)

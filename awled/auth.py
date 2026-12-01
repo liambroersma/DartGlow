@@ -61,7 +61,7 @@ def main():
 
     if caller_active():
         COOLDOWN.write_text(str(time.monotonic()))
-        print("Authenticatiefout bevestigd. Herstart Darts-Caller.")
+        print("Authentication failure confirmed. Restarting Darts-Caller.")
         subprocess.run(
             ["systemctl", "--user", "--no-block",
              "try-restart", "awled-caller.service"],

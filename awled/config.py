@@ -26,16 +26,26 @@ DEFAULT = {
 ROOT = Path.home() / ".local/share/autodarts-wled"
 CONFIG = Path.home() / ".config/autodarts-wled/config.json"
 
+# Keep schema-1 storage keys compatible with existing V3.1 installations.
+COLOR_LABELS = {"GROEN": "GREEN", "GEEL": "YELLOW", "BLAUW": "BLUE",
+                "ORANJE": "ORANGE", "PAARS": "PURPLE"}
+
+def color_label(key):
+    return COLOR_LABELS.get(key, key)
+
+def color_key(label):
+    return next((key for key, value in COLOR_LABELS.items() if value == label.upper()), label)
+
 def validate(c, ready=False):
     if set(c) != set(DEFAULT) or c["schema"] != 1:
-        raise ValueError("Onbekend configuratieschema")
+        raise ValueError("Unknown configuration schema")
     if c["wled_ip"]:
         if ipaddress.ip_address(c["wled_ip"]).version != 4:
-            raise ValueError("Gebruik een IPv4-adres")
+            raise ValueError("Use an IPv4 address")
     if c["board_id"]:
         uuid.UUID(c["board_id"])
     if ready and (not c["wled_ip"] or not c["board_id"]):
-        raise ValueError("Stel WLED IP en Board ID in")
+        raise ValueError("Set the WLED IP and Board ID")
     limits = {"led_count": (0,8192), "brightness": (1,255), "boot_speed": (0,255),
               "boot_intensity": (0,255), "boot_ready_seconds": (1,120),
               "sync_interval": (1,300), "fallback_interval": (1,60),
@@ -44,20 +54,20 @@ def validate(c, ready=False):
               "auth_interval": (60,3600), "effect_duration": (1,60), "high_finish_min": (1,170)}
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
-            raise ValueError(f"{k}: verwacht geheel getal {lo}..{hi}")
+            raise ValueError(f"{k}: expected integer {lo}..{hi}")
     if set(c["colors"]) != set(DEFAULT["colors"]):
-        raise ValueError("Onbekende statuskleur")
+        raise ValueError("Unknown status color")
     for rgb in c["colors"].values():
         if not isinstance(rgb,list) or len(rgb)!=3 or any(type(v) is not int or not 0<=v<=255 for v in rgb):
-            raise ValueError("RGB moet uit drie getallen 0..255 bestaan")
+            raise ValueError("RGB must contain three integers between 0 and 255")
     if not set(DEFAULT["effects"]).issubset(c["effects"]):
-        raise ValueError("Onbekend effectevent")
+        raise ValueError("Unknown effect event")
     for event in set(c['effects'])-set(DEFAULT['effects']):
         if not re.fullmatch(r'score_\d{1,3}',event) or not 0<=int(event[6:])<=180:
-            raise ValueError('Gebruik score_0 tot score_180 voor extra score-effecten')
+            raise ValueError('Use score_0 through score_180 for additional score effects')
     for s in [c["boot_effect"], *c["effects"].values()]:
         if not isinstance(s,str) or not 1<=len(s)<=200 or any(ord(x)<32 for x in s) or s.startswith('-'):
-            raise ValueError("Ongeldige effecttekst")
+            raise ValueError("Invalid effect expression")
     return c
 
 def load(path=CONFIG, ready=False):
@@ -76,11 +86,11 @@ def save(c, path=CONFIG):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
-        raise ValueError("Redirect geweigerd")
+        raise ValueError("Redirect refused")
 
 def wled(c, endpoint="info", data=None):
     validate(c)
-    if not c['wled_ip']: raise ValueError('WLED IP ontbreekt')
+    if not c['wled_ip']: raise ValueError('WLED IP is missing')
     req=urllib.request.Request(f"http://{c['wled_ip']}/json/{endpoint}",
         data=json.dumps(data).encode() if data is not None else None,
         headers={"Content-Type":"application/json"})
@@ -90,5 +100,5 @@ def wled(c, endpoint="info", data=None):
 
 def led_count(c):
     count=c['led_count'] or wled(c)['leds']['count']
-    if type(count) is not int or not 1<=count<=8192: raise ValueError('Ongeldig aantal leds')
+    if type(count) is not int or not 1<=count<=8192: raise ValueError('Invalid LED count')
     return count

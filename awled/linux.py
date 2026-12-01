@@ -24,18 +24,18 @@ def run(*args,check=True,**kw): return subprocess.run(list(args),check=check,**k
 def ctl(*args,**kw): return run('systemctl','--user',*args,**kw)
 
 def supported():
-    if sys.platform!='linux': raise RuntimeError('Alleen Linux; Windows is nog niet ondersteund')
-    if os.geteuid()==0: raise RuntimeError('Start als gewone gebruiker, niet als root')
+    if sys.platform!='linux': raise RuntimeError('Linux only; Windows is not supported yet')
+    if os.geteuid()==0: raise RuntimeError('Run as a regular user, not as root')
     values=dict(line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line)
     if values.get('ID','').strip('"') not in ('debian','raspbian'):
-        raise RuntimeError('Alleen Debian/Raspberry Pi OS ondersteund')
+        raise RuntimeError('Only Debian/Raspberry Pi OS is supported')
     if values.get('VERSION_ID','').strip('"') not in ('12','13'):
-        raise RuntimeError('Alleen Debian/Raspberry Pi OS 12 en 13 ondersteund')
+        raise RuntimeError('Only Debian/Raspberry Pi OS 12 and 13 are supported')
     arch={'aarch64':'arm64','x86_64':'amd64'}.get(platform.machine())
-    if not arch: raise RuntimeError('Alleen arm64 en amd64 ondersteund')
-    if not Path('/run/systemd/system').exists(): raise RuntimeError('Systemd ontbreekt')
+    if not arch: raise RuntimeError('Only arm64 and amd64 are supported')
+    if not Path('/run/systemd/system').exists(): raise RuntimeError('Systemd is missing')
     if not re.fullmatch(r'/[A-Za-z0-9_./-]+',str(Path.home())):
-        raise RuntimeError('Home-pad bevat tekens die deze servicegenerator niet ondersteunt')
+        raise RuntimeError('Home path contains characters unsupported by this service generator')
     ctl('show-environment',stdout=subprocess.DEVNULL)
     return arch
 
@@ -51,14 +51,14 @@ def conflict_check():
     for name in ['darts-caller','darts-wled','wled-proxy','darts-auth-watchdog']:
         p=ctl('show',name+'.service','-p','LoadState','--value',capture_output=True,text=True,check=False)
         if p.stdout.strip()=='loaded':
-            raise RuntimeError(f'Bestaande {name}.service aangetroffen; niets overschreven. Zie migratiehandleiding.')
+            raise RuntimeError(f'Existing {name}.service detected; nothing overwritten. See the migration guide.')
     for name in ('darts-caller.service','darts-wled.service','wled-proxy.service','autodarts-wled-poweroff.service'):
         p=run('systemctl','show',name,'-p','LoadState','--value',capture_output=True,text=True,check=False)
-        if p.stdout.strip()=='loaded': raise RuntimeError(f'Bestaande systeemservice {name}; zie migratiehandleiding')
+        if p.stdout.strip()=='loaded': raise RuntimeError(f'Existing system service {name}; see the migration guide')
     for port in (8079,8088):
         with socket.socket() as s:
             try: s.bind(('127.0.0.1',port))
-            except OSError: raise RuntimeError(f'Poort {port} is bezet; niets gewijzigd')
+            except OSError: raise RuntimeError(f'Port {port} is in use; nothing changed')
 
 def units(c):
     current=ROOT/'current'
@@ -76,7 +76,7 @@ def write_units(c):
     UNITDIR.mkdir(parents=True,exist_ok=True)
     for name,content in units(c).items():
         p=UNITDIR/name
-        if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Onbekende unit: {name}')
+        if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}')
     for name,content in units(c).items():
         p=UNITDIR/name; tmp=p.with_suffix('.tmp'); tmp.write_text(content); os.replace(tmp,p)
     ctl('daemon-reload')
@@ -89,38 +89,38 @@ def switch(target):
 def create_launcher():
     bindir=Path.home()/'.local/bin'; bindir.mkdir(parents=True,exist_ok=True)
     launcher=bindir/'autodarts-wled'
-    if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Bestaand commando wordt niet overschreven')
+    if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Existing command will not be overwritten')
     launcher.write_text(f'#!/bin/sh\n{MARKER}cd "{ROOT}/current"\nexec /usr/bin/python3 -m awled.cli "$@"\n')
     launcher.chmod(0o700)
 
 def download(asset,destination,arch,repo,tag):
     url=asset['url']; digest=asset['sha256']
     prefix=f'https://github.com/{repo}/releases/download/{tag}/'
-    if not url.startswith(prefix) or not re.fullmatch('[a-f0-9]{64}',digest): raise ValueError('Ongeldig releasemanifest')
+    if not url.startswith(prefix) or not re.fullmatch('[a-f0-9]{64}',digest): raise ValueError('Invalid release manifest')
     class Redirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,req,fp,code,msg,headers,newurl):
             from urllib.parse import urlparse
             u=urlparse(newurl)
             if u.scheme!='https' or u.hostname not in ('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'):
-                raise ValueError('Niet-officiele downloadredirect')
+                raise ValueError('Unofficial download redirect')
             return super().redirect_request(req,fp,code,msg,headers,newurl)
     h=hashlib.sha256(); size=0
     opener=urllib.request.build_opener(Redirect())
     with opener.open(url,timeout=60) as response, destination.open('wb') as out:
         while chunk:=response.read(1024*1024):
             size+=len(chunk)
-            if size>250*1024*1024: raise ValueError('Binary te groot')
+            if size>250*1024*1024: raise ValueError('Binary is too large')
             h.update(chunk); out.write(chunk)
-    if h.hexdigest()!=digest: raise ValueError('SHA256 wijkt af; installatie afgebroken')
+    if h.hexdigest()!=digest: raise ValueError('SHA256 mismatch; installation aborted')
     if arch is None:
         value=json.loads(destination.read_text(encoding='utf-8-sig'))
-        if not isinstance(value,dict) or not value: raise ValueError('Ongeldig upstreammanifest')
+        if not isinstance(value,dict) or not value: raise ValueError('Invalid upstream manifest')
         destination.chmod(0o600)
         return
     with destination.open('rb') as f: header=f.read(20)
     machine={'arm64':183,'amd64':62}[arch]
     if header[:6]!=b'\x7fELF\x02\x01' or int.from_bytes(header[18:20],'little')!=machine:
-        raise ValueError('Binary heeft niet de verwachte Linux-architectuur')
+        raise ValueError('Binary does not match the expected Linux architecture')
     destination.chmod(0o700)
 
 def install(source,download_ok=False):
@@ -132,10 +132,10 @@ def install(source,download_ok=False):
         if old is None: conflict_check()
         c=load(); validate(c)
         launcher=Path.home()/'.local/bin/autodarts-wled'
-        if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Bestaand commando wordt niet overschreven')
+        if launcher.exists() and MARKER not in launcher.read_text(): raise RuntimeError('Existing command will not be overwritten')
         for name in units(c):
             p=UNITDIR/name
-            if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Onbekende unit: {name}')
+            if p.exists() and not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}')
         manifest=json.loads((source/'upstream.lock.json').read_text())
         # A content fingerprint makes an identical reinstall a no-op.
         h=hashlib.sha256()
@@ -145,11 +145,11 @@ def install(source,download_ok=False):
         release=ROOT/'releases'/fingerprint[:20]
         if old and (old/'source.digest').exists() and (old/'source.digest').read_text()==fingerprint and (old/'complete').exists():
             write_units(c); create_launcher()
-            print('Deze versie is al geinstalleerd; instellingen behouden.'); return
+            print('This version is already installed; settings preserved.'); return
         if release.exists():
             # Keep earlier rollback targets; a reapplied release gets a new attempt directory.
             release=release.with_name(release.name+'-'+uuid.uuid4().hex[:8])
-        if not download_ok: raise RuntimeError('Lees docs/UPSTREAM.md; herhaal met --download-official om de vastgezette binaries rechtstreeks op te halen')
+        if not download_ok: raise RuntimeError('Read docs/UPSTREAM.md; retry with --download-official to fetch pinned binaries directly from upstream')
         stage=ROOT/'releases'/('stage-'+uuid.uuid4().hex); stage.mkdir(parents=True)
         try:
             for p in files:
@@ -163,12 +163,12 @@ def install(source,download_ok=False):
                     download(item['manifests'][arch],component/'manifest.sig.json',None,item['repo'],item['tag'])
                 result=run('ldd',str(executable),capture_output=True,text=True,check=False)
                 if 'not found' in result.stdout+result.stderr:
-                    raise RuntimeError(f'{name}: ontbrekende systeembibliotheken; voer install.sh --deps uit')
+                    raise RuntimeError(f'{name}: missing system libraries; run install.sh --deps')
             # Backup belongs to this release: rollback returns the prior settings.
             save(c,stage/'previous-config.json')
             (stage/'source.digest').write_text(fingerprint)
             (stage/'complete').write_text('verified\n')
-            if release.exists(): raise RuntimeError('Releasepad bestaat onverwacht; behoud bestaande bestanden')
+            if release.exists(): raise RuntimeError('Release path unexpectedly exists; preserving existing files')
             stage.rename(release)
         except BaseException:
             shutil.rmtree(stage,ignore_errors=True); raise
@@ -197,7 +197,7 @@ def install(source,download_ok=False):
             shutil.rmtree(release)
             if old and active: ctl('start',*active)
             raise
-        print('Geinstalleerd. Start ~/.local/bin/autodarts-wled voor setup en activatie.')
+        print('Installed. Run ~/.local/bin/autodarts-wled for setup and activation.')
 
 def start():
     from .media import require_media
@@ -207,7 +207,7 @@ def start():
 def rollback():
     with locked():
         old=Path((ROOT/'previous').read_text()).resolve()
-        if old.parent!=ROOT/'releases' or not (old/'complete').exists(): raise RuntimeError('Geen geldige vorige release')
+        if old.parent!=ROOT/'releases' or not (old/'complete').exists(): raise RuntimeError('No valid previous release')
         current=(ROOT/'current').resolve(); c=load(current/'previous-config.json'); present=load()
         active=[u for u in UNITS if ctl('is-active','--quiet',u,check=False).returncode==0]
         ctl('stop',*UNITS,'awled-auth.service')
@@ -224,7 +224,7 @@ def rollback():
 def poweroff_unit():
     import pwd
     user=pwd.getpwuid(os.getuid()).pw_name
-    if not re.fullmatch('[a-zA-Z0-9_-]+',user): raise ValueError('Ongeldige gebruikersnaam')
+    if not re.fullmatch('[a-zA-Z0-9_-]+',user): raise ValueError('Invalid username')
     return MARKER+f'''[Unit]
 Description=Autodarts WLED shutdown
 After=network.target NetworkManager.service
@@ -244,13 +244,13 @@ WantedBy=multi-user.target
 def enable_boot():
     load(ready=True)
     target=POWEROFF_PATH
-    if target.exists() and target.read_text()!=poweroff_unit(): raise RuntimeError('Bestaande poweroff-unit wijkt af')
+    if target.exists() and target.read_text()!=poweroff_unit(): raise RuntimeError('Existing poweroff unit differs')
     with tempfile.NamedTemporaryFile(mode='w') as f:
         f.write(poweroff_unit()); f.flush()
         run('sudo','install','-m','644',f.name,str(target))
     run('sudo','systemctl','daemon-reload'); run('sudo','systemctl','enable','--now',target.name)
     run('sudo','loginctl','enable-linger',str(os.getuid()))
-    print('Opstart zonder login en shutdown ingeschakeld. Linger wordt bij uninstall behouden (mogelijk gedeeld).')
+    print('Startup without login and shutdown enabled. Uninstall preserves linger because other services may use it.')
 
 def uninstall():
     with locked():
@@ -258,17 +258,17 @@ def uninstall():
         owned=[]
         for name in [*UNITS,'awled-auth.service']:
             p=UNITDIR/name
-            if p.is_symlink(): raise RuntimeError(f'Onbekende unit-symlink: {name}; niets gewijzigd')
+            if p.is_symlink(): raise RuntimeError(f'Unknown unit symlink: {name}; nothing changed')
             if p.exists():
-                if not p.read_text().startswith(MARKER): raise RuntimeError(f'Onbekende unit: {name}; niets gewijzigd')
+                if not p.read_text().startswith(MARKER): raise RuntimeError(f'Unknown unit: {name}; nothing changed')
                 owned.append(name)
         p=Path.home()/'.local/bin/autodarts-wled'
         if p.is_symlink() or (p.exists() and MARKER not in p.read_text()):
-            raise RuntimeError('Onbekend menucommando; niets gewijzigd')
+            raise RuntimeError('Unknown menu command; nothing changed')
         target=POWEROFF_PATH
-        if target.is_symlink(): raise RuntimeError('Onbekende poweroff-symlink; niets gewijzigd')
+        if target.is_symlink(): raise RuntimeError('Unknown poweroff symlink; nothing changed')
         if target.exists():
-            if target.read_text()!=poweroff_unit(): raise RuntimeError('Onbekende poweroff-unit; niets verwijderd')
+            if target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
         if owned:
             ctl('stop',*owned)
             enabled=[name for name in UNITS if name in owned]
@@ -280,13 +280,13 @@ def uninstall():
         ctl('daemon-reload')
         p=Path.home()/'.local/bin/autodarts-wled'
         if p.exists(): p.unlink()
-        print('Services verwijderd. Configuratie, releases en tokens behouden voor herstel.')
+        print('Services removed. Configuration, releases and tokens preserved for recovery.')
 
 def main():
     supported(); action=sys.argv[1]
     if action=='install': install(Path(__file__).resolve().parents[1], '--download-official' in sys.argv)
     elif action=='rollback': rollback()
     elif action=='uninstall': uninstall()
-    else: raise ValueError('Onbekende actie')
+    else: raise ValueError('Unknown action')
 
 if __name__=='__main__': main()

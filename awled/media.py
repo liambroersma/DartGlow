@@ -8,19 +8,19 @@ from .config import ROOT
 def require_media():
     folder=ROOT/'media'
     if not folder.is_dir() or not any(p.is_file() for p in folder.rglob('*')):
-        raise RuntimeError('Geen caller-media. Kies menuoptie 11 om je bestaande voice-packmap te importeren.')
+        raise RuntimeError('No caller media. Use menu option 11 to import your existing voice pack directory.')
 
 def import_media(source,shared=False):
     source=Path(source).expanduser().resolve()
     destination=ROOT/('media-shared' if shared else 'media')
-    if not source.is_dir():raise ValueError('Bronmap bestaat niet')
+    if not source.is_dir():raise ValueError('Source directory does not exist')
     if source==destination.resolve() or source.is_relative_to(destination.resolve()) or destination.resolve().is_relative_to(source):
-        raise ValueError('Bron en doel mogen niet overlappen')
-    if destination.is_symlink():raise ValueError('Doel mag geen symlink zijn')
-    if destination.exists() and any(destination.iterdir()):raise ValueError('Doelmap bevat al media; bestaande bestanden blijven behouden')
+        raise ValueError('Source and destination must not overlap')
+    if destination.is_symlink():raise ValueError('Destination must not be a symlink')
+    if destination.exists() and any(destination.iterdir()):raise ValueError('Destination already contains media; existing files are preserved')
     files=list(source.rglob('*'))
-    if any(p.is_symlink() for p in files):raise ValueError('Media met symlinks vereisen handmatige beoordeling')
-    if not shared and not any(p.is_file() for p in files):raise ValueError('Bronmap bevat geen media')
+    if any(p.is_symlink() for p in files):raise ValueError('Media containing symlinks requires manual review')
+    if not shared and not any(p.is_file() for p in files):raise ValueError('Source directory contains no media')
     ROOT.mkdir(parents=True,exist_ok=True,mode=0o700)
     stage=Path(tempfile.mkdtemp(prefix='.media-import-',dir=ROOT))
     try:
@@ -32,4 +32,4 @@ def import_media(source,shared=False):
         os.replace(stage,destination)
     finally:
         if stage.exists():shutil.rmtree(stage)
-    print('Media geimporteerd; bronbestanden behouden.')
+    print('Media imported; source files preserved.')

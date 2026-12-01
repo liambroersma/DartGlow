@@ -23,11 +23,11 @@ class DownloadTests(unittest.TestCase):
     def test_hash_mismatch(self):
         with self.assertRaisesRegex(ValueError,'SHA256'):self.attempt(b'broken','0'*64)
     def test_wrong_elf(self):
-        with self.assertRaisesRegex(ValueError,'architectuur'):self.attempt(b'not executable')
+        with self.assertRaisesRegex(ValueError,'architecture'):self.attempt(b'not executable')
     def test_correct_arm64(self):
         self.attempt(b'\x7fELF\x02\x01'+b'\0'*12+(183).to_bytes(2,'little'))
     def test_wrong_architecture(self):
-        with self.assertRaisesRegex(ValueError,'architectuur'):
+        with self.assertRaisesRegex(ValueError,'architecture'):
             self.attempt(b'\x7fELF\x02\x01'+b'\0'*12+(62).to_bytes(2,'little'))
     def test_foreign_source(self):
         with self.assertRaises(ValueError):
@@ -58,6 +58,18 @@ class InstallerFailureTests(unittest.TestCase):
     def test_failed_download_does_not_activate(self):self.scenario(True,ValueError('bad checksum'))
 
 class PreviewTests(unittest.TestCase):
+    def test_english_preview_uses_existing_color_settings(self):
+        c=copy.deepcopy(DEFAULT)
+        c['led_count']=153
+        c['colors']['GROEN']=[12,34,56]
+        before=copy.deepcopy(c)
+        with patch.object(cli,'wled',side_effect=AssertionError('no network needed')):
+            payload=cli.effect_payload(c,'green')
+            self.assertEqual(payload,cli.effect_payload(c,'GROEN'))
+        self.assertEqual(payload['seg'][0]['col'],[[12,34,56]])
+        self.assertEqual(payload['seg'][0]['stop'],153)
+        self.assertEqual(c,before)
+
     def test_failed_preview_restores_state_and_services(self):
         old={'on':False,'bri':22,'seg':[{'id':0,'fx':0}]}
         calls=[]

@@ -1,13 +1,12 @@
-# Licentiestatus
+# License status
 
-Voor de eigen integratiecode is nog geen publicatielicentie gekozen door de eigenaar.
-Dit is een lokaal voorbereid project, geen verklaring dat upstreamsoftware open source is.
-Kies vóór openbare publicatie een toepasselijke licentie voor de eigen code en leg de
-rechthebbende vast. Er wordt geen naam of auteursrechtclaim voor de gebruiker verzonnen.
+The owner has not chosen a public distribution license for the integration code. This private
+project does not declare upstream software open source. Before public release, choose an
+appropriate license and identify the rights holder; no author identity or copyright ownership
+is invented here.
 
-Darts-Caller, Darts-WLED, Autodarts en WLED blijven afzonderlijke producten met hun eigen
-voorwaarden. Er zijn geen binaries of bronbestanden van Darts-Caller/WLED opgenomen.
-Python, aiohttp en requests worden via Debian/Raspberry Pi OS geïnstalleerd en blijven
-onder de licenties die bij de distributiepakketten worden geleverd.
+Darts-Caller, Darts-WLED, Autodarts and WLED are separate products with their own terms.
+Darts-Caller/WLED binaries and source files are not included. Python, aiohttp and requests
+are installed through Debian/Raspberry Pi OS and retain the licenses supplied with those packages.
 
-Zie docs/UPSTREAM.md voor de concrete controle en beperkingen.
+See [upstream verification and limitations](docs/UPSTREAM.md).
