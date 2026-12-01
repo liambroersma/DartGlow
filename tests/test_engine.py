@@ -200,3 +200,56 @@ class ScoreRangeTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         validate(c)
+
+
+class FieldMomentTests(unittest.TestCase):
+    def setUp(self):
+        self.c = copy.deepcopy(DEFAULT)
+        self.t = engine.MatchTracker()
+        self.t.handle(match(), BOARD, self.c)
+
+    def feed(self, darts, tid='f1', **kw):
+        return self.t.handle(match([turn(tid, darts, **kw)]), BOARD, self.c)
+
+    def test_field_keys(self):
+        seg = lambda n, m: {'segment': {'number': n, 'multiplier': m}}
+        self.assertEqual([engine.field_key(seg(*x)) for x in ((20, 3), (25, 2), (25, 1), (0, 0), (7, 1), (19, 2))],
+                         ['t20', 'd25', 's25', 'miss', 's7', 'd19'])
+        self.assertIsNone(engine.field_key(seg(25, 3)))
+        self.assertIsNone(engine.field_key({'points': 60}))
+
+    def test_field_effect_per_dart(self):
+        self.c['effects']['field_t20'] = 'solid|gold1|d1'
+        self.assertEqual(self.feed([(20, 3)]), 'field_t20')
+        self.assertIsNone(self.feed([(20, 3)]))  # same dart again
+        self.assertIsNone(self.feed([(20, 3), (19, 3)]))  # t19 has no effect
+        self.assertEqual(self.feed([(20, 3), (19, 3), (20, 3)]), 'score_140_179')  # 60 + 57 + 60 = 177
+
+    def test_combo_beats_score_and_score_beats_field(self):
+        self.c['effects']['field_t20'] = 'solid|gold1|d1'
+        self.c['effects']['combo_t20_t20_t20'] = 'rainbow|d3'
+        self.feed([(20, 3)], tid='c1'); self.feed([(20, 3)] * 2, tid='c1')
+        self.assertEqual(self.feed([(20, 3)] * 3, tid='c1'), 'combo_t20_t20_t20')
+        del self.c['effects']['combo_t20_t20_t20']
+        self.feed([(20, 3)], tid='c2'); self.feed([(20, 3)] * 2, tid='c2')
+        self.assertEqual(self.feed([(20, 3)] * 3, tid='c2'), 'score_180')
+
+    def test_combo_in_any_order_and_field_on_third_dart_without_score(self):
+        self.c['effects']['combo_d25_s20_t1'] = 'blink|red1'
+        self.feed([(1, 3)], tid='c3'); self.feed([(1, 3), (25, 2)], tid='c3')
+        self.assertEqual(self.feed([(1, 3), (25, 2), (20, 1)], tid='c3'), 'combo_d25_s20_t1')
+        self.c['effects']['field_s1'] = 'solid'
+        self.feed([(1, 1)], tid='c4'); self.feed([(1, 1), (1, 1)], tid='c4')
+        self.assertEqual(self.feed([(1, 1)] * 3, tid='c4'), 'field_s1')  # 3 has no score effect
+
+    def test_field_and_combo_keys_validated(self):
+        for key, ok in (('field_t20', True), ('field_d25', True), ('field_s25', True), ('field_miss', True),
+                        ('field_t25', False), ('field_t21', False), ('combo_d25_s20_t1', True),
+                        ('combo_t1_s20_d25', False), ('combo_t20_t20', False)):
+            with self.subTest(key=key):
+                c = copy.deepcopy(DEFAULT); c['effects'][key] = 'solid'
+                if ok:
+                    validate(c)
+                else:
+                    with self.assertRaises(ValueError):
+                        validate(c)

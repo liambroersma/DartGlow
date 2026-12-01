@@ -64,6 +64,9 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
+- **Field and combination effects.** The field of each dart is read from `segment.number` and
+  `segment.multiplier` in the match state; this is not yet confirmed on the board (the system
+  check shows `field=…` per update), nor whether short effects disturb dart detection.
 - **Effects without Darts-WLED.** The owner confirmed on the Pi that score, bust and win
   animations play in X01 with DartGlow's own engine (match-state route). Not yet confirmed: other
   game modes, the update that removes the old Darts-WLED service, and rollback to a release that

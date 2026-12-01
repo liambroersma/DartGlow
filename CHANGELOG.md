@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Effects for single darts (triple 20, bullseye, outer bull, miss, any field) and for combinations of
+  three darts in one turn (liambroersma/DartGlow#3).
 - Own score ranges (for example 60–99) next to the standard ranges; exact scores win, and the
   narrowest overlapping range plays (liambroersma/DartGlow#4).
 - WLED presets and playlists can be chosen by name in the effect sheet (liambroersma/DartGlow#6).

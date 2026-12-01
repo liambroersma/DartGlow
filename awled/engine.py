@@ -66,6 +66,32 @@ def throw_points(throw):
     return None
 
 
+# A dartboard field: s1-s20, d1-d20, t1-t20, s25 (outer bull), d25 (bullseye) or miss.
+FIELD_PATTERN = r'(?:miss|[sdt](?:[1-9]|1[0-9]|20)|[sd]25)'
+
+
+def field_key(throw):
+    """The field one dart hit, from its Autodarts segment, or None when it is not reported."""
+    segment = throw.get('segment') if isinstance(throw, dict) else None
+    if not isinstance(segment, dict):
+        return None
+    n, m = number(segment.get('number')), number(segment.get('multiplier'))
+    if n is None or m is None:
+        return None
+    if n == 0 or m == 0:
+        return 'miss'
+    if n == 25 and m in (1, 2):
+        return 's25' if m == 1 else 'd25'
+    if 1 <= n <= 20 and m in (1, 2, 3):
+        return 'sdt'[m - 1] + str(n)
+    return None
+
+
+def combo_key(fields):
+    """Moment key for three fields in any order (sorted, as the web app stores it)."""
+    return 'combo_' + '_'.join(sorted(fields))
+
+
 def turn_points(turn):
     points = number(turn.get('points'))
     if points is not None:
@@ -77,9 +103,11 @@ def turn_points(turn):
 class MatchTracker:
     """Turns Autodarts match states into moments for this board's players.
 
-    Each moment fires once: a turn score after the third dart (X01), a bust, a won leg
-    (high finish when its last turn reaches the threshold) or a won match. The first state of
-    a match only sets the baseline, so reconnecting never replays an old moment."""
+    Each moment fires once: a field effect when a dart lands (field_t20, field_d25, ...), a
+    combination of three fields, a turn score after the third dart (X01), a bust, a won leg
+    (high finish when its last turn reaches the threshold) or a won match. At the third dart a
+    combination wins over a score, and a score over that dart's field. The first state of a
+    match only sets the baseline, so reconnecting never replays an old moment."""
 
     def __init__(self):
         self.match = None
@@ -116,6 +144,9 @@ class MatchTracker:
             x01 = 'x01' in str(state.get('variant', 'x01')).lower()
             busted = bool(turn.get('busted'))
             complete = len(throws) >= 3 and points is not None
+            fields = [field_key(t) for t in throws]
+            new_darts = [i for i in range(len(throws)) if (key, 'dart', i) not in self.done]
+            self.done.update((key, 'dart', i) for i in new_darts)
             if won:
                 # A winning turn plays its win, not also a score effect later.
                 self.done.update({(key, 'bust'), (key, 'score')})
@@ -130,9 +161,17 @@ class MatchTracker:
                 if busted and (key, 'bust') not in self.done:
                     self.done.add((key, 'bust'))
                     moment = 'bust' if effect_on(c, 'bust') else None
-                elif not busted and complete and x01 and (key, 'score') not in self.done:
+                elif not busted and complete and (key, 'score') not in self.done:
                     self.done.add((key, 'score'))
-                    moment = score_moment(points, c)
+                    combo = combo_key(fields[:3]) if None not in fields[:3] else None
+                    if combo and effect_on(c, combo):
+                        moment = combo
+                    elif x01:
+                        moment = score_moment(points, c)
+                if moment is None and not busted and new_darts:
+                    field = fields[new_darts[-1]]
+                    if field and effect_on(c, 'field_' + field):
+                        moment = 'field_' + field
         if won and moment is None:
             moment = won if effect_on(c, won) else None
         return moment
@@ -210,7 +249,8 @@ def describe(state, board_id):
     throws = turn.get('throws') if isinstance(turn.get('throws'), list) else []
     parts = [f"variant={str(state.get('variant'))[:12]}", f"player={state.get('player')}", f"own={own}",
              f"turns={len(turns)}", f"throws={len(throws)}", f"points={turn_points(turn) if turn else None}",
-             f"busted={turn.get('busted')}", f"dart={throw_points(throws[-1]) if throws else None}"]
+             f"busted={turn.get('busted')}", f"dart={throw_points(throws[-1]) if throws else None}",
+             f"field={field_key(throws[-1]) if throws else None}"]
     for key in ('gameWinner', 'winner', 'leg', 'set', 'round'):
         if key in state and isinstance(state.get(key), (int, float, str)) and number(state.get(key)) is not None:
             parts.append(f'{key}={state.get(key)}')

@@ -99,6 +99,13 @@
       <div class="add"><label><span data-t>Add a score</span><input id="score" type="number" min="0" max="180" placeholder="0–180"></label><button id="addScore" type="button" data-t>Add</button></div>
       <div class="add range"><label><span data-t>Add a range: from</span><input id="rangeLow" type="number" min="0" max="180" placeholder="0–180"></label><label><span data-t>to</span><input id="rangeHigh" type="number" min="0" max="180" placeholder="0–180"></label><button id="addRange" type="button" data-t>Add</button></div>
       <p class="hint" data-t>An exact score wins over a range; when ranges overlap, the narrowest one plays.</p></div>
+    <div class="card"><h2 data-t>Darts and fields</h2>
+      <p data-t>Give a single dart its own effect, for example triple 20 or the bullseye, or a combination of three darts in one turn.</p>
+      <p class="hint" data-t>Your cameras also see the ring: keep these effects short and calm, or darts may be missed.</p>
+      <div id="fieldMoments" class="moments"></div>
+      <div class="add"><label><span data-t>Add a field</span><select id="fieldPick" aria-label="Field"></select></label><button id="addField" type="button" data-t>Add</button></div>
+      <div class="add combo"><label><span data-t>Add a combination of three darts</span><span class="trio"><select id="comboA" aria-label="First dart"></select><select id="comboB" aria-label="Second dart"></select><select id="comboC" aria-label="Third dart"></select></span></label><button id="addCombo" type="button" data-t>Add</button></div>
+    </div>
     <div class="card"><h2 data-t>Start-up animation</h2><p data-t>Plays while your board is starting.</p><div id="bootMoment" class="moments"></div></div>
   </section>
 

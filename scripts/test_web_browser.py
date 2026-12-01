@@ -154,6 +154,15 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Close color picker').click()
             page.get_by_role('button',name='Done').click()
             page.screenshot(path=str(shots/'effects.png'),full_page=True)
+            # Darts and fields: a field and a combination of three darts.
+            page.locator('#addField').click()
+            expect(page.locator('#sheetTitle')).to_have_text('Triple 20')
+            page.get_by_role('button',name='Done').click()
+            expect(page.get_by_role('button',name='Triple 20: Steady · Gold · 1 s')).to_be_visible()
+            page.locator('#comboA').select_option('d25');page.locator('#comboB').select_option('t20');page.locator('#comboC').select_option('s1')
+            page.locator('#addCombo').click()
+            expect(page.locator('#sheetTitle')).to_have_text('Combination: Bullseye · Single 1 · Triple 20')
+            page.get_by_role('button',name='Done').click()
             # A score range of your own.
             page.locator('#rangeLow').fill('60');page.locator('#rangeHigh').fill('99');page.locator('#addRange').click()
             expect(page.locator('#sheetTitle')).to_have_text('Score 60–99')
@@ -181,6 +190,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#savebar')).to_be_hidden()
             assert settings['effects']['score_42']=='blink|red1|d5' and settings['effects']['bust']=='ps|1 ps|2'
             assert settings['effects']['match_won']=='ps|2|d5' and settings['effects']['range_60_99']=='running|blue'
+            assert settings['effects']['field_t20']=='solid|gold1|d1' and settings['effects']['combo_d25_s1_t20']=='rainbow|d3'
             assert settings['effects']['score_26']=='off' and settings['high_finish_min']==120
             assert settings['effect_duration']==5 and settings['boot_intensity']==220 and settings['boot_color']==[255,0,0]
             assert settings['dart_pulse'] is True and settings['colors']['GROEN']!=DEFAULT['colors']['GROEN']

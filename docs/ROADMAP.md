@@ -14,7 +14,7 @@ Nothing here is promised for a date; order within a group is a suggestion.
 
 ## Effects
 
-- **Per-dart and per-field effects.** ([#3](https://github.com/liambroersma/DartGlow/issues/3)) For example triple 20, bullseye or a specific double, and
+- ~~**Per-dart and per-field effects.**~~ ([#3](https://github.com/liambroersma/DartGlow/issues/3)) Done: effects for a single field and for
   combinations of three fields in one turn.
 - ~~**Configurable score ranges.**~~ ([#4](https://github.com/liambroersma/DartGlow/issues/4)) Done: add your own ranges next to 100–139 and 140–179.
 - **Other game modes.** ([#5](https://github.com/liambroersma/DartGlow/issues/5)) Score effects for Cricket and other modes, and confirmed bust/win effects there.

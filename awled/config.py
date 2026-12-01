@@ -87,6 +87,11 @@ def validate(c, ready=False):
         span=re.fullmatch(r'range_(\d{1,3})_(\d{1,3})',event)
         if exact and int(exact[1])<=180: continue
         if span and int(span[1])<=int(span[2])<=180: continue
+        # A field (field_t20, field_d25, field_miss) or three fields in sorted order (combo_...).
+        field=r'(?:miss|[sdt](?:[1-9]|1[0-9]|20)|[sd]25)'
+        if re.fullmatch(rf'field_{field}',event): continue
+        combo=re.fullmatch(rf'combo_({field})_({field})_({field})',event)
+        if combo and list(combo.groups())==sorted(combo.groups()): continue
         raise ValueError('Use a score from 0 to 180, or a range whose first score is not higher than the second')
     for s in [c["boot_effect"], *c["effects"].values()]:
         if not isinstance(s,str) or not 1<=len(s)<=200 or any(ord(x)<32 for x in s) or s.startswith('-'):

@@ -42,8 +42,17 @@ const colorNames = {
 const momentNames = {score_0: 'No score (0)', score_26: 'Score 26', score_100_139: 'Score 100–139',
   score_140_179: 'Score 140–179', score_180: '180!', high_finish: 'High finish', bust: 'Bust',
   game_won: 'Game won', match_won: 'Match won'};
+function fieldName(f) {
+  if (f === 'miss') return t('Miss');
+  if (f === 'd25') return t('Bullseye');
+  if (f === 's25') return t('Outer bull');
+  return t({t: 'Triple {n}', d: 'Double {n}', s: 'Single {n}'}[f[0]], {n: f.slice(1)});
+}
+const isDartMoment = key => /^(field|combo)_/.test(key);
 function momentLabel(key) {
   if (key in momentNames) return t(momentNames[key]);
+  if (key.startsWith('field_')) return fieldName(key.slice(6));
+  if (key.startsWith('combo_')) return t('Combination: {fields}', {fields: key.slice(6).split('_').map(fieldName).join(' · ')});
   const span = /^range_(\d+)_(\d+)$/.exec(key);
   return span ? t('Score {low}–{high}', {low: span[1], high: span[2]}) : t('Score {n}', {n: key.slice(6)});
 }
@@ -326,7 +335,10 @@ function renderEffects() {
   const durations = [[2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
   if (!durations.some(([v]) => v === config.effect_duration)) durations.push([config.effect_duration, config.effect_duration + ' s']);
   segmented($('defaultDuration'), durations, config.effect_duration, v => { config.effect_duration = v; changed(); renderEffects(); });
-  $('effects').replaceChildren(...Object.entries(config.effects).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  const entries = Object.entries(config.effects);
+  $('effects').replaceChildren(...entries.filter(([key]) => !isDartMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  $('fieldMoments').replaceChildren(...entries.filter(([key]) => isDartMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  for (const id of ['fieldPick', 'comboA', 'comboB', 'comboC']) fillFieldSelect($(id));
   $('bootMoment').replaceChildren(momentRow('boot', config.boot_effect, () => openSheet('boot')));
 }
 $('addScore').onclick = () => {
@@ -334,6 +346,25 @@ $('addScore').onclick = () => {
   if (!value || !Number.isInteger(n) || n < 0 || n > 180) return notice(t('Enter a score from 0 to 180.'), true);
   if ('score_' + n in config.effects) return notice(t('This score already has an effect.'), true);
   config.effects['score_' + n] = 'rainbow|d6'; $('score').value = ''; renderEffects(); changed(); openSheet('score_' + n);
+};
+function fillFieldSelect(select) {
+  const keep = select.value || 't20';
+  const group = (label, fields) => { const g = element('optgroup'); g.label = label;
+    g.append(...fields.map(f => { const o = element('option', fieldName(f)); o.value = f; return o; })); return g; };
+  const nums = Array.from({length: 20}, (_, i) => 20 - i);
+  select.replaceChildren(group(t('Triples'), nums.map(n => 't' + n)), group(t('Doubles'), nums.map(n => 'd' + n)),
+    group(t('Singles'), nums.map(n => 's' + n)), group(t('Bull'), ['d25', 's25']), group(t('Miss'), ['miss']));
+  select.value = keep;
+}
+$('addField').onclick = () => {
+  const key = 'field_' + $('fieldPick').value;
+  if (key in config.effects) return notice(t('This field already has an effect.'), true);
+  config.effects[key] = 'solid|gold1|d1'; renderEffects(); changed(); openSheet(key);
+};
+$('addCombo').onclick = () => {
+  const key = 'combo_' + ['comboA', 'comboB', 'comboC'].map(id => $(id).value).sort().join('_');
+  if (key in config.effects) return notice(t('This combination already has an effect.'), true);
+  config.effects[key] = 'rainbow|d3'; renderEffects(); changed(); openSheet(key);
 };
 $('addRange').onclick = () => {
   const low = Number($('rangeLow').value), high = Number($('rangeHigh').value);

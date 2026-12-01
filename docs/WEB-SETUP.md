@@ -81,6 +81,13 @@ stored as `range_60_99`). An exact score wins over a range; when ranges overlap,
 The standard ranges 100–139 and 140–179 can be switched off with *No effect*; added scores and
 ranges can be removed.
 
+**Darts and fields** gives a single dart its own effect (stored as `field_t20`, `field_d25` for the
+bullseye, `field_s25` for the outer bull, `field_miss`), or a combination of three darts in one turn
+in any order (`combo_d25_s1_t20`, fields sorted). They play during your own turn when the dart lands.
+At the third dart a combination wins over a score, and a score over that dart's field. The board's
+cameras also see the ring, so keep these effects short and calm. The field comes from the Autodarts
+match state (`segment.number` and `segment.multiplier`); the system check shows it as `field=…`.
+
 At the top of the Effects tab, **Standard length** (2/3/5/8 s) sets how long a moment plays when
 it has no length of its own (`effect_duration`). The sheet for a moment offers:
 
