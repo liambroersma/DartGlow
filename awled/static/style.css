@@ -118,6 +118,8 @@ dialog .actions{position:sticky;bottom:-24px;background:var(--panel);padding:12p
 details summary{cursor:pointer;font-weight:700;font-size:18px}details[open] summary{margin-bottom:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);padding:16px;border-radius:12px;font-size:14px}
 .changes{color:var(--muted);padding-left:20px;margin:4px 0 8px}.changes li{margin:3px 0}
+#rollbackWrap{margin-top:18px;border-top:1px solid var(--border);padding-top:12px}
+#rollbackWrap summary{font-size:14px;font-weight:600;color:var(--muted)}#rollbackWrap[open] summary{color:var(--text)}
 p.status{color:var(--text);font-weight:600}
 .credits{padding-left:20px;color:var(--muted)}.credits li{margin:6px 0}.credits a{color:var(--text);font-weight:600}
 .devicename:empty{display:none}
