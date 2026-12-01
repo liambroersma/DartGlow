@@ -1,0 +1,48 @@
+{
+  "checked": "2026-12-01",
+  "redistribution": "No explicit redistribution license found; binaries are not bundled.",
+  "components": {
+    "darts-caller": {
+      "repo": "Peschi90/darts-caller",
+      "tag": "v3.0.1.15",
+      "prerelease": false,
+      "release_url": "https://github.com/Peschi90/darts-caller/releases/tag/v3.0.1.15",
+      "assets": {
+        "arm64": {
+          "url": "https://github.com/Peschi90/darts-caller/releases/download/v3.0.1.15/darts-caller-arm64",
+          "sha256": "22c4c35ae189e867be87ff0bd676c6f77d36d7ea8d44bb77b56b0751ef0e0c11"
+        },
+        "amd64": {
+          "url": "https://github.com/Peschi90/darts-caller/releases/download/v3.0.1.15/darts-caller",
+          "sha256": "6fb22fc1ea47221352d4456ab82e0f5fbccbbbb99f43323c5542d19f6930efc9"
+        }
+      }
+    },
+    "darts-wled": {
+      "repo": "Peschi90/darts-wled",
+      "tag": "b2.0.1.8",
+      "prerelease": true,
+      "release_url": "https://github.com/Peschi90/darts-wled/releases/tag/b2.0.1.8",
+      "assets": {
+        "arm64": {
+          "url": "https://github.com/Peschi90/darts-wled/releases/download/b2.0.1.8/darts-wled-arm64",
+          "sha256": "1c8cadb253c596dc9c79bbf4e16d8f8170d83eedf50176b860436f2787702ea5"
+        },
+        "amd64": {
+          "url": "https://github.com/Peschi90/darts-wled/releases/download/b2.0.1.8/darts-wled",
+          "sha256": "25a21c7596d678d5f0877b2630934d42329329c386d5575a7718ce98171eea28"
+        }
+      },
+      "manifests": {
+        "arm64": {
+          "url": "https://github.com/Peschi90/darts-wled/releases/download/b2.0.1.8/manifest.sig.json-darts-wled-arm64",
+          "sha256": "f36470d7d967c6d383ac53cc205603e339f93430761eef50a0e075f54bcee1e6"
+        },
+        "amd64": {
+          "url": "https://github.com/Peschi90/darts-wled/releases/download/b2.0.1.8/manifest.sig.json-darts-wled",
+          "sha256": "c2b99a53f0b3cb1af8674fea47dc9d49c0dbede473a35f77c2e5b225adc53ac3"
+        }
+      }
+    }
+  }
+}
