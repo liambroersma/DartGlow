@@ -57,6 +57,9 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
 
 ## Not separately confirmed on hardware
 
+- Web setup through an actual SSH tunnel, color wheel, draft previews and state recovery
+  on physical WLED. Browser CI uses a simulated board and cannot prove hardware behavior.
+
 - A fully clean installation without existing tokens/media; a valid voice pack is required.
 - Fresh OAuth device login and forced token renewal.
 - Every normal takeout, status, score, bust, win and high-finish animation.

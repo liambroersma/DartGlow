@@ -7,3 +7,4 @@ config.json
 *.zip
 bin/
 state/
+test-artifacts/

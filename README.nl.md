@@ -47,6 +47,13 @@ Start `install.sh` niet met sudo. `--deps` installeert benodigde systeempakkette
 
 ## Menu
 
+Er is ook **[websetup met kleurenwiel en testknoppen](docs/WEB-SETUP.md)**.
+Start `~/.local/bin/autodarts-wled web`, of kies menuoptie **12 — Web setup**.
+Open op je pc een SSH-tunnel met `ssh -N -L 8089:127.0.0.1:8089 <gebruiker>@<pi-ip>`
+(vervang de placeholders door je eigen gegevens). Open daarna de volledige sessielink
+uit de Pi-terminal in je pc-browser. Laat beide terminals open. De sessielink is prive.
+De webinterface is Engels; instellingen worden gedeeld met het terminalmenu.
+
 Open `~/.local/bin/autodarts-wled`:
 
 1. **Setup / all settings**: WLED IP, Board UUID en instellingen. `led_count=0` is autodetect.
@@ -60,6 +67,7 @@ Open `~/.local/bin/autodarts-wled`:
 9. **Roll back to previous software version**: vorige software en instellingen herstellen.
 10. **Uninstall**: typ **REMOVE**; eigen services/menu weg, instellingen/media/tokens behouden.
 11. **Import caller media**: bestaande voice-packs en optioneel media-shared kopiëren.
+12. **Web setup**: alle instellingen, kleurenwiel, RGB/hex, LED-detectie en effecttests in de browser.
 
 Voor een nieuwe Autodarts-login: start na setup de services, open `https://<PI-IP>:8079`
 op je eigen netwerk en volg de device-login. Controleer dat je jouw Pi bezoekt en deel

@@ -44,8 +44,10 @@ def effect_payload(c,event):
             'fx':fx,'sx':c['boot_speed'],'ix':c['boot_intensity'],'frz':False,
             'col':colors or [c['colors']['PAARS'],[0,0,0],[0,0,0]]}]}
 
-def preview(event):
-    c=load(ready=True)
+def preview(event, settings=None):
+    c=load(ready=True) if settings is None else validate(copy.deepcopy(settings), ready=True)
+    if color_key(event) not in [*c['colors'], *c['effects'], 'boot']:
+        raise ValueError('Unknown event')
     payload=effect_payload(c,event)  # preflight before stopping anything
     original=wled(c,'state')
     active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
@@ -89,7 +91,7 @@ def edit():
 def menu():
     linux.supported()
     while True:
-        print('\nAutodarts WLED FINAL V3.1\n1 Setup / all settings\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n0 Exit')
+        print('\nAutodarts WLED FINAL V3.1\n1 Setup / all settings\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web setup\n0 Exit')
         try:
             choice=input('Choice: ').strip()
             if choice=='0':return
@@ -107,6 +109,9 @@ def menu():
                 print('Start the services after setup. Open https://<PI-IP>:8079 on your local network.\nFollow the Autodarts device login banner. Caller manages its own tokens.\nFor a local self-signed certificate, verify that you are visiting your own Pi.\nDo not share tokens or the temporary login code. Existing tokens are preserved.')
             elif choice=='8':save(load(CONFIG.with_name('config.previous.json'))); print('Restored; select Start/restart.')
             elif choice=='9':linux.rollback()
+            elif choice=='12':
+                from .web import main
+                main()
             elif choice=='11':
                 from .media import import_media
                 if linux.ctl('is-active','--quiet','awled-caller.service',check=False).returncode==0:
@@ -123,4 +128,7 @@ def menu():
 
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='diagnostics':diagnostics()
+    elif len(sys.argv)>1 and sys.argv[1]=='web':
+        from .web import main
+        main()
     else:menu()

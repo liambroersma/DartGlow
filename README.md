@@ -89,6 +89,10 @@ system packages and the optional boot/shutdown setup, not to run the integration
 
 ## Set up and test
 
+Prefer a browser? **[Open Web setup](docs/WEB-SETUP.md)** for a color wheel, RGB/hex
+controls, per-event test buttons, all configuration fields, LED detection and diagnostics.
+It shares settings with the terminal menu and runs temporarily through an SSH tunnel.
+
 ```bash
 ~/.local/bin/autodarts-wled
 ```
@@ -154,6 +158,7 @@ because other services may use it. See [operations](docs/OPERATIONS.md) for reco
 ## Documentation and validation
 
 - [Operations, migration and recovery](docs/OPERATIONS.md)
+- [Web setup and color/effect testing](docs/WEB-SETUP.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)
 - [Upstream versions and distribution rights](docs/UPSTREAM.md)
 - [Tests and unverified hardware scenarios](docs/TESTING.md)

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — local web setup
+
+- Temporary loopback web setup via an SSH tunnel and random session capability.
+- Color wheel, accessible sliders, RGB/hex input, draft preview and all configuration fields.
+- LED detection, WLED effect suggestions, per-event tests, diagnostics and service controls.
+- Previous-settings backup, stale-write rejection and serialized operations.
+- HTTP security tests and a simulated-board Chromium smoke test with screenshot artifacts.
+- Per-dart pulse remains a planned feature; no placeholder toggle changes runtime behavior.
+
 ## Unreleased — English interface and GitHub installation
 
 - English default README, documentation, menu prompts, diagnostics and integration logs.
