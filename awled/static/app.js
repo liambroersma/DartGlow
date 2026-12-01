@@ -563,6 +563,41 @@ $('passwordForm').onsubmit = e => { e.preventDefault();
     $('oldPassword').value = $('newPassword').value = ''; notice(t('Password changed. Other browsers are signed out.')); });
 };
 
+// ---------- updates ----------
+function showUpdate(d) {
+  $('updateStatus').hidden = false;
+  $('updateStatus').textContent = d.blocked ? t('The downloaded DartGlow files were changed by hand, so updating here is not possible.')
+    : d.available ? t('{n} update(s) available:', {n: d.available}) : t('DartGlow is up to date.');
+  $('updateChanges').hidden = !d.available;
+  $('updateChanges').replaceChildren(...(d.changes || []).map(c => element('li', c)));
+  $('installUpdate').hidden = !d.available || d.blocked;
+  $('rollbackWrap').hidden = !d.can_roll_back;
+}
+$('checkUpdates').onclick = () => operation(async () => { showUpdate(await api('updates')); notice(''); }, 'Checking for updates…');
+async function watchJob() {
+  // The web app restarts during an update or rollback; failed requests just mean "still busy".
+  for (let i = 0; i < 300; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const s = await api('update_status');
+      $('updateStatus').hidden = false;
+      $('updateStatus').textContent = s.last ? t('Working: {step}', {step: s.last}) : t('Working…');
+      if (s.done && !s.running) {
+        if (s.ok) { notice(t('Done. The page reloads now.')); setTimeout(() => location.reload(), 1500); }
+        else notice(t('It did not finish. The version you had keeps running. Last message: {step}', {step: s.last}), true);
+        return;
+      }
+    } catch (e) { /* restarting */ }
+  }
+}
+function startJob(action) {
+  if (isDirty()) return notice(t('Save or discard your changes first.'), true);
+  $('installUpdate').hidden = true;
+  return operation(async () => { notice(serverText((await api(action)).message)); }).then(watchJob);
+}
+$('installUpdate').onclick = () => startJob('update');
+$('rollback').onclick = () => { if (confirm(t('Go back to the previous version of DartGlow?'))) startJob('rollback'); };
+
 // ---------- color picker ----------
 function toRgb(h, s, v) { s /= 100; v /= 100; const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; }
 function toHsv(rgb) { const [r, g, b] = rgb.map(v => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min; let h = 0; if (d) { h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; } return [h, max ? d / max * 100 : 0, max * 100]; }

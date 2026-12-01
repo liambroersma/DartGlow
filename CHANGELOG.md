@@ -2,6 +2,8 @@
 
 ## Unreleased — DartGlow
 
+- Updates and going back to the previous version from the web app (*Maintenance → Updates*);
+  part of liambroersma/DartGlow#10. Existing installations update once in the terminal first.
 - Cricket: effects per number of marks in one turn; fields, combinations and wins already play in
   every game mode (liambroersma/DartGlow#5).
 - Player colors match names regardless of capitals (Autodarts shows names in capitals). WLED

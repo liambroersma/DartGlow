@@ -37,6 +37,11 @@ def simulated(action,body):
     if action=='diagnostics':return {'message':'WLED : reachable\nLEDs : 153'}
     if action=='previous':return {'config':DEFAULT}
     if action=='start':state['running']=True;return {'message':'Your lights are running with the saved settings.'}
+    if action=='updates':return {'available':2,'changes':['Add presets','Fix ranges'],'blocked':False,'can_roll_back':True,'running':False}
+    if action=='update':state['job']=0;return {'message':'Updating… This takes a minute or two. The page reconnects by itself.'}
+    if action=='update_status':
+        state['job']=state.get('job',0)+1
+        return {'running':state['job']<2,'done':state['job']>=2,'ok':True,'last':'DartGlow is ready.'}
     if action=='stop':state['running']=False;return {'message':'Paused.'}
     raise ValueError(action)
 
@@ -238,6 +243,15 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Start lights').click()
             expect(page.locator('#headTitle')).to_have_text('Your board is ready')
             page.screenshot(path=str(shots/'web-desktop.png'),full_page=True)
+            # Updates from the web app.
+            page.get_by_role('tab',name='Maintenance').click()
+            page.get_by_role('button',name='Check for updates').click()
+            expect(page.locator('#updateStatus')).to_have_text('2 update(s) available:')
+            expect(page.locator('#updateChanges li')).to_have_count(2)
+            expect(page.locator('#rollbackWrap')).to_be_visible()
+            page.get_by_role('button',name='Install update').click()
+            expect(page.locator('#notice')).to_contain_text('Done. The page reloads now.',timeout=15000)
+            page.wait_for_load_state()
             # The browser stays signed in after a reload.
             page.reload();expect(page.locator('#app')).to_be_visible()
             page.set_viewport_size({'width':390,'height':844})

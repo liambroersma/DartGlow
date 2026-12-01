@@ -197,6 +197,7 @@ def install(source,download_ok=False):
         release=ROOT/'releases'/fingerprint[:20]
         if old and (old/'source.digest').exists() and (old/'source.digest').read_text()==fingerprint and (old/'complete').exists():
             write_units(c); create_launcher(); start_web(); ensure_boot()
+            record_source(source)
             print('This version is already installed; settings preserved.'); welcome(); return
         if release.exists():
             # Keep earlier rollback targets; a reapplied release gets a new attempt directory.
@@ -253,7 +254,11 @@ def install(source,download_ok=False):
             shutil.rmtree(release)
             if old and active: ctl('start',*active)
             raise
-        start_web(); ensure_boot(); welcome()
+        record_source(source); start_web(); ensure_boot(); welcome()
+
+def record_source(source):
+    """Remember the folder the installer ran from, so the web app can update from it later."""
+    (ROOT/'source-path').write_text(str(source)+'\n')
 
 def start_web():
     ctl('enable',WEB_UNIT,check=False)

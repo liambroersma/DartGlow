@@ -116,6 +116,11 @@ subtle. The overview tells you whether your board reports single darts.
 
 ## Update
 
+**Easiest:** in the web app, *Maintenance → Check for updates → Install update*. It shows what changes
+first, and *Go back to the previous version* is there if an update causes problems.
+
+In the terminal instead:
+
 On your Autodarts computer, look at what changed first, then apply it:
 
 ```bash

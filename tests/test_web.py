@@ -158,6 +158,12 @@ class WebSecurityTests(unittest.TestCase):
         self.assertEqual(status,503)
         self.assertNotIn(b'secret token',body)
 
+    def test_update_status_readable_while_installer_holds_the_lock(self):
+        self.pair()
+        self.stack.enter_context(patch.object(web.linux,'locked',side_effect=BlockingIOError))
+        self.assertEqual(self.request('/api/update_status')[0],200)
+        self.assertEqual(self.request('/api/config')[0],409)
+
     def test_overlapping_operations_rejected(self):
         self.pair()
         entered=threading.Event();release=threading.Event()

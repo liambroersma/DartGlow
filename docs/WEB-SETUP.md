@@ -143,9 +143,23 @@ light services, captures the WLED state, shows the effect for three seconds and 
 and services in a `finally` block, also after failure. Avoid previews during a competitive game.
 Random choices between several codes only show in a real game.
 
+## Updates and going back
+
+*Maintenance → Updates* checks the git download DartGlow was installed from (the installer records
+its folder in `~/.local/share/autodarts-wled/source-path`): it fetches `origin main` and lists the
+new commit subjects. *Install update* fast-forwards that download and runs the normal installer
+(`--download-official`); *Go back to the previous version* runs the rollback. Both run in a
+separate transient user unit (`awled-update.service`), because they restart the web app; the page
+polls the progress from a private log (`update.log`, mode 0600) and reloads when done. Updating
+is refused when the download was changed by hand. A sudo step (start at boot) cannot run from the
+web app; it is only needed on a first installation.
+
+Installations from before this feature record the folder at their next terminal update, so update
+once in the terminal first.
+
 ## What still needs the terminal
 
-Importing your own voice pack (menu 11), updates, software rollback (9) and uninstall (10).
+Importing your own voice pack (menu 11) and uninstalling (10, it needs sudo).
 
 ## How effects are played
 

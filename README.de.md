@@ -115,6 +115,11 @@ einzelne Darts meldet.
 
 ## Aktualisieren
 
+**Am einfachsten:** in der Web-App über *Wartung → Nach Updates suchen → Update installieren*. Du
+siehst vorher, was sich ändert, und mit *Zur vorherigen Version zurück* nimmst du ein Update zurück.
+
+Oder im Terminal:
+
 Sieh dir auf deinem Autodarts-Computer zuerst die Änderungen an und wende sie dann an:
 
 ```bash

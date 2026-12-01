@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from . import access, cli, discover, linux, media, pulse
+from . import access, cli, discover, linux, media, pulse, updates
 from .config import CONFIG, DEFAULT, load, save, validate, led_count, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
@@ -28,7 +28,10 @@ COOKIE = 'awled_session'
 TOKENS = Path.home() / '.config/darts-caller/tokens.json'
 PUBLIC = ('session', 'pair', 'login')
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
-           'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop')
+           'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop',
+           'updates', 'update', 'rollback', 'update_status')
+# The installer takes the lock itself, and status must stay readable while it runs.
+NO_LOCK = ('update', 'rollback', 'update_status')
 
 
 def revision(settings):
@@ -94,6 +97,16 @@ def perform(action, body):
         return {'message': out.getvalue()}
     if action == 'discover':
         return {'devices': discover.scan()}
+    if action == 'updates':
+        return updates.check()
+    if action == 'update':
+        updates.start_update()
+        return {'message': 'Updating… This takes a minute or two. The page reconnects by itself.'}
+    if action == 'rollback':
+        updates.start_rollback()
+        return {'message': 'Going back to the previous version… The page reconnects by itself.'}
+    if action == 'update_status':
+        return updates.status()
     if action == 'start':
         linux.start()
         return {'message': 'Your lights are running with the saved settings.'}
@@ -320,8 +333,11 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             if not gate.acquire(blocking=False):
                 return self.respond(409, {'error': 'Another action is still running. Please wait a moment.'})
             try:
-                with linux.locked():
+                if action in NO_LOCK:
                     result = perform(action, body)
+                else:
+                    with linux.locked():
+                        result = perform(action, body)
                 self.respond(200, result)
             except BlockingIOError:
                 self.respond(409, {'error': 'An update is running on your Autodarts computer. Try again when it has finished.'})

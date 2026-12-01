@@ -64,6 +64,9 @@ sufficient to prove runtime operation; the corrected build worked on the tested 
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
+- **Updates from the web app.** Not yet run on the Pi: git fetch with the owner's GitHub sign-in
+  from the web service, the transient `awled-update.service`, the web app restarting during the
+  update, and rollback from the web app.
 - **Cricket.** Confirmed by the owner on the board: fields (`field=…`), the match win and effects
   per number of marks in a turn. Tactics uses the same marks logic but was not tested separately.
 - **Turn color per player.** Confirmed by the owner on the board. Autodarts shows player names in

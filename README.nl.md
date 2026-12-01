@@ -114,6 +114,11 @@ terwijl de puls aan staat, maak hem dan subtieler. Het overzicht laat zien of je
 
 ## Bijwerken
 
+**Het makkelijkst:** in de webapp via *Onderhoud → Zoek naar updates → Update installeren*. Je ziet
+eerst wat er verandert, en met *Terug naar de vorige versie* draai je een update terug als hij problemen geeft.
+
+Of via de terminal:
+
 Bekijk op je Autodarts-computer eerst wat er veranderd is en pas het daarna toe:
 
 ```bash

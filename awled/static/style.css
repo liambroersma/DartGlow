@@ -117,6 +117,8 @@ dialog .actions{position:sticky;bottom:-24px;background:var(--panel);padding:12p
 /* settings and maintenance */
 details summary{cursor:pointer;font-weight:700;font-size:18px}details[open] summary{margin-bottom:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);padding:16px;border-radius:12px;font-size:14px}
+.changes{color:var(--muted);padding-left:20px;margin:4px 0 8px}.changes li{margin:3px 0}
+p.status{color:var(--text);font-weight:600}
 .credits{padding-left:20px;color:var(--muted)}.credits li{margin:6px 0}.credits a{color:var(--text);font-weight:600}
 .devicename:empty{display:none}
 .swatchrow{display:flex;align-items:center;gap:14px}.swatchrow .swatch{flex:none;width:52px;height:52px}

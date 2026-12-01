@@ -127,11 +127,16 @@
   </section>
 
   <section data-panel="maintenance" class="panel" hidden>
+    <div class="card"><h2 data-t>Updates</h2><p data-t>Check whether a newer version of DartGlow is available. Your settings, password and voice stay as they are.</p>
+      <p id="updateStatus" class="status" role="status" hidden></p><ul id="updateChanges" class="changes" hidden></ul>
+      <div class="row"><button id="checkUpdates" type="button" data-t>Check for updates</button><button id="installUpdate" type="button" class="primary" hidden data-t>Install update</button></div>
+      <details id="rollbackWrap" hidden><summary data-t>Go back to the previous version</summary><p data-t>Only when an update causes problems. The settings you had with that version come back too.</p><button id="rollback" type="button" data-t>Go back to the previous version</button></details>
+    </div>
     <div class="card"><h2 data-t>Lights</h2><div class="row"><button id="start" type="button" data-t>Start lights</button><button id="stop" type="button" data-t>Pause lights</button></div></div>
     <div class="card"><h2 data-t>System check</h2><p data-t>Checks WLED, Autodarts and the light services. It shows no passwords or personal details.</p><button id="diagnostics" type="button" data-t>Run system check</button><pre id="report" hidden></pre></div>
     <div class="card"><h2 data-t>Settings</h2><p data-t>Both options load into the editor first; nothing changes until you choose Save &amp; apply.</p><div class="row"><button id="previous" type="button" data-t>Go back to previous settings</button><button id="defaults" type="button" data-t>Use standard colors and effects</button></div></div>
     <div class="card"><h2 data-t>Password</h2><form id="passwordForm" class="grid"><label><span data-t>Current password</span><input id="oldPassword" type="password" autocomplete="current-password" required></label><label><span data-t>New password</span><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><button type="submit" data-t>Change password</button></form><small data-t>Changing it signs out your other browsers.</small></div>
-    <div class="card"><h2 data-t>On your Autodarts computer</h2><p><span data-t>These steps still use a terminal on your Autodarts computer: import a voice pack (11), update, roll back (9) or uninstall (10). Run:</span> <code>~/.local/bin/autodarts-wled</code></p><p class="hint devicename"></p></div>
+    <div class="card"><h2 data-t>On your Autodarts computer</h2><p><span data-t>Only these steps still use a terminal on your Autodarts computer: importing your own voice pack (11) and uninstalling (10). Run:</span> <code>~/.local/bin/autodarts-wled</code></p><p class="hint devicename"></p></div>
     <div class="card"><h2 data-t>About DartGlow</h2><p data-t>DartGlow is an independent project. It is not made or endorsed by Autodarts, WLED or the maker of Darts-Caller. It works together with:</p>
       <ul class="credits">
         <li><a href="https://autodarts.io" target="_blank" rel="noopener noreferrer">Autodarts</a> <span data-t>recognizes your darts.</span></li>
