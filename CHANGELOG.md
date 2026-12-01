@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- Updates reuse the installed Darts-Caller/Darts-WLED files when their SHA256 matches the pinned
+  version, so unchanged upstream releases are not downloaded again. Temporary GitHub download
+  errors (5xx, 408, 429, 618 "jwt:expired", timeouts) are retried up to three times.
 - Optional own effect engine (*Settings → Who plays the effects → DartGlow*): an independent
   implementation that listens to Darts-Caller and plays effects without Darts-WLED, keeping status
   colors, dart pulse and boot animation. Default stays Darts-WLED until confirmed on hardware.

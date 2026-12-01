@@ -33,6 +33,35 @@ class DownloadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             linux.download({'url':'https://example.com/file','sha256':'0'*64},Path('unused'),'arm64','Peschi90/darts-wled','test')
 
+class DownloadRecoveryTests(unittest.TestCase):
+    ELF=b'\x7fELF\x02\x01'+b'\x00'*12+(183).to_bytes(2,'little')
+    def asset(self,data):
+        return {'url':'https://github.com/Peschi90/darts-wled/releases/download/test/darts-wled-arm64',
+                'sha256':hashlib.sha256(data).hexdigest()}
+    def run_download(self,responses):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as d,patch('urllib.request.build_opener') as builder,patch.object(linux.time,'sleep'):
+            builder.return_value.open.side_effect=responses
+            linux.download(self.asset(self.ELF),Path(d)/'binary','arm64','Peschi90/darts-wled','test')
+            return builder.return_value.open.call_count
+    def test_expired_github_link_is_retried(self):
+        import urllib.error
+        expired=urllib.error.HTTPError('https://release-assets.githubusercontent.com/x',618,'jwt:expired',{},None)
+        self.assertEqual(self.run_download([expired,io.BytesIO(self.ELF)]),2)
+    def test_missing_file_is_not_retried(self):
+        import urllib.error
+        missing=urllib.error.HTTPError('https://github.com/x',404,'Not Found',{},None)
+        with self.assertRaises(urllib.error.HTTPError):self.run_download([missing,io.BytesIO(self.ELF)])
+    def test_installed_copy_is_reused_only_when_hash_matches(self):
+        with tempfile.TemporaryDirectory() as d:
+            old=Path(d)/'old';old.write_bytes(self.ELF);new=Path(d)/'new'
+            with patch.object(linux,'download') as download:
+                self.assertEqual(linux.fetch(self.asset(self.ELF),new,'arm64','r','t',old),'reused')
+                download.assert_not_called();self.assertEqual(new.read_bytes(),self.ELF)
+                old.write_bytes(b'changed')
+                self.assertEqual(linux.fetch(self.asset(self.ELF),new,'arm64','r','t',old),'downloaded')
+                download.assert_called_once()
+
 class InstallerFailureTests(unittest.TestCase):
     def scenario(self,allow,download):
         with tempfile.TemporaryDirectory() as d,contextlib.ExitStack() as stack:

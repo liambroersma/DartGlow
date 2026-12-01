@@ -11,6 +11,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import uuid
 from .config import ROOT, CONFIG, load, save, validate, write_raw
@@ -113,14 +115,28 @@ def download(asset,destination,arch,repo,tag):
             if u.scheme!='https' or u.hostname not in ('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'):
                 raise ValueError('Unofficial download redirect')
             return super().redirect_request(req,fp,code,msg,headers,newurl)
-    h=hashlib.sha256(); size=0
     opener=urllib.request.build_opener(Redirect())
-    with opener.open(url,timeout=60) as response, destination.open('wb') as out:
-        while chunk:=response.read(1024*1024):
-            size+=len(chunk)
-            if size>250*1024*1024: raise ValueError('Binary is too large')
-            h.update(chunk); out.write(chunk)
-    if h.hexdigest()!=digest: raise ValueError('SHA256 mismatch; installation aborted')
+    def attempt():
+        h=hashlib.sha256(); size=0
+        with opener.open(url,timeout=60) as response, destination.open('wb') as out:
+            while chunk:=response.read(1024*1024):
+                size+=len(chunk)
+                if size>250*1024*1024: raise ValueError('Binary is too large')
+                h.update(chunk); out.write(chunk)
+        return h.hexdigest()
+    # GitHub's temporary download links sometimes fail (for example HTTP 618 "jwt:expired");
+    # a new request gets a new link. Hash and redirect checks are never retried.
+    for tries in range(1,4):
+        try:
+            received=attempt(); break
+        except urllib.error.HTTPError as e:
+            if tries==3 or not (e.code>=500 or e.code in (408,429)): raise
+            print(f'Download interrupted (HTTP {e.code}); retrying...',flush=True)
+        except (urllib.error.URLError,TimeoutError,ConnectionError) as e:
+            if tries==3: raise
+            print(f'Download interrupted ({type(e).__name__}); retrying...',flush=True)
+        time.sleep(3*tries)
+    if received!=digest: raise ValueError('SHA256 mismatch; installation aborted')
     if arch is None:
         value=json.loads(destination.read_text(encoding='utf-8-sig'))
         if not isinstance(value,dict) or not value: raise ValueError('Invalid upstream manifest')
@@ -131,6 +147,23 @@ def download(asset,destination,arch,repo,tag):
     if header[:6]!=b'\x7fELF\x02\x01' or int.from_bytes(header[18:20],'little')!=machine:
         raise ValueError('Binary does not match the expected Linux architecture')
     destination.chmod(0o700)
+
+def sha256_file(path):
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        while chunk:=f.read(1024*1024): h.update(chunk)
+    return h.hexdigest()
+
+def fetch(asset,destination,arch,repo,tag,previous=None):
+    """Reuse the running release's copy when it matches the pinned SHA256, otherwise download."""
+    digest=asset.get('sha256','')
+    if (previous is not None and re.fullmatch('[a-f0-9]{64}',digest) and previous.is_file()
+            and not previous.is_symlink() and sha256_file(previous)==digest):
+        shutil.copyfile(previous,destination)
+        destination.chmod(0o700 if arch else 0o600)
+        return 'reused'
+    download(asset,destination,arch,repo,tag)
+    return 'downloaded'
 
 def install(source,download_ok=False):
     arch=supported()
@@ -167,9 +200,11 @@ def install(source,download_ok=False):
             for name,item in manifest['components'].items():
                 component=stage/'bin'/name; component.mkdir()
                 executable=component/(name+('-arm64' if arch=='arm64' else ''))
-                download(item['assets'][arch],executable,arch,item['repo'],item['tag'])
+                before=old/'bin'/name if old else None
+                how=fetch(item['assets'][arch],executable,arch,item['repo'],item['tag'],before/executable.name if before else None)
                 if 'manifests' in item:
-                    download(item['manifests'][arch],component/'manifest.sig.json',None,item['repo'],item['tag'])
+                    fetch(item['manifests'][arch],component/'manifest.sig.json',None,item['repo'],item['tag'],before/'manifest.sig.json' if before else None)
+                print(f'{name}: {"verified copy of the installed version" if how=="reused" else "downloaded and verified"}',flush=True)
                 result=run('ldd',str(executable),capture_output=True,text=True,check=False)
                 if 'not found' in result.stdout+result.stderr:
                     raise RuntimeError(f'{name}: missing system libraries; run install.sh --deps')
