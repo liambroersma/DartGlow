@@ -113,7 +113,7 @@ def perform(action, body):
         linux.start()
         return {'message': 'Your lights are running with the saved settings.'}
     if action == 'stop':
-        linux.ctl('stop', *linux.UNITS, linux.SIGNIN_UNIT)
+        linux.ctl('stop', *linux.UNITS, linux.SIGNIN_UNIT, check=False)
         return {'message': 'Paused. Your lights stay off until you start them again.'}
     c = validate(body['config'], ready=action != 'save')
     if action == 'save':

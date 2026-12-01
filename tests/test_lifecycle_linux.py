@@ -31,7 +31,12 @@ class LifecycleTests(unittest.TestCase):
         self.stack.enter_context(patch.object(linux,'ensure_boot'))
         self.stack.enter_context(patch.object(linux,'load',return_value=copy.deepcopy(DEFAULT)))
         self.stack.enter_context(patch.object(linux,'save',side_effect=lambda c,p=None:(p or self.config).write_text(json.dumps(c))))
-        self.stack.enter_context(patch.object(linux,'ctl',return_value=subprocess.CompletedProcess([],3)))
+        def ctl(*args,check=True,**kw):
+            # Like systemctl: stopping a unit that has no file yet fails (exit 5) unless check=False.
+            if args[0]=='stop' and check and any(not (self.unitdir/u).exists() for u in args[1:]):
+                raise subprocess.CalledProcessError(5,['systemctl','--user',*args])
+            return subprocess.CompletedProcess([],3)
+        self.stack.enter_context(patch.object(linux,'ctl',side_effect=ctl))
         self.stack.enter_context(patch.object(linux,'run',return_value=subprocess.CompletedProcess([],0,'','')))
         self.stack.enter_context(patch.object(linux,'download',side_effect=lambda a,p,*args:p.write_bytes(b'fake checked binary')))
         self.stack.enter_context(patch.dict(sys.modules,{'aiohttp':types.ModuleType('aiohttp'),'requests':types.ModuleType('requests')}))
@@ -42,6 +47,12 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual((self.root/'current').resolve(),original)
         self.assertEqual(self.config.read_text(),'private settings marker')
         self.assertEqual(len(list((self.root/'releases').iterdir())),1)
+    def test_update_from_pre_rename_install_does_not_stop_missing_units(self):
+        linux.install(self.src,True)
+        for p in self.unitdir.iterdir(): p.unlink()  # only units under the old names, or none at all
+        (self.src/'changed.txt').write_text('new version')
+        linux.install(self.src,True)
+        self.assertTrue((self.unitdir/linux.LIGHTS_UNIT).exists())
     def test_failed_upgrade_restores_previous_release(self):
         linux.install(self.src,True);original=(self.root/'current').resolve()
         old_units={p.name:p.read_bytes() for p in self.unitdir.iterdir()}

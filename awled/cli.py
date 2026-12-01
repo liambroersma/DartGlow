@@ -145,7 +145,7 @@ def menu():
                 if event not in [*c['colors'],*c['effects'],'boot']:raise ValueError('Unknown event')
                 preview(event)
             elif choice=='4':linux.start()
-            elif choice=='5':linux.ctl('stop',*linux.UNITS,linux.SIGNIN_UNIT)
+            elif choice=='5':linux.ctl('stop',*linux.UNITS,linux.SIGNIN_UNIT,check=False)
             elif choice=='6':linux.enable_boot()
             elif choice=='7':
                 print('Start the services after setup. Open https://<PI-IP>:8079 on your local network.\nFollow the Autodarts device login banner. Caller manages its own tokens.\nFor a local self-signed certificate, verify that you are visiting your own Pi.\nDo not share tokens or the temporary login code. Existing tokens are preserved.')

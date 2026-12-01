@@ -301,7 +301,7 @@ def install(source,download_ok=False):
         running=[n for n in all_unit_names() if ctl('is-active','--quiet',n,check=False).returncode==0] if old else []
         active,enabled=light_state() if old else ([],[])
         try:
-            if old: ctl('stop',*UNITS,SIGNIN_UNIT)
+            if old: ctl('stop',*UNITS,SIGNIN_UNIT,check=False)  # new names may not exist yet
             switch(release); save(c); write_units(c)  # also retires units under their old names
             create_launcher()
             for folder in ('media','media-shared'): (ROOT/folder).mkdir(exist_ok=True)
@@ -384,7 +384,7 @@ def rollback():
         old_names=not code.exists() or 'dartglow-caller' not in code.read_text()
         named=legacy_unit if old_names else (lambda n:n)
         active,enabled=light_state()
-        ctl('stop',*UNITS,SIGNIN_UNIT)
+        ctl('stop',*UNITS,SIGNIN_UNIT,check=False)
         try:
             switch(old); write_raw(raw); write_units(c,legacy,old_names); create_launcher(old_names)
             extra=[LEGACY_EFFECTS_UNIT] if legacy else []
