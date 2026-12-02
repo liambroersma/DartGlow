@@ -11,7 +11,7 @@ def has_media():
 
 def require_media():
     if not has_media():
-        raise RuntimeError('No caller voice pack yet. In the terminal menu, choose 11 to import your voice pack folder.')
+        raise RuntimeError('No caller voice pack yet. Add one in the web app under Maintenance -> Caller voices.')
 
 def import_media(source,shared=False):
     source=Path(source).expanduser().resolve()

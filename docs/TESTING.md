@@ -85,6 +85,11 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 
 ## Not separately confirmed on hardware
 
+- **Caller voices in the web app.** Listing, removing, the one-time download request, the zip checks
+  (unsafe paths, links, size limits, no overwrite) and the upload over HTTP are covered by unit and
+  browser tests. Not yet confirmed on the Pi: Darts-Caller downloading the requested voices, an
+  uploaded pack showing up in the Caller page after its restart, and `-RL 0` picking from all voices.
+
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the
   same network, the owner saw the Pi send the status colors to the extra controller and change

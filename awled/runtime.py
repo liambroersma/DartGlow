@@ -7,13 +7,16 @@ import time
 from .config import ROOT, controller, load, wled
 from .media import has_media
 
-def arguments(kind,c):
+def arguments(kind,c,request=None):
     if kind=='caller':
         # Darts-Caller cannot start without a voice. Only when none is installed yet does it download
-        # one itself (-DL 1, English: -DLLA 1); otherwise nothing is downloaded on a restart.
-        download='0' if has_media() else '1'
+        # one itself (-DL 1, English: -DLLA 1); otherwise nothing is downloaded on a restart, unless
+        # "Download more voices" in the web app asked for it once (request: count and language).
+        if request: download,language=str(request['count']),str(request['language'])
+        else: download,language=('0' if has_media() else '1'),'1'
+        # -RL 0: the random voice is chosen from every installed voice, whatever its language.
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','0','-DL',download,'-DLLA','1','-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','0','-DL',download,'-DLLA',language,'-RL','0','-DEB','0','-MLA','0','-CBA','0']
     raise ValueError('Unknown upstream component')
 
 def main():
@@ -34,10 +37,12 @@ def main():
             if result.returncode==0 and result.stdout.strip()=='yes': break
             time.sleep(2)
         else: raise RuntimeError('Time is not synchronized; retry after NTP recovery')
+    from .voices import take_download_request
+    request=take_download_request() if kind=='caller' else None
     name={'caller':'darts-caller'}[kind]
     executable=name+('-arm64' if platform.machine()=='aarch64' else '')
     binary=ROOT/'current/bin'/name/executable
     os.chdir(binary.parent)
-    os.execv(str(binary),[str(binary),*arguments(kind,c)])
+    os.execv(str(binary),[str(binary),*arguments(kind,c,request)])
 
 if __name__=='__main__': main()

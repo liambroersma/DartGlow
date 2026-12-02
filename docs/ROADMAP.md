@@ -28,9 +28,9 @@ Nothing here is promised for a date; order within a group is a suggestion.
 
 - **Caller voice from the web app.** ([#9](https://github.com/liambroersma/DartGlow/issues/9)) A button that opens the caller page (https, port 8079), an
   optional "play on this computer's speakers" switch, and choosing the voice when several exist.
-- **No terminal after installation.** ([#10](https://github.com/liambroersma/DartGlow/issues/10)) Updates and going back to the previous version
-  are done in the web app. Still open: importing your own voice pack (uninstalling stays in the
-  terminal because it needs sudo).
+- ~~**No terminal after installation.**~~ ([#10](https://github.com/liambroersma/DartGlow/issues/10)) Done: updates, going back to the previous version and
+  caller voices (see, remove, download, upload a .zip) are in the web app. Uninstalling stays in the
+  terminal because it needs sudo.
 - ~~**Find the Board ID automatically.**~~ ([#11](https://github.com/liambroersma/DartGlow/issues/11)) Done: read from the board software on the same computer.
 
 ## Public release

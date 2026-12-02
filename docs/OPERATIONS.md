@@ -122,7 +122,8 @@ source checkout is optional and separate from uninstalling runtime services.
 
 ## Media and diagnostics
 
-Stop integration services with option 5, then import existing voice packs with option 11.
+Stop integration services with option 5, then import existing voice packs with option 11 (into an
+empty voice folder), or upload them later in the web app under *Maintenance → Caller voices*.
 Original V3.1 directories are typically `~/darts-tools/media` and `~/darts-tools/media-shared`.
 Tilde is expanded. Files are copied into the integration data directory without changing the
 source. An occupied destination is rejected. The presence check does not guarantee upstream

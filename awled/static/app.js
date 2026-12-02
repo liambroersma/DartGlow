@@ -220,6 +220,7 @@ function openTab(name) {
   document.querySelectorAll('[role=tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === name)));
   document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
   if (name === 'overview') refreshStatus();
+  if (name === 'maintenance' && !busy) loadVoices();
 }
 document.querySelectorAll('[role=tab]').forEach(tab => { tab.onclick = () => openTab(tab.dataset.tab); });
 
@@ -602,6 +603,49 @@ $('defaults').onclick = () => {
 $('passwordForm').onsubmit = e => { e.preventDefault();
   operation(async () => { await api('password', {old: $('oldPassword').value, new: $('newPassword').value});
     $('oldPassword').value = $('newPassword').value = ''; notice(t('Password changed. Other browsers are signed out.')); });
+};
+
+// ---------- caller voices ----------
+function renderVoices(d) {
+  $('voices').replaceChildren(...(d.voices.length ? d.voices.map(v => {
+    const row = element('div', '', 'player');
+    row.append(element('strong', v.name), element('small', t('{n} sounds · {mb} MB', {n: v.sounds, mb: v.megabytes})),
+      button(t('Remove'), () => {
+        if (!confirm(t('Remove the voice {name}? Its sound files are deleted from your Autodarts computer.', {name: v.name}))) return;
+        operation(async () => { notice(serverText((await api('voice_remove', {name: v.name})).message)); await loadVoices(true); });
+      }, 'link'));
+    return row;
+  }) : [element('p', t('No voice yet. The Caller downloads an English voice when your lights start.'), 'hint')]));
+  if (!$('voiceLanguage').options.length) {
+    $('voiceLanguage').replaceChildren(...Object.entries(d.languages).map(([code, name]) => {
+      const option = element('option', t(name)); option.value = code; return option;
+    }));
+    $('voiceLanguage').value = '1';
+  }
+}
+async function loadVoices(inside) {
+  const load = async () => renderVoices(await api('voices'));
+  return inside ? load() : operation(load);
+}
+$('chooseVoice').onclick = () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener');
+$('downloadVoices').onclick = () => operation(async () => {
+  const d = await api('voice_download', {count: Number($('voiceCount').value), language: Number($('voiceLanguage').value)});
+  notice(serverText(d.message));
+});
+$('uploadVoice').onclick = () => {
+  const file = $('voiceFile').files[0];
+  if (!file) return notice(t('Choose a .zip file first.'), true);
+  operation(async () => {
+    const r = await fetch('/api/voice_upload', {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/zip', 'X-Filename': encodeURIComponent(file.name)}, body: file});
+    let d = {};
+    try { d = await r.json(); } catch (e) { /* keep default message */ }
+    if (r.status === 401 && d.signin) show('loginView');
+    if (!r.ok) throw Error(serverText(d.error || 'Something went wrong. Please try again.'));
+    $('voiceFile').value = '';
+    notice(serverText(d.message));
+    await loadVoices(true);
+  }, 'Uploading your voice pack…');
 };
 
 // ---------- updates ----------

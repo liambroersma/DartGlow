@@ -162,7 +162,8 @@ once in the terminal first.
 
 ## What still needs the terminal
 
-Importing your own voice pack (menu 11) and uninstalling (10, it needs sudo).
+Only uninstalling (menu 10), because it needs sudo. Voice packs are handled in the web app
+(*Maintenance → Caller voices*); menu 11 still imports a folder into an empty voice folder.
 
 ## How effects are played
 
@@ -178,6 +179,19 @@ names).
 
 There is no setting. When no voice pack is installed yet, DartGlow starts Darts-Caller with
 `-DL 1 -DLLA 1`, so it downloads one (English) voice by itself; as soon as a voice exists it uses
-`-DL 0`, so restarts never add more. Your own voice pack can still be imported with menu option 11.
+`-DL 0`, so restarts never add more. *Maintenance → Caller voices* shows the installed voices and can:
+
+- **remove** one (its folder is deleted);
+- **download official voices** once: it asks Darts-Caller for 1, 3 or 5 voices it does not have yet in
+  the chosen language (`-DL`/`-DLLA` for that one start only; a `voice-download.json` request file
+  is used and deleted by the next Caller start);
+- **upload your own pack** as a .zip: one folder with .mp3/.wav sound files (or sound files at the top,
+  then the zip's name is the voice's name). Only sound files are unpacked; links, paths outside the
+  folder, more than 5000 entries, more than 300 MB uploaded or 600 MB unpacked are refused, and an
+  existing voice is never overwritten;
+- open the Caller page (`https://<computer>:8079`) to **choose** a voice, ban or favour one.
+
+Darts-Caller reads its voices when it starts, so each change restarts the Caller when it is running.
+It picks a random voice for each game from all installed voices (`-RL 0`, every language).
 The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
 computer's own speakers is off (`-LPB 0`, as in V3.1).

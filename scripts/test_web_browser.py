@@ -45,6 +45,16 @@ def simulated(action,body):
         state['job']=state.get('job',0)+1
         return {'running':state['job']<2,'done':state['job']>=2,'ok':True,'last':'DartGlow is ready.'}
     if action=='stop':state['running']=False;return {'message':'Paused.'}
+    if action=='voices':
+        return {'voices':[{'name':n,'sounds':120,'megabytes':4.2} for n in state.setdefault('voices',['en-US-Joey-Male-v3','nl-NL-Sam-Male'])],
+                'languages':{'0':'Every language','1':'English','6':'Dutch'},'caller':True}
+    if action=='voice_remove':state['voices'].remove(body['name']);return {'message':'Voice removed. The Caller restarts to load your voices.'}
+    if action=='voice_download':
+        state['download']=(body['count'],body['language'])
+        return {'message':'The Caller is downloading the voices now. They appear in the list in a few minutes.'}
+    if action=='voice_upload':
+        state['uploaded']=Path(body['path']).read_bytes();state['voices'].append('My-Voice')
+        return {'message':'Voice pack added. The Caller restarts to load your voices.','name':'My-Voice'}
     raise ValueError(action)
 
 with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effect=simulated),\
@@ -247,6 +257,21 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#voiceDownload')).to_have_count(0)  # no voice setting: automatic
             page.get_by_role('tab',name='Maintenance').click()
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
+            # Caller voices: list, remove (after confirming), download more, upload a zip.
+            expect(page.locator('#voices')).to_contain_text('nl-NL-Sam-Male')
+            page.once('dialog',lambda d:d.accept())
+            page.locator('#voices .player').filter(has_text='nl-NL-Sam-Male').get_by_role('button',name='Remove').click()
+            expect(page.locator('#notice')).to_contain_text('Voice removed')
+            expect(page.locator('#voices')).not_to_contain_text('nl-NL-Sam-Male')
+            page.locator('#voiceCount').select_option('3');page.locator('#voiceLanguage').select_option('6')
+            page.locator('#downloadVoices').click();expect(page.locator('#notice')).to_contain_text('downloading')
+            assert state['download']==(3,6)
+            page.locator('#uploadVoice').click();expect(page.locator('#notice')).to_contain_text('Choose a .zip file first')
+            page.locator('#voiceFile').set_input_files({'name':'My Voice.zip','mimeType':'application/zip','buffer':b'PK test zip'})
+            page.locator('#uploadVoice').click();expect(page.locator('#notice')).to_contain_text('Voice pack added')
+            expect(page.locator('#voices')).to_contain_text('My-Voice')
+            assert state['uploaded']==b'PK test zip'
+            page.screenshot(path=str(shots/'voices.png'),full_page=True)
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')
             expect(page.locator('.credits')).to_contain_text('Peschi90')
             page.locator('#diagnostics').click();expect(page.locator('#report')).to_contain_text('LEDs : 153')

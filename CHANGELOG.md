@@ -2,6 +2,10 @@
 
 ## Unreleased — DartGlow
 
+- Caller voices in the web app (*Maintenance → Caller voices*): see and remove installed voices,
+  download 1–5 official voices in a chosen language once, upload your own voice pack as a .zip, and
+  open the Caller page to choose one. The random voice is now picked from every installed voice, not
+  only English ones (liambroersma/DartGlow#10).
 - More Linux: besides Debian and Raspberry Pi OS, the installer supports Ubuntu 24.04/26.04,
   Fedora 43–45 and Arch Linux, installing dependencies with apt, dnf or pacman. Other systems are
   refused with a message that says why (liambroersma/DartGlow#2).

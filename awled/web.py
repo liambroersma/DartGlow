@@ -13,13 +13,15 @@ import ipaddress
 import json
 from pathlib import Path
 import socket
+import os
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from . import access, cli, discover, linux, media, pulse, updates
+from . import access, cli, discover, linux, media, pulse, updates, voices
 from .config import CONFIG, DEFAULT, controller, load, save, validate, led_count, local_board_id, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
@@ -29,7 +31,9 @@ TOKENS = Path.home() / '.config/darts-caller/tokens.json'
 PUBLIC = ('session', 'pair', 'login')
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
            'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop',
-           'updates', 'update', 'rollback', 'update_status', 'board')
+           'updates', 'update', 'rollback', 'update_status', 'board',
+           'voices', 'voice_remove', 'voice_download', 'voice_upload')
+UPLOAD = 'voice_upload'  # a zip as the request body instead of JSON
 # The installer takes the lock itself, and status must stay readable while it runs.
 NO_LOCK = ('update', 'rollback', 'update_status')
 
@@ -78,6 +82,24 @@ def status():
     return result
 
 
+def caller_running():
+    return linux.ctl('is-active', '--quiet', linux.CALLER_UNIT, check=False).returncode == 0
+
+
+def restart_caller():
+    # Darts-Caller reads its voices when it starts; only restart it when it is running.
+    if not caller_running():
+        return False
+    linux.ctl('restart', linux.CALLER_UNIT)
+    return True
+
+
+def restart_note(done):
+    if restart_caller():
+        return done + ' The Caller restarts to load your voices.'
+    return done + ' The Caller loads it the next time your lights start.'
+
+
 def save_checked(c, body):
     old = load()
     if body.get('revision') != revision(old):
@@ -117,6 +139,19 @@ def perform(action, body):
         return {'message': 'Going back to the previous version… The page reconnects by itself.'}
     if action == 'update_status':
         return updates.status()
+    if action == 'voices':
+        return {'voices': voices.list_voices(), 'languages': voices.LANGUAGES, 'caller': caller_running()}
+    if action == 'voice_remove':
+        voices.remove_voice(body.get('name'))
+        return {'message': restart_note('Voice removed.')}
+    if action == 'voice_download':
+        voices.request_download(body.get('count'), body.get('language'))
+        if restart_caller():
+            return {'message': 'The Caller is downloading the voices now. They appear in the list in a few minutes.'}
+        return {'message': 'The voices download the next time your lights start.'}
+    if action == UPLOAD:
+        added = voices.install_zip(body['path'], body['filename'])
+        return {'message': restart_note('Voice pack added.'), 'name': added['name']}
     if action == 'start':
         linux.start()
         return {'message': 'Your lights are running with the saved settings.'}
@@ -260,6 +295,32 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             name, mime = files[self.path]
             self.respond(200, (STATIC / name).read_bytes(), mime)
 
+        def read_upload(self):
+            # Streams the zip to a private temporary file; only after sign-in (checked first).
+            if self.headers.get('Content-Type') != 'application/zip' or self.headers.get('Transfer-Encoding'):
+                raise LookupError(415, 'Choose a .zip file.')
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                raise LookupError(400, 'Invalid request size')
+            if not 0 < size <= voices.MAX_UPLOAD:
+                raise LookupError(413, 'This file is too large for a voice pack (more than 300 MB).')
+            filename = urllib.parse.unquote(self.headers.get('X-Filename') or 'voice.zip')[:200]
+            linux.ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
+            handle, path = tempfile.mkstemp(prefix='.voice-upload-', suffix='.zip', dir=linux.ROOT)
+            try:
+                with os.fdopen(handle, 'wb') as out:
+                    while size > 0:
+                        chunk = self.rfile.read(min(size, 1 << 20))
+                        if not chunk:
+                            raise LookupError(400, 'The upload stopped. Try again.')
+                        out.write(chunk); size -= len(chunk)
+            except (LookupError, OSError, TimeoutError):
+                Path(path).unlink(missing_ok=True)
+                self.close_connection = True
+                raise LookupError(400, 'The upload stopped. Try again.')
+            return {'path': path, 'filename': filename}
+
         def read_body(self):
             if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
                 self.close_connection = True
@@ -327,6 +388,8 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             action = self.path.removeprefix('/api/')
             if self.path != '/api/' + action or action not in PUBLIC + PRIVATE:
                 return self.refuse(404, {'error': 'Unknown action'})
+            if action == UPLOAD:
+                return self.upload()
             try:
                 body = self.read_body()
             except LookupError as exc:
@@ -355,6 +418,30 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                 code, message = friendly(exc)
                 self.respond(code, {'error': message})
             finally:
+                gate.release()
+
+        def upload(self):
+            if not self.session():
+                return self.refuse(401, {'error': 'Please sign in again.', 'signin': True})
+            if not gate.acquire(blocking=False):
+                return self.refuse(409, {'error': 'Another action is still running. Please wait a moment.'})
+            body = None
+            try:
+                self.connection.settimeout(60)  # a phone on Wi-Fi can pause between parts
+                body = self.read_upload()
+                with linux.locked():
+                    self.respond(200, perform(UPLOAD, body))
+            except LookupError as exc:
+                self.close_connection = True
+                self.respond(exc.args[0], {'error': exc.args[1]})
+            except BlockingIOError:
+                self.respond(409, {'error': 'An update is running on your Autodarts computer. Try again when it has finished.'})
+            except Exception as exc:
+                code, message = friendly(exc)
+                self.respond(code, {'error': message})
+            finally:
+                if body:
+                    Path(body['path']).unlink(missing_ok=True)
                 gate.release()
 
     server = ThreadingHTTPServer((host, port), Handler)

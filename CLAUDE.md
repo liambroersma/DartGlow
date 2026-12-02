@@ -72,7 +72,9 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
 - `extras.py` — pure helpers for extra WLED controllers (`extra_wled`); the proxy mirrors status
   colors, boot states and (per controller) effects to them over HTTP, never delaying the main one.
 - `discover.py` — WLED search over the Pi's private /24 and the Pi's own web addresses.
-- `media.py` — import of user-supplied Caller voice packs; refuses occupied destinations.
+- `media.py` — terminal import of user-supplied Caller voice packs; refuses occupied destinations.
+- `voices.py` — web app caller voices: list/remove, one-time download request (`voice-download.json`,
+  consumed by `runtime`), and zip upload (`/api/voice_upload`, streamed raw body, strict unpacking).
 
 The config schema is strict (`set(c) == set(DEFAULT)`). A new setting must also be listed in
 `config.ADDED_KEYS` so `load()` fills it in for older files. Rollback writes the previous release's
