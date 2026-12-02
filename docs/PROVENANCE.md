@@ -44,7 +44,8 @@ setting off (the default) the proxy behaves as before.
 Later addition (extra WLED controllers): every status color, start-up animation state and effect
 the proxy sends to the main controller is also sent over HTTP to the controllers in `extra_wled`
 (effects and dart pulse only to those with `effects` on), resized to their LED count. A separate
-watchdog gives a controller that comes back the current status color again. These sends run as
+watchdog gives a controller that comes back the current status color again; a status color an
+extra controller already shows is not sent to it again. These sends run as
 separate tasks with a 2-second timeout, so the main controller's timing and the status logic are
 unchanged; with no extra controllers (the default) the proxy behaves as before.
 

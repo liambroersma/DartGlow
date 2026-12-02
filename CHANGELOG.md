@@ -4,7 +4,9 @@
 
 - More lights: up to three extra WLED controllers (*Settings → More lights*), for example a second
   ring or a light strip. Each shows the status colors and the start-up animation and, if you choose,
-  the effects and dart pulse too; all switch off at shutdown (liambroersma/DartGlow#7).
+  the effects and dart pulse too; all switch off at shutdown (liambroersma/DartGlow#7). Test buttons
+  show on them as well, and a status color is sent to them once instead of several times after a
+  restart.
 - Updating an installation from before the rename no longer stops with "unit not loaded".
 - Everything renamed to DartGlow: command `dartglow`, services `dartglow-*` (caller, lights, signin,
   web, poweroff) and folders `~/.config/dartglow` and `~/.local/share/dartglow`. The first update moves

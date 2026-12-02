@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import runtime, web
+import subprocess
+from awled import cli, linux, runtime, web
 from awled.config import ADDED_KEYS, DEFAULT, controller, load, validate
 from awled.extras import resized, targets
 
@@ -80,6 +81,49 @@ class ShutdownTests(unittest.TestCase):
              patch.object(runtime, 'wled', side_effect=wled), patch('sys.argv', ['runtime', 'off']):
             runtime.main()
         self.assertEqual(calls, ['192.168.1.51', '192.168.1.52', '192.168.1.50'])
+
+
+class PreviewTests(unittest.TestCase):
+    """Test buttons show on extra controllers too, and put back what each one showed."""
+    def run_preview(self, event, down=()):
+        sent = []
+
+        def wled(c, endpoint='info', data=None, timeout=5):
+            ip = c['wled_ip']
+            if ip in down:
+                raise OSError('unreachable')
+            if endpoint == 'eff':
+                return ['Solid', 'Blink', 'Rainbow']
+            if endpoint == 'info':
+                return {'leds': {'count': 24}}
+            if data is None:
+                return {'on': True, 'bri': 9, 'seg': [{'id': 0}]}
+            sent.append((ip, data))
+            return {'success': True}
+
+        with patch.object(cli, 'wled', side_effect=wled), patch('awled.config.wled', side_effect=wled), \
+             patch.object(cli.time, 'sleep'), \
+             patch.object(linux, 'ctl', return_value=subprocess.CompletedProcess([], 0)):
+            cli.preview(event, settings=settings(RING, STRIP))
+        return sent
+
+    def test_status_color_shows_everywhere_and_is_put_back(self):
+        sent = self.run_preview('GROEN')
+        shown = [ip for ip, data in sent if data.get('seg', [{}])[0].get('col')]
+        self.assertEqual(shown, ['192.168.1.50', '192.168.1.51', '192.168.1.52'])
+        self.assertEqual(sent[1][1]['seg'][0]['stop'], 24)  # the ring's own LED count
+        self.assertEqual(sent[2][1]['seg'][0]['stop'], 60)
+        restored = [ip for ip, data in sent if data.get('bri') == 9]
+        self.assertEqual(sorted(restored), ['192.168.1.50', '192.168.1.51', '192.168.1.52'])
+
+    def test_effect_only_on_controllers_with_effects(self):
+        sent = self.run_preview('score_180')
+        self.assertNotIn('192.168.1.52', [ip for ip, _ in sent])
+        self.assertIn('192.168.1.51', [ip for ip, _ in sent])
+
+    def test_unreachable_extra_does_not_stop_the_test(self):
+        sent = self.run_preview('GROEN', down=('192.168.1.51',))
+        self.assertEqual(sorted({ip for ip, _ in sent}), ['192.168.1.50', '192.168.1.52'])
 
 
 class StatusTests(unittest.TestCase):

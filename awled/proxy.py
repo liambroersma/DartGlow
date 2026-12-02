@@ -336,7 +336,7 @@ boot_clients = set()
 # Sent over HTTP, separately from the main controller, so a missing extra never delays the main one.
 EXTRAS = CFG["extra_wled"]
 EXTRA_TIMEOUT = aiohttp.ClientTimeout(total=2)
-extra_state = {"counts": {}, "names": {}, "errors": {}, "up": set(), "shown": None,
+extra_state = {"counts": {}, "names": {}, "errors": {}, "up": set(), "shown": None, "last": {},
                "locks": {n: asyncio.Lock() for n in range(1, len(EXTRAS) + 1)}}
 background = set()
 
@@ -367,9 +367,13 @@ async def extra_count(session, extra):
     return extra_state["counts"][extra["ip"]]
 
 
-async def post_extra(session, number, extra, build):
+async def post_extra(session, number, extra, build, status=None):
+    """status: the status command being sent (remembered, so the same color is not sent twice);
+    None for effects and the pulse, after which the status color must be sent again."""
     # One lock per controller keeps commands in the order they were made (asyncio locks are FIFO).
     async with extra_state["locks"][number]:
+        if status is not None and number in extra_state["up"] and extra_state["last"].get(number) == status:
+            return  # already showing this color
         try:
             command = await build(extra)
             async with session.post(f"http://{extra['ip']}/json/state", json=command,
@@ -383,6 +387,7 @@ async def post_extra(session, number, extra, build):
             extra_report(number, type(e).__name__)
             return
         extra_state["up"].add(number)
+        extra_state["last"][number] = status
         extra_report(number, None)
 
 
@@ -395,7 +400,7 @@ async def mirror(session, command, effects=False):
     async def build(extra):
         return resized(command, await extra_count(session, extra))
 
-    await asyncio.gather(*(post_extra(session, number, extra, build)
+    await asyncio.gather(*(post_extra(session, number, extra, build, None if effects else command)
                            for number, extra in enumerate(EXTRAS, 1) if extra in targets(EXTRAS, effects)))
 
 
@@ -428,10 +433,13 @@ async def extras_watchdog(session):
                 extra_report(number, type(e).__name__)
                 continue
             shown = extra_state["shown"]
-            if shown and (number not in extra_state["up"] or not state.get("on")):
+            came_back = extra_state["errors"].get(number) is not None  # it did not answer before
+            if shown and (came_back or not state.get("on")):
+                extra_state["last"].pop(number, None)  # send it, even when it was sent before
+
                 async def build(extra, shown=shown):
                     return resized(shown, await extra_count(session, extra))
-                await post_extra(session, number, extra, build)
+                await post_extra(session, number, extra, build, shown)
         await asyncio.sleep(WLED_WATCHDOG_INTERVAL)
 
 

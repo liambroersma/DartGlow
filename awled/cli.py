@@ -42,13 +42,38 @@ def effect_payload(c,event):
     names=[] if expression.lower().startswith('ps|') else wled(c,'eff')
     return build_effect(expression,names,c,led_count(c),strict=True)[0]
 
-def pulse_preview(c):
+def pulse_preview(c, extras=()):
     from .pulse import pulse_commands
     down,up,wait=pulse_commands(c['brightness'],c['dart_pulse_depth'],c['dart_pulse_ms'])
     time.sleep(0.8)
     for _ in range(3):
-        wled(c,'state',down); time.sleep(wait+0.05)
-        wled(c,'state',up); time.sleep(0.9)
+        wled(c,'state',down); quietly(extras,down); time.sleep(wait+0.05)
+        wled(c,'state',up); quietly(extras,up); time.sleep(0.9)
+
+def quietly(extras, payload):
+    """Send to extra controllers; one that does not answer never stops a test."""
+    for ec,_,_ in extras:
+        try: wled(ec,'state',payload,timeout=2)
+        except (OSError,ValueError): pass
+
+def preview_extras(c, event):
+    """The extra controllers that show this test: all for colors and the start-up animation, only
+    those with effects for effects and the dart pulse. Unreachable ones are left out."""
+    from .extras import targets
+    effects=event=='dart_pulse' or color_key(event) in c['effects']
+    result=[]
+    for extra in targets(c['extra_wled'],effects):
+        ec=controller(c,extra)
+        try:
+            original=wled(ec,'state',timeout=2)
+            payload=effect_payload(ec,'GROEN' if event=='dart_pulse' else event)
+        except (OSError,ValueError,KeyError,TypeError): continue
+        result.append((ec,payload,original))
+    return result
+
+def restore_state(c, original, **kw):
+    # Only writable state fields; no preset saves or firmware configuration.
+    wled(c,'state',{k:original[k] for k in ('on','bri','transition','seg','mainseg','nl') if k in original},**kw)
 
 def preview(event, settings=None):
     c=load(ready=True) if settings is None else validate(copy.deepcopy(settings), ready=True)
@@ -57,17 +82,22 @@ def preview(event, settings=None):
     # Preflight before stopping anything. The dart pulse is shown on your turn color.
     payload=effect_payload(c,'GROEN' if event=='dart_pulse' else event)
     original=wled(c,'state')
+    extras=preview_extras(c,event)
     active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
     try:
         linux.ctl('stop',*active,linux.SIGNIN_UNIT)
         wled(c,'state',payload)
-        if event=='dart_pulse': pulse_preview(c)
+        for ec,extra_payload,_ in extras:
+            try: wled(ec,'state',extra_payload,timeout=2)
+            except (OSError,ValueError): pass
+        if event=='dart_pulse': pulse_preview(c,extras)
         else: time.sleep(3)
     finally:
         try:
-            # Only writable state fields; no preset saves or firmware configuration.
-            restore={k:original[k] for k in ('on','bri','transition','seg','mainseg','nl') if k in original}
-            wled(c,'state',restore)
+            for ec,_,extra_original in extras:
+                try: restore_state(ec,extra_original,timeout=2)
+                except (OSError,ValueError): pass
+            restore_state(c,original)
         finally:
             if active: linux.ctl('start',*active)
 
