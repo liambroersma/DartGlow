@@ -11,7 +11,8 @@ Product name: **DartGlow**, also for the command (`dartglow`), services (`dartgl
 old folder names; `LEGACY_NAMES`/`LEGACY_MARKER` keep old units recognisable, and a rollback to a
 pre-rename release writes the old names back (`units(..., legacy_names=True)`).
 
-A Linux-only (Debian 12/13 / Raspberry Pi OS, arm64/amd64, systemd, Python 3.11+) integration
+A Linux-only (Debian/Raspberry Pi OS 12-13, Ubuntu 24.04/26.04, Fedora, Arch — list in
+`awled/platforms.py`; arm64/amd64, systemd, Python 3.11+) integration
 manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
 status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
 development on Windows is limited to running the (mostly mocked) unit tests. Pure stdlib plus
@@ -27,6 +28,7 @@ python -m compileall -q awled                           # CI compile check
 bash -n install.sh && shellcheck install.sh             # CI shell checks
 python scripts/test_web_browser.py                      # Playwright smoke test of web UI (needs playwright==1.56.0 + chromium); screenshots go to test-artifacts/
 python scripts/fake_wled.py                             # pretend WLED (port 80) for testing More lights
+python scripts/test_distros.py                          # Docker: deps + tests per supported distribution
 ```
 
 `tests/test_lifecycle_linux.py` is skipped off Linux. On the Pi, the user-facing entry point is

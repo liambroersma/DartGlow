@@ -33,6 +33,17 @@ confirmed; absence of an SSH login was not separately recorded.
 These lifecycle checks used inactive services. They do not prove operation under load or
 with an installed shutdown unit. WSL is not native Windows support.
 
+## Other Linux distributions in containers
+
+`python scripts/test_distros.py` (Docker, amd64) installed the dependencies with the system's own
+package manager, found the audio libraries Darts-Caller needs and ran the full unit test suite
+(168 tests, including the Linux-only ones) on Debian 12 and 13, Ubuntu 24.04 and 26.04, Fedora 43,
+44 and 45 and Arch Linux. Ubuntu 22.04 was refused with its reason. On Arch and Ubuntu,
+`install.sh --deps` as a regular user with sudo installed Python and everything else on a bare
+image, then stopped with a clear message because containers do not run systemd. Not covered: the
+services, the Darts-Caller download and boot/shutdown on those systems, and arm64 outside
+Raspberry Pi OS.
+
 ## Automated tests and GitHub Actions
 
 Tests cover settings migration, dart-pulse logic, effect-code previews, web access (pairing, password, sessions, throttling, host/origin checks),

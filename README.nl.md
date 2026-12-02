@@ -28,7 +28,8 @@ alles in vanaf je telefoon of computer.
 
 ## Wat je nodig hebt
 
-- De computer waarop **Autodarts** draait, voorlopig met Linux: 64-bit Raspberry Pi OS of Debian 12/13.
+- De computer waarop **Autodarts** draait, voorlopig met Linux: 64-bit Raspberry Pi OS, Debian 12/13,
+  Ubuntu 24.04/26.04, Fedora 43–45 of Arch Linux (zie *Ondersteunde systemen* in de Engelse README).
 - Een **WLED**-lichtcontroller (bijvoorbeeld een ledring) op hetzelfde netwerk.
 - Een telefoon of computer op hetzelfde wifi-netwerk.
 

@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shutil
 import socket
@@ -53,14 +52,11 @@ def ctl(*args,**kw): return run('systemctl','--user',*args,**kw)
 def supported():
     if sys.platform!='linux': raise RuntimeError('Linux only; Windows is not supported yet')
     if os.geteuid()==0: raise RuntimeError('Run as a regular user, not as root')
-    values=dict(line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line)
-    if values.get('ID','').strip('"') not in ('debian','raspbian'):
-        raise RuntimeError('Only Debian/Raspberry Pi OS is supported')
-    if values.get('VERSION_ID','').strip('"') not in ('12','13'):
-        raise RuntimeError('Only Debian/Raspberry Pi OS 12 and 13 are supported')
-    arch={'aarch64':'arm64','x86_64':'amd64'}.get(platform.machine())
-    if not arch: raise RuntimeError('Only arm64 and amd64 are supported')
-    if not Path('/run/systemd/system').exists(): raise RuntimeError('Systemd is missing')
+    from . import platforms
+    arch=platforms.detect()['arch']  # the supported distributions are listed in platforms.py
+    platforms.check_python()
+    if not Path('/run/systemd/system').exists(): raise RuntimeError('DartGlow needs systemd, which this system does not run')
+    if not shutil.which('loginctl'): raise RuntimeError('loginctl (systemd-logind) is missing')
     if not re.fullmatch(r'/[A-Za-z0-9_./-]+',str(Path.home())):
         raise RuntimeError('Home path contains characters unsupported by this service generator')
     ctl('show-environment',stdout=subprocess.DEVNULL)
@@ -471,7 +467,9 @@ def uninstall():
         print('Services removed. Configuration, releases and tokens preserved for recovery.')
 
 def main():
-    supported(); action=sys.argv[1]
+    try: supported()
+    except RuntimeError as e: sys.exit('DartGlow cannot be installed here: '+str(e))
+    action=sys.argv[1]
     if action=='install': install(Path(__file__).resolve().parents[1], '--download-official' in sys.argv)
     elif action=='rollback': rollback()
     elif action=='uninstall': uninstall()

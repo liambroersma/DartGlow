@@ -28,7 +28,8 @@ up from your phone or computer.
 
 ## What you need
 
-- The computer that runs **Autodarts**, for now with Linux: 64-bit Raspberry Pi OS or Debian 12/13.
+- The computer that runs **Autodarts**, for now with Linux: 64-bit Raspberry Pi OS, Debian 12/13,
+  Ubuntu 24.04/26.04, Fedora 43–45 or Arch Linux ([details](#supported-systems)).
 - A **WLED** light controller (for example an LED ring) on the same network.
 - A phone or computer on the same Wi-Fi network.
 
@@ -43,6 +44,8 @@ sudo apt-get update && sudo apt-get install -y git gh ca-certificates
 gh auth login --hostname github.com --git-protocol https --web
 gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
 ```
+
+On Fedora the first line is `sudo dnf install -y git gh`, on Arch `sudo pacman -S --needed git github-cli`.
 
 **2. Install.**
 
@@ -185,11 +188,22 @@ help (7), restore previous settings (8), roll back the software (9), uninstall (
 voice pack (11), web address and pairing code (12) and every setting (13).
 Shortcuts: `dartglow setup`, `dartglow web`, `dartglow reset-password`.
 
-### Requirements in detail
+### Supported systems
 
-Debian 12/13 or 64-bit Raspberry Pi OS, systemd and Python 3.11+, on arm64 or amd64. Other
-distributions and armv7 are rejected. There is no Windows version yet; WSL is a test environment only.
-`--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries through apt.
+| System | Versions | Packages through | Tested |
+|---|---|---|---|
+| Raspberry Pi OS (64-bit) | 12, 13 | apt | On the owner's Raspberry Pi (13) |
+| Debian | 12, 13 | apt | Installer and tests in a container; full install in WSL |
+| Ubuntu | 24.04, 26.04 | apt | Installer and tests in a container |
+| Fedora | 43, 44, 45 | dnf | Installer and tests in a container |
+| Arch Linux | current | pacman | Installer and tests in a container |
+
+All need systemd, Python 3.11+ and a 64-bit processor (arm64 or amd64). Other systems, Ubuntu 22.04
+(Python 3.10) and 32-bit Raspberry Pi OS are refused with a message that says why. "In a container"
+means dependency installation and the automated tests; the services themselves have only run on
+Debian and Raspberry Pi OS so far. There is no Windows version yet; WSL is a test environment only.
+`--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries with your
+system's package manager; the list lives in `awled/platforms.py`.
 `--download-official` downloads the pinned official Darts-Caller release and checks its SHA256 and
 architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
 If you still run the original V3.1 services, follow the [migration](docs/OPERATIONS.md) first.

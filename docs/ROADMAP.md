@@ -9,8 +9,9 @@ Nothing here is promised for a date; order within a group is a suggestion.
   same web app in its own window (WebView2), still reachable from phones on the home network. Needs a
   Windows lifecycle adapter (service management, autostart, shutdown lights-off, paths) next to
   `linux.py`, and the Windows build of Darts-Caller.
-- **Linux-wide release.** ([#2](https://github.com/liambroersma/DartGlow/issues/2)) Beyond Debian 12/13 and Raspberry Pi OS: Ubuntu, Fedora, Arch and others,
-  with dependency installation that does not assume `apt`, and a clear supported-platforms list.
+- **Linux-wide release.** ([#2](https://github.com/liambroersma/DartGlow/issues/2)) Partly done: Ubuntu 24.04/26.04, Fedora 43–45 and Arch
+  install with their own package manager and are checked in containers. Still open: running the
+  services on those systems on real hardware, and more distributions on request.
 
 ## Effects
 

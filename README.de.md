@@ -28,7 +28,8 @@ richtest du alles vom Handy oder Computer aus ein.
 
 ## Was du brauchst
 
-- Den Computer, auf dem **Autodarts** läuft, vorerst mit Linux: 64-Bit Raspberry Pi OS oder Debian 12/13.
+- Den Computer, auf dem **Autodarts** läuft, vorerst mit Linux: 64-Bit Raspberry Pi OS, Debian 12/13,
+  Ubuntu 24.04/26.04, Fedora 43–45 oder Arch Linux (siehe *Supported systems* in der englischen README).
 - Einen **WLED**-Lichtcontroller (zum Beispiel einen LED-Ring) im selben Netzwerk.
 - Ein Handy oder einen Computer im selben WLAN.
 

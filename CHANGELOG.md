@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- More Linux: besides Debian and Raspberry Pi OS, the installer supports Ubuntu 24.04/26.04,
+  Fedora 43–45 and Arch Linux, installing dependencies with apt, dnf or pacman. Other systems are
+  refused with a message that says why (liambroersma/DartGlow#2).
 - More lights: up to three extra WLED controllers (*Settings → More lights*), for example a second
   ring or a light strip. Each shows the status colors and the start-up animation and, if you choose,
   the effects and dart pulse too; all switch off at shutdown (liambroersma/DartGlow#7). Test buttons
