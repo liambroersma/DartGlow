@@ -77,7 +77,8 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the
   same network, the owner saw the Pi send the status colors to the extra controller and change
-  them during a game. Effects, the dart pulse, restoring after a controller comes back and a real
+  them during a game; after an update, a test button showed on it and its earlier color came back.
+  Effects, the dart pulse, restoring after a controller comes back and a real
   second WLED with LEDs are not yet confirmed.
   Without a second controller, `scripts/fake_wled.py` pretends to be one: run
   `python scripts/fake_wled.py` on a computer in the same network (port 80; sudo on Linux, allow
