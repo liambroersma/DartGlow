@@ -77,6 +77,11 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown and the web editor
   are covered by unit and browser tests; sending status colors, effects and the dart pulse to a
   real second controller, and restoring it after it comes back, are not yet confirmed on hardware.
+  Without a second controller, `scripts/fake_wled.py` pretends to be one: run
+  `python scripts/fake_wled.py` on a computer in the same network (port 80; sudo on Linux, allow
+  the firewall on Windows), add that computer's address under *Settings -> More lights* and play.
+  It prints every color, effect, pulse and switch-off DartGlow sends. That checks the whole path
+  from DartGlow to a controller, but not real LEDs.
 
 - **Rename to DartGlow names, partly.** Moving running or enabled services from their `awled-*`
   names to `dartglow-*` (the owner had uninstalled the services before the successful run) and

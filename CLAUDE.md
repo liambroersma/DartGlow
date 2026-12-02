@@ -26,6 +26,7 @@ python -m unittest tests.test_core.ConfigTests.test_rgb # one test
 python -m compileall -q awled                           # CI compile check
 bash -n install.sh && shellcheck install.sh             # CI shell checks
 python scripts/test_web_browser.py                      # Playwright smoke test of web UI (needs playwright==1.56.0 + chromium); screenshots go to test-artifacts/
+python scripts/fake_wled.py                             # pretend WLED (port 80) for testing More lights
 ```
 
 `tests/test_lifecycle_linux.py` is skipped off Linux. On the Pi, the user-facing entry point is
