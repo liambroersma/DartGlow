@@ -194,4 +194,6 @@ There is no setting. When no voice pack is installed yet, DartGlow starts Darts-
 Darts-Caller reads its voices when it starts, so each change restarts the Caller when it is running.
 It picks a random voice for each game from all installed voices (`-RL 0`, every language).
 The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
-computer's own speakers is off (`-LPB 0`, as in V3.1).
+computer's own speakers is off (`-LPB 0`, as in V3.1) unless *Play on this computer's speakers* is
+switched on under *Maintenance → Caller voices* (`-LPB 1`, after Save & apply). That needs speakers
+or a headphone/HDMI output on the Autodarts computer that the user's services may use.

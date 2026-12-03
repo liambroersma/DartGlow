@@ -87,8 +87,10 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 
 - **Caller voices in the web app.** Listing, removing, the one-time download request, the zip checks
   (unsafe paths, links, size limits, no overwrite) and the upload over HTTP are covered by unit and
-  browser tests. Not yet confirmed on the Pi: Darts-Caller downloading the requested voices, an
-  uploaded pack showing up in the Caller page after its restart, and `-RL 0` picking from all voices.
+  browser tests. On the Pi the owner reported that requesting a download from the web app worked
+  and that the voice could then be chosen on the Caller page. Not yet separately confirmed: an
+  uploaded pack showing up in the Caller page after its restart, `-RL 0` picking from all voices, and
+  sound from the computer's own speakers with *Play on this computer's speakers* on.
 
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the

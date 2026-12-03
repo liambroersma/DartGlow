@@ -29,9 +29,12 @@ DEFAULT = {
     "player_colors": {},
     # More WLED controllers next to the main one: [{"ip", "led_count" (0 = detect), "effects"}].
     # All show the status colors and start-up animation; effects=True also plays the effects there.
-    "extra_wled": []
+    "extra_wled": [],
+    # Also play the caller on this computer's own speakers (Darts-Caller -LPB 1).
+    "caller_speakers": False
 }
-ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled")
+ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled",
+              "caller_speakers")
 MAX_EXTRA_WLED = 3
 # effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
@@ -100,7 +103,7 @@ def validate(c, ready=False):
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
-    for key in ("dart_pulse",):
+    for key in ("dart_pulse", "caller_speakers"):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):

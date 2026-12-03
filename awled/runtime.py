@@ -16,7 +16,7 @@ def arguments(kind,c,request=None):
         else: download,language=('0' if has_media() else '1'),'1'
         # -RL 0: the random voice is chosen from every installed voice, whatever its language.
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','0','-DL',download,'-DLLA',language,'-RL','0','-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','1' if c['caller_speakers'] else '0','-DL',download,'-DLLA',language,'-RL','0','-DEB','0','-MLA','0','-CBA','0']
     raise ValueError('Unknown upstream component')
 
 def main():

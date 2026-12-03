@@ -568,7 +568,9 @@ function addExtra(ip) {
 }
 $('addExtra').onclick = () => addExtra($('extraIp').value);
 $('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').value = ip; });
+$('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; changed(); };
 function render() {
+  $('callerSpeakers').checked = config.caller_speakers;
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); renderExtras(); updateSavebar();

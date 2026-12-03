@@ -272,6 +272,11 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#voices')).to_contain_text('My-Voice')
             assert state['uploaded']==b'PK test zip'
             page.screenshot(path=str(shots/'voices.png'),full_page=True)
+            page.locator('.switch').filter(has=page.locator('#callerSpeakers')).click()
+            page.get_by_role('button',name='Save & apply').click()
+            expect(page.locator('#notice')).to_contain_text('Saved and applied')
+            assert settings['caller_speakers'] is True
+            page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')
             expect(page.locator('.credits')).to_contain_text('Peschi90')
             page.locator('#diagnostics').click();expect(page.locator('#report')).to_contain_text('LEDs : 153')

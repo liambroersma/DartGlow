@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- *Play on this computer's speakers* under *Maintenance → Caller voices*: the caller also plays
+  through the Autodarts computer's own audio output (Darts-Caller `-LPB 1`); off by default
+  (liambroersma/DartGlow#9).
 - Caller voices in the web app (*Maintenance → Caller voices*): see and remove installed voices,
   download 1–5 official voices in a chosen language once, upload your own voice pack as a .zip, and
   open the Caller page to choose one. The random voice is now picked from every installed voice, not

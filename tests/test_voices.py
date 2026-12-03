@@ -69,6 +69,19 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual((args[args.index('-DL') + 1], args[args.index('-RL') + 1]), ('0', '0'))
             args = runtime.arguments('caller', c, {'count': 3, 'language': 6})
             self.assertEqual((args[args.index('-DL') + 1], args[args.index('-DLLA') + 1]), ('3', '6'))
+            self.assertEqual(args[args.index('-LPB') + 1], '0')  # speakers off unless chosen
+            c['caller_speakers'] = True
+            args = runtime.arguments('caller', c)
+            self.assertEqual(args[args.index('-LPB') + 1], '1')
+
+    def test_speakers_setting_is_validated_and_filled_in(self):
+        c = copy.deepcopy(DEFAULT)
+        c['caller_speakers'] = 'yes'
+        with self.assertRaises(ValueError):
+            config.validate(c)
+        old = copy.deepcopy(DEFAULT); del old['caller_speakers']
+        path = Path(self.tmp.name) / 'config.json'; path.write_text(json.dumps(old))
+        self.assertIs(config.load(path)['caller_speakers'], False)
 
     def test_zip_with_one_folder(self):
         make_zip(self.zip, {'nl-NL-Sam-Male/gameon.mp3': b'1', 'nl-NL-Sam-Male/180.wav': b'2',
