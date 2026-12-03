@@ -204,3 +204,11 @@ The voice plays in a browser on `https://<computer>:8079` (press *Start*); local
 computer's own speakers is off (`-LPB 0`, as in V3.1) unless *Play on this computer's speakers* is
 switched on under *Maintenance → Caller voices* (`-LPB 1`, after Save & apply). That needs speakers
 or a headphone/HDMI output on the Autodarts computer that the user's services may use.
+
+*Sound output* (shown while that switch is on) lists the sound cards in `/proc/asound` that can play,
+such as `Headphones` (the 3.5 mm jack of a Raspberry Pi), `vc4hdmi0` or a USB speaker. DartGlow starts
+the Caller with `ALSA_CARD=<card>`, which ALSA's default device follows; *Standard output* leaves it
+to the system. Nothing in the computer's sound settings changes. A chosen card that is not connected
+when the Caller starts (an unplugged USB speaker) falls back to the standard output. On a desktop
+with PipeWire or PulseAudio, ALSA's default device belongs to that sound server, so choose the output
+there instead. A `~/.asoundrc` written by hand earlier is no longer needed and can be removed.

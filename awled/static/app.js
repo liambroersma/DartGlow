@@ -568,10 +568,10 @@ function addExtra(ip) {
 }
 $('addExtra').onclick = () => addExtra($('extraIp').value);
 $('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').value = ip; });
-$('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; changed(); };
+$('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; renderOutputs(); changed(); };
 function render() {
   $('callerSpeakers').checked = config.caller_speakers;
-  renderVoiceChoice();
+  renderVoiceChoice(); renderOutputs();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); renderExtras(); updateSavebar();
@@ -628,9 +628,22 @@ function renderVoices(d) {
     $('voiceLanguage').value = '1';
   }
   installedVoices = d.voices.map(v => v.name);
-  renderVoiceChoice();
+  outputs = d.outputs || [];
+  renderVoiceChoice(); renderOutputs();
 }
-let installedVoices = [];
+let installedVoices = [], outputs = [];
+function renderOutputs() {
+  const list = outputs.map(o => [o.id, o.name]);
+  if (config.caller_output && !outputs.some(o => o.id === config.caller_output))
+    list.push([config.caller_output, t('{name} (not connected)', {name: config.caller_output})]);
+  $('callerOutput').replaceChildren(element('option', t('Standard output')), ...list.map(([id, name]) => {
+    const option = element('option', name); option.value = id; return option;
+  }));
+  $('callerOutput').options[0].value = '';
+  $('callerOutput').value = config.caller_output;
+  $('callerOutputRow').hidden = !config.caller_speakers;  // only for the computer's own speakers
+}
+$('callerOutput').onchange = () => { config.caller_output = $('callerOutput').value; changed(); };
 function renderVoiceChoice() {
   const names = [...installedVoices];
   if (config.caller_voice && !names.includes(config.caller_voice)) names.push(config.caller_voice);

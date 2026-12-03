@@ -2,6 +2,10 @@
 
 ## Unreleased — DartGlow
 
+- *Sound output* under *Play on this computer's speakers*: choose the headphone jack, HDMI or a USB
+  speaker from the sound cards the computer has. The Caller starts with `ALSA_CARD` set to it; no
+  sound settings are changed. A Raspberry Pi without a screen often plays to HDMI by default, which
+  needed a hand-written `~/.asoundrc` before. An unplugged choice falls back to the standard output.
 - Choose one caller voice for every game under *Maintenance → Caller voices* (Darts-Caller `-C`,
   random caller off). Before, a new match picked a random voice again, even after you switched it on
   the Caller page. *Choose the voice* is now *Open the Caller page*.

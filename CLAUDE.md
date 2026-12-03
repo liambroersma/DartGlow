@@ -73,6 +73,8 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
   colors, boot states and (per controller) effects to them over HTTP, never delaying the main one.
 - `discover.py` — WLED search over the Pi's private /24 and the Pi's own web addresses.
 - `media.py` — terminal import of user-supplied Caller voice packs; refuses occupied destinations.
+- `audio.py` — sound outputs from `/proc/asound`; the Caller is started with `ALSA_CARD` for the
+  chosen one (`caller_output`), only while that card is present.
 - `voices.py` — web app caller voices: list/remove, one-time download request (`voice-download.json`,
   consumed by `runtime`), and zip upload (`/api/voice_upload`, streamed raw body, strict unpacking).
 

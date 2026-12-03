@@ -47,6 +47,7 @@ def main():
     executable=name+('-arm64' if platform.machine()=='aarch64' else '')
     binary=ROOT/'current/bin'/name/executable
     os.chdir(binary.parent)
-    os.execv(str(binary),[str(binary),*arguments(kind,c,request)])
+    from .audio import environment
+    os.execve(str(binary),[str(binary),*arguments(kind,c,request)],environment(c,os.environ))
 
 if __name__=='__main__': main()

@@ -93,7 +93,9 @@ worked, with settings, password, voice and Autodarts sign-in kept.
   sound from the computer's own speakers with *Play on this computer's speakers* on (the owner later
   reported that the switch works on a Pi 4B with its 3.5 mm output),
   and a voice chosen for every game staying through a new match (the owner later confirmed this on
-  the Pi, also when a second player joined).
+  the Pi, also when a second player joined). *Sound output* (`ALSA_CARD` for the Caller) is covered
+  by unit and browser tests with a simulated `/proc/asound`; not yet confirmed on the Pi without
+  `~/.asoundrc`, or on a desktop with PipeWire.
 
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the

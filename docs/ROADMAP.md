@@ -27,7 +27,8 @@ Nothing here is promised for a date; order within a group is a suggestion.
 ## Ease of use
 
 - ~~**Caller voice from the web app.**~~ ([#9](https://github.com/liambroersma/DartGlow/issues/9)) Done: *Choose the voice* opens the caller page
-  (choosing, banning and favouring voices happen there), and *Play on this computer's speakers*.
+  (choosing, banning and favouring voices happen there), *Play on this computer's speakers* and the
+  *Sound output* for them.
 - ~~**No terminal after installation.**~~ ([#10](https://github.com/liambroersma/DartGlow/issues/10)) Done: updates, going back to the previous version and
   caller voices (see, remove, download, upload a .zip) are in the web app. Uninstalling stays in the
   terminal because it needs sudo.

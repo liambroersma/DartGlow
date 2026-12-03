@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from . import access, cli, discover, linux, media, pulse, updates, voices
+from . import access, audio, cli, discover, linux, media, pulse, updates, voices
 from .config import CONFIG, DEFAULT, controller, load, save, validate, led_count, local_board_id, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
@@ -140,7 +140,8 @@ def perform(action, body):
     if action == 'update_status':
         return updates.status()
     if action == 'voices':
-        return {'voices': voices.list_voices(), 'languages': voices.LANGUAGES, 'caller': caller_running()}
+        return {'voices': voices.list_voices(), 'languages': voices.LANGUAGES, 'caller': caller_running(),
+                'outputs': audio.outputs()}
     if action == 'voice_remove':
         voices.remove_voice(body.get('name'))
         return {'message': restart_note('Voice removed.')}

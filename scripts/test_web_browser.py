@@ -47,7 +47,8 @@ def simulated(action,body):
     if action=='stop':state['running']=False;return {'message':'Paused.'}
     if action=='voices':
         return {'voices':[{'name':n,'sounds':120,'megabytes':4.2} for n in state.setdefault('voices',['en-US-Joey-Male-v3','nl-NL-Sam-Male'])],
-                'languages':{'0':'Every language','1':'English','6':'Dutch'},'caller':True}
+                'languages':{'0':'Every language','1':'English','6':'Dutch'},'caller':True,
+                'outputs':[{'id':'Headphones','name':'bcm2835 Headphones'},{'id':'vc4hdmi0','name':'vc4-hdmi-0'}]}
     if action=='voice_remove':state['voices'].remove(body['name']);return {'message':'Voice removed. The Caller restarts to load your voices.'}
     if action=='voice_download':
         state['download']=(body['count'],body['language'])
@@ -273,13 +274,18 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             assert state['uploaded']==b'PK test zip'
             page.screenshot(path=str(shots/'voices.png'),full_page=True)
             page.locator('#callerVoice').select_option('en-US-Joey-Male-v3')
+            expect(page.locator('#callerOutput')).to_be_hidden()  # only for the computer's own speakers
             page.locator('.switch').filter(has=page.locator('#callerSpeakers')).click()
+            expect(page.locator('#callerOutput')).to_be_visible()
+            page.locator('#callerOutput').select_option('Headphones')
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             assert settings['caller_speakers'] is True and settings['caller_voice']=='en-US-Joey-Male-v3'
+            assert settings['caller_output']=='Headphones'
             page.get_by_role('tab',name='Overview').click();page.get_by_role('tab',name='Maintenance').click()
             expect(page.locator('#voices .player').filter(has_text='en-US-Joey-Male-v3')).to_contain_text('Every game')
             expect(page.locator('#callerVoice')).to_have_value('en-US-Joey-Male-v3')
+            expect(page.locator('#callerOutput')).to_have_value('Headphones')
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')
             expect(page.locator('.credits')).to_contain_text('Peschi90')
