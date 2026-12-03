@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const clone = v => JSON.parse(JSON.stringify(v));
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
-let config = null, saved = null, revision = '', defaults = null, busy = false, selected = null, hsv = [0, 0, 100];
+let config = null, saved = null, revision = '', defaults = null, platform = 'linux', busy = false, selected = null, hsv = [0, 0, 100];
 let lastStatus = null, lastHeadline = null, wledEffects = null, wledPresets = null, sheet = null, device = '';
 function showDevice() { document.querySelectorAll('.devicename').forEach(el => { el.textContent = device ? t('Your Autodarts computer: {name}', {name: device}) : ''; }); }
 
@@ -124,8 +124,16 @@ function updateSavebar() { $('savebar').hidden = $('app').hidden || !isDirty(); 
 function changed() { updateSavebar(); }
 
 // ---------- start ----------
+// The tray icon on Windows opens #signin=<one-time token>, or #pair=<code> before a password exists.
+const link = new URLSearchParams(location.hash.slice(1));
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 async function start() {
   try {
+    if (link.get('signin')) {
+      const token = link.get('signin'); link.delete('signin');
+      try { await api('local', {token}); } catch (e) { notice(e.message, true); }
+    }
+    if (link.get('pair')) { $('pairCode').value = link.get('pair'); link.delete('pair'); }
     const s = await api('session');
     device = s.device || ''; showDevice();
     if (!s.claimed) return show('pairView');
@@ -137,7 +145,7 @@ async function start() {
 }
 async function loadConfig() {
   const d = await api('config');
-  config = d.config; saved = clone(d.config); revision = d.revision; defaults = d.defaults;
+  config = d.config; saved = clone(d.config); revision = d.revision; defaults = d.defaults; platform = d.platform || 'linux';
   render();
 }
 $('pairForm').onsubmit = e => { e.preventDefault();
@@ -231,7 +239,7 @@ function headline(title, text, action, fn) {
   $('headAction').hidden = !action; $('headAction').textContent = action ? t(action) : ''; $('headAction').onclick = fn;
 }
 function renderStatus(s) {
-  const running = Object.values(s.services).every(Boolean);
+  const running = Object.values(s.services).every(Boolean) && Object.keys(s.services).length > 0;
   const checks = [
     [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
@@ -239,20 +247,21 @@ function renderStatus(s) {
     [true, 'Caller', callerDetail(s)],
     ...(s.extras || []).map((x, i) => [x, t('Extra lights {n}', {n: i + 1}),
       x ? x.name + (x.leds ? ' · ' + x.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: (config.extra_wled[i] || {}).ip || ''})]),
-    [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
+    [running || s.waiting, 'Light services', t(running ? 'Running' : s.waiting ? 'Waiting for Autodarts' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
-  $('stop').hidden = !running;
+  $('stop').hidden = !running && !s.waiting;
   $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
     const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
   }));
   if (!s.configured) headline('Finish setup', 'Your lights or board are not set yet.', 'Start setup', () => { show('wizard'); wizardStep(1); });
   else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same network as your Autodarts computer. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
+  else if (s.waiting) headline('Waiting for Autodarts', 'Your lights and the Caller start as soon as you open Autodarts on this computer.', null);
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
   else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
   // Start next to Check again, unless the headline already offers it.
-  $('start').hidden = running || lastHeadline[0] === 'Your lights are paused';
+  $('start').hidden = running || s.waiting || lastHeadline[0] === 'Your lights are paused';
   renderPulseSupport();
 }
 function callerDetail(s) {
@@ -618,8 +627,11 @@ function addExtra(ip) {
 $('addExtra').onclick = () => addExtra($('extraIp').value);
 $('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').value = ip; });
 $('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; renderOutputs(); changed(); };
+$('followAutodarts').onchange = () => { config.follow_autodarts = $('followAutodarts').checked; changed(); };
 function render() {
   $('callerSpeakers').checked = config.caller_speakers;
+  $('followAutodarts').checked = config.follow_autodarts;
+  $('followCard').hidden = platform !== 'windows';
   renderVoiceChoice(); renderOutputs();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
@@ -693,7 +705,8 @@ function renderOutputs() {
   }));
   $('callerOutput').options[0].value = '';
   $('callerOutput').value = config.caller_output;
-  $('callerOutputRow').hidden = !config.caller_speakers;  // only for the computer's own speakers
+  // Only for the computer's own speakers, and only on Linux: Windows plays on its standard output.
+  $('callerOutputRow').hidden = !config.caller_speakers || platform === 'windows';
 }
 $('callerOutput').onchange = () => { config.caller_output = $('callerOutput').value; changed(); };
 function renderVoiceChoice() {

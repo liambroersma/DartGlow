@@ -36,10 +36,12 @@ DEFAULT = {
     # One voice for every game (a voice folder name), or "" for a different voice each game.
     "caller_voice": "",
     # The sound card for those speakers (an ALSA card id such as "Headphones"), or "" for the standard.
-    "caller_output": ""
+    "caller_output": "",
+    # Windows: run the lights and the Caller only while Autodarts runs on this computer.
+    "follow_autodarts": True
 }
 ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled",
-              "caller_speakers", "caller_voice", "caller_output")
+              "caller_speakers", "caller_voice", "caller_output", "follow_autodarts")
 VOICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,79}")  # also the rule for uploaded packs
 AUDIO_CARD = re.compile(r"[A-Za-z0-9_-]{1,32}")  # ALSA card ids, as /proc/asound/cards shows them
 MAX_EXTRA_WLED = 3
@@ -114,7 +116,7 @@ def validate(c, ready=False):
         raise ValueError("Unknown voice")
     if not isinstance(c["caller_output"], str) or (c["caller_output"] and not AUDIO_CARD.fullmatch(c["caller_output"])):
         raise ValueError("Unknown sound output")
-    for key in ("dart_pulse", "caller_speakers"):
+    for key in ("dart_pulse", "caller_speakers", "follow_autodarts"):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")
     if set(c["colors"]) != set(DEFAULT["colors"]):

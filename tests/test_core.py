@@ -82,7 +82,7 @@ class ProvenanceTests(unittest.TestCase):
         data=json.loads((Path(__file__).parents[1]/'upstream.lock.json').read_text())
         for name,item in data['components'].items():
             for arch,a in item['assets'].items():
-                self.assertIn(arch,('arm64','amd64'));self.assertRegex(a['sha256'],r'^[a-f0-9]{64}$')
+                self.assertIn(arch,('arm64','amd64','windows-amd64'));self.assertRegex(a['sha256'],r'^[a-f0-9]{64}$')
                 self.assertTrue(a['url'].startswith('https://github.com/Peschi90/'+name+'/releases/download/'))
 
 if __name__=='__main__':unittest.main()

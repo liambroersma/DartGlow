@@ -83,6 +83,34 @@ attempt stopped with "unit not loaded" (stopping `dartglow-*` units that did not
 that fix, installing again with sudo for `dartglow-poweroff` and starting the lights from the web app
 worked, with settings, password, voice and Autodarts sign-in kept.
 
+## Windows preview
+
+On the owner's Windows 11 PC (Python 3.12 from the Microsoft Store): Autodarts Desktop runs as
+`autodarts-desktop.exe`, listens on port 3180 and answers `/api/state` like the Pi's board service.
+`python -m dartglow.windows install --download-official` downloaded and verified `darts-caller.exe`,
+added the start entry and started the supervisor; the web app answered on port 8089 and a second
+install replaced the running supervisor. With a real board and WLED, the light service connected
+to the Autodarts cloud, followed a live match (takeout yellow, own turn green) and the Caller ran;
+diagnostics showed WLED, Autodarts, the sign-in and both parts working. Two faults found there and
+fixed: Python's OpenSSL refused the Autodarts API's valid certificate because of an expired one in
+the Windows store (the proxy now uses certifi's list on Windows), and a Caller program left running
+outside its job object made every new Caller stop at once (the supervisor now stops such programs
+from DartGlow's own folder). The supervisor's scheduling (Autodarts following,
+restarts, preview hold, sign-in timer, shutdown) is covered by unit tests with simulated processes,
+which also run on Linux. The owner then confirmed that closing and opening Autodarts
+stops and starts the lights and the Caller, and that the tray menu works. Not yet confirmed: lights
+off at shutdown, sign-out and sleep, the firewall prompt, and a
+python.org Python.
+
+The setup program (`DartGlow-Setup-0.9.0.exe`, built locally with Inno Setup 6.7.3) installed over
+the earlier source install on the same PC, silently: it verified the installed `darts-caller.exe`,
+started the supervisor with its own embeddable Python, the web app answered and the lights went
+green with no match; old releases were pruned to two. Found and fixed there: the first build's
+supervisor could not import DartGlow, because programs started by the setup program do not follow
+the `current` directory junction (now `current.txt`). Not yet confirmed: the setup wizard as a user
+sees it, the tray ring colors and one-click sign-in, the Start-menu entry, and uninstalling from
+*Apps*.
+
 ## Not separately confirmed on hardware
 
 - **Caller voices in the web app.** Listing, removing, the one-time download request, the zip checks

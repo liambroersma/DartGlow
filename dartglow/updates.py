@@ -33,6 +33,7 @@ def git(source, *args, timeout=60):
 
 def check():
     """Fetch and compare with origin/main. Changes are this project's own commit subjects."""
+    unavailable()
     source = source_dir()
     if source is None:
         raise ValueError('DartGlow was not installed from a git download, so it cannot update itself here.')
@@ -63,7 +64,13 @@ def launch(command, workdir):
     system.start_job(command, workdir, LOG)
 
 
+def unavailable():
+    if not system.jobs_available():
+        raise ValueError('To update DartGlow on Windows, download the newest DartGlow-Setup.exe from github.com/liambroersma/DartGlow/releases and run it. Your settings stay.')
+
+
 def start_update():
+    unavailable()
     source = source_dir()
     if source is None:
         raise ValueError('DartGlow was not installed from a git download, so it cannot update itself here.')
@@ -77,6 +84,7 @@ def start_update():
 
 
 def start_rollback():
+    unavailable()
     if not (ROOT / 'previous').exists():
         raise ValueError('There is no previous version to go back to.')
     launch(system.installer_command('rollback'), ROOT / 'current')

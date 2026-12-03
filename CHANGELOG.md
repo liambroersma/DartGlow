@@ -12,6 +12,18 @@
   menu, sign-in check, updates and light service now reach the operating system only through one
   module (`dartglow/system.py`), so a change to DartGlow is made once for every platform. Nothing
   changes on Linux. The tests also run on Windows.
+- Windows preview ([docs/WINDOWS.md](docs/WINDOWS.md)): DartGlow starts when you sign in, with a
+  tray icon, and runs the web app, lights and Darts-Caller (`darts-caller.exe`, pinned and checked
+  like on Linux). *Start and stop with Autodarts* (on by default) runs the lights and the Caller only
+  while Autodarts runs on this computer and switches the lights off when you close it; the lights
+  also go off when Windows shuts down, signs out or sleeps. Install with
+  `DartGlow-Setup-<version>.exe` (attached to the release): a normal per-user setup program with its
+  own Python, so no Python, PowerShell or administrator rights are needed. It downloads the pinned
+  Darts-Caller at the end, opens DartGlow and appears under *Apps* to uninstall; settings stay.
+  Updates from the web app follow.
+  The tray ring is green while the lights run and red while they are stopped; clicking it opens
+  DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
+  only from this computer itself).
 
 ## 0.9.0 beta — first public release
 

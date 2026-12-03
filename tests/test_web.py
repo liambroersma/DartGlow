@@ -52,6 +52,53 @@ class AccessStoreTests(unittest.TestCase):
         self.assertFalse(access.valid(token,self.store))
 
 
+class LocalSignInTests(unittest.TestCase):
+    """The Windows tray icon opens DartGlow signed in with a one-time link."""
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.store=Path(self.tmp.name)/'web-access.json';self.local=Path(self.tmp.name)/'local.json'
+
+    def test_link_works_once_and_needs_a_password_first(self):
+        token=access.local_link(self.local)
+        with self.assertRaisesRegex(PermissionError,'password first'):access.local_login(token,self.store,self.local)
+        access.pair(access.pairing_code(self.store),'password1',self.store)
+        with self.assertRaises(PermissionError):access.local_login(token,self.store,self.local)  # used up
+        token=access.local_link(self.local)
+        self.assertTrue(access.valid(access.local_login(token,self.store,self.local),self.store))
+        with self.assertRaises(PermissionError):access.local_login(token,self.store,self.local)
+        for bad in (None,'',123,'x'*300,'forged'):
+            with self.assertRaises(PermissionError):access.local_login(bad,self.store,self.local)
+        self.assertNotIn(token,self.local.read_text())  # only its hash is stored
+
+    def test_link_expires(self):
+        access.pair(access.pairing_code(self.store),'password1',self.store)
+        token=access.local_link(self.local)
+        with patch.object(access.time,'time',return_value=access.time.time()+access.LOCAL_SECONDS+1):
+            with self.assertRaisesRegex(PermissionError,'expired'):access.local_login(token,self.store,self.local)
+
+    def serve(self):
+        server=web.make_server(0,'127.0.0.1',self.store,self.local)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        self.addCleanup(lambda:(server.shutdown(),server.server_close(),thread.join()))
+        return server
+
+    def post(self,server,token):
+        conn=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=5)
+        try:
+            conn.request('POST','/api/local',body=json.dumps({'token':token}),headers={'Content-Type':'application/json'})
+            r=conn.getresponse();r.read();return r.status,r.getheader('Set-Cookie') or ''
+        finally:conn.close()
+
+    def test_web_app_signs_in_from_this_computer_only(self):
+        access.pair(access.pairing_code(self.store),'password1',self.store)
+        server=self.serve()
+        with patch.object(web,'LOOPBACK',()):  # as if the request came from a phone
+            self.assertEqual(self.post(server,access.local_link(self.local))[0],401)
+        status,cookie=self.post(server,access.local_link(self.local))
+        self.assertEqual(status,200);self.assertIn('dartglow_session=',cookie)
+        self.assertEqual(self.post(server,'forged')[0],401)
+
+
 class WebSecurityTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)

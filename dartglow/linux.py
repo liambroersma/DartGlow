@@ -211,7 +211,12 @@ def download(asset,destination,arch,repo,tag):
         if not isinstance(value,dict) or not value: raise ValueError('Invalid upstream manifest')
         destination.chmod(0o600)
         return
-    with destination.open('rb') as f: header=f.read(20)
+    with destination.open('rb') as f: header=f.read(4096)
+    if arch=='windows-amd64':
+        pe=int.from_bytes(header[60:64],'little')
+        if header[:2]!=b'MZ' or header[pe:pe+4]!=b'PE\0\0' or int.from_bytes(header[pe+4:pe+6],'little')!=0x8664:
+            raise ValueError('Program does not match the expected Windows architecture')
+        return
     machine={'arm64':183,'amd64':62}[arch]
     if header[:6]!=b'\x7fELF\x02\x01' or int.from_bytes(header[18:20],'little')!=machine:
         raise ValueError('Binary does not match the expected Linux architecture')
@@ -234,6 +239,14 @@ def fetch(asset,destination,arch,repo,tag,previous=None):
     download(asset,destination,arch,repo,tag)
     return 'downloaded'
 
+def source_files(source):
+    """The files a release consists of, and their content fingerprint (an identical reinstall is
+    then a no-op)."""
+    h=hashlib.sha256()
+    files=sorted(p for p in source.rglob('*') if p.is_file() and '.git' not in p.parts and '__pycache__' not in p.parts and p.suffix!='.pyc')
+    for p in files: h.update(p.relative_to(source).as_posix().encode()); h.update(p.read_bytes())
+    return files,h.hexdigest()
+
 def install(source,download_ok=False):
     arch=supported()
     import aiohttp, requests  # dependency preflight before modifications
@@ -249,11 +262,7 @@ def install(source,download_ok=False):
             p=UNITDIR/name
             if p.exists() and not owned(p.read_text()): raise RuntimeError(f'Unknown unit: {name}')
         manifest=json.loads((source/'upstream.lock.json').read_text())
-        # A content fingerprint makes an identical reinstall a no-op.
-        h=hashlib.sha256()
-        files=sorted(p for p in source.rglob('*') if p.is_file() and '.git' not in p.parts and '__pycache__' not in p.parts and p.suffix!='.pyc')
-        for p in files: h.update(str(p.relative_to(source)).encode()); h.update(p.read_bytes())
-        fingerprint=h.hexdigest()
+        files,fingerprint=source_files(source)
         release=ROOT/'releases'/fingerprint[:20]
         if old and (old/'source.digest').exists() and (old/'source.digest').read_text()==fingerprint and (old/'complete').exists():
             write_units(c); create_launcher(); start_web(); ensure_boot()

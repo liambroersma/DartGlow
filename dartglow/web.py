@@ -28,7 +28,8 @@ STATIC = Path(__file__).with_name('static')
 PORT = 8089
 COOKIE = 'dartglow_session'  # releases up to 0.9.0 used awled_session (signs in once again)
 TOKENS = Path.home() / '.config/darts-caller/tokens.json'
-PUBLIC = ('session', 'pair', 'login')
+PUBLIC = ('session', 'pair', 'login', 'local')
+LOOPBACK = ('127.0.0.1', '::1')  # requests from this computer itself
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
            'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop',
            'updates', 'update', 'rollback', 'update_status', 'board',
@@ -56,7 +57,7 @@ def status():
     result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
               'media': media.has_media(), 'signed_in': TOKENS.is_file(),
               'voice_installed': bool(c['caller_voice']) and (voices.media() / c['caller_voice']).is_dir(),
-              'services': active_units(), 'autodarts': False}
+              'services': active_units(), 'waiting': system.waiting(), 'autodarts': False}
     if c['wled_ip']:
         try:
             info = wled(c, 'info', timeout=3)
@@ -115,7 +116,8 @@ def perform(action, body):
         return status()
     if action == 'config':
         c = load()
-        return {'config': c, 'revision': revision(c), 'defaults': DEFAULT}
+        return {'config': c, 'revision': revision(c), 'defaults': DEFAULT,
+                'platform': 'windows' if system.WINDOWS else 'linux'}
     if action == 'previous':
         previous = CONFIG.with_name('config.previous.json')
         if not previous.exists():
@@ -231,8 +233,9 @@ def allowed_names():
     return {'localhost', name, name + '.local'}
 
 
-def make_server(port=PORT, host='0.0.0.0', store=None):
+def make_server(port=PORT, host='0.0.0.0', store=None, local=None):
     store = store or access.STORE
+    local = local or access.LOCAL
     gate = threading.Lock()
     throttle = Throttle()
     names = allowed_names()
@@ -363,6 +366,10 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                     fresh = access.pair(body.get('code', ''), body.get('password'), store)
                 elif action == 'login':
                     fresh = access.login(body.get('password'), store)
+                elif action == 'local':  # the tray icon's one-time link, only from this computer itself
+                    if self.client_address[0] not in LOOPBACK:
+                        raise PermissionError('This link only works on the computer DartGlow runs on.')
+                    fresh = access.local_login(body.get('token'), store, local)
                 else:
                     fresh = access.change_password(body.get('old'), body.get('new'), store)
             except PermissionError as exc:

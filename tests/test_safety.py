@@ -71,6 +71,9 @@ class InstallerFailureTests(unittest.TestCase):
             stack.enter_context(patch.object(linux,'ROOT',root))
             stack.enter_context(patch.object(linux,'UNITDIR',Path(d)/'units'))
             stack.enter_context(patch.object(linux,'CONFIG',Path(d)/'config.json'))
+            # Never touch the real pre-rename folders of whoever runs the tests.
+            stack.enter_context(patch.object(linux,'LEGACY_ROOT',Path(d)/'legacy-data'))
+            stack.enter_context(patch.object(linux,'LEGACY_CONFIG_DIR',Path(d)/'legacy-config'))
             stack.enter_context(patch.object(linux,'supported',return_value='arm64'))
             stack.enter_context(patch.object(linux,'locked',return_value=contextlib.nullcontext()))
             stack.enter_context(patch.object(linux,'load',return_value=copy.deepcopy(DEFAULT)))

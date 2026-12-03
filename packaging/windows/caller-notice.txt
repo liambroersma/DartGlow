@@ -1,0 +1,10 @@
+DartGlow lights your WLED ring along with your Autodarts game and gives you a caller voice.
+
+The caller voice comes from Darts-Caller, a separate program by its own author. DartGlow does not
+include it: during installation DartGlow downloads the official Darts-Caller release
+(darts-caller.exe) directly from its GitHub page and checks that it is exactly the expected file.
+
+DartGlow is an independent project, not made by or affiliated with Autodarts.
+
+After installation DartGlow starts by itself whenever you sign in to Windows; a ring next to the
+clock shows whether your lights are on. Click it to open DartGlow.

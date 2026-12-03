@@ -16,9 +16,9 @@ pre-rename release writes the old names back (`units(..., legacy_names=True)`).
 A Linux-only (Debian/Raspberry Pi OS 12-13, Ubuntu 24.04/26.04, Fedora, Arch — list in
 `dartglow/platforms.py`; arm64/amd64, systemd, Python 3.11+) integration
 manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
-status proxy, auth watchdog, boot animation and shutdown behavior. A Windows version is being built
-(issue #1, behind `system.py`); until then development on Windows is limited to running the (mostly
-mocked) unit tests, which CI also runs on windows-latest. Pure stdlib plus
+status proxy, auth watchdog, boot animation and shutdown behavior. A Windows preview runs from
+source (issue #1, `docs/WINDOWS.md`; installer and web updates still to come); CI runs the unit tests
+on windows-latest too. Pure stdlib plus
 `aiohttp`/`requests` (installed via apt on the Pi) — no pip packaging, no build step.
 
 ## Commands
@@ -61,9 +61,18 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
 - `system.py` — the platform layer. Shared code (web, cli, auth, runtime, updates, proxy…) reaches
   the OS only through it: parts running/start/stop/preview pause, Caller restart, change lock,
   boot id, clock check, runtime dir, upstream program name/exec, update jobs, `installer()`.
-  Everything not Windows uses `linux.py`; Windows (supervisor, phase 2 of #1) is not built yet, so
-  service actions raise there. `tests/test_system.py` fails if shared code calls systemctl, /proc
+  Everything not Windows uses `linux.py`; on Windows these ask the supervisor. `tests/test_system.py` fails if shared code calls systemctl, /proc
   or `linux.` directly; tests switch platforms by patching `system.WINDOWS`.
+- `supervisor.py` (Windows) — one process started at sign-in (Run key): runs web/lights/caller as
+  children in job objects, restarts them, sign-in timer, follows Autodarts (`follow_autodarts`,
+  port 3180), tray icon (ctypes, no extra packages), lights off at shutdown/sleep. Its `Supervisor`
+  class has no Windows calls and is tested with fake children. Control over 127.0.0.1 + key in
+  `supervisor.json`. `windows.py` installs (same folders as Linux because Store Python virtualizes
+  AppData; the current release is named in `current.txt`, read via `system.current_release()`, because
+  processes started by the setup program don't follow junctions; Darts-Caller pinned as
+  `windows-amd64` in `upstream.lock.json`). `scripts/build_windows.py` builds the Inno Setup installer
+  from `packaging/windows/` (embeddable Python + hash-pinned wheels; parts start via a `-c` bootstrap
+  because its `._pth` ignores PYTHONPATH).
 - `linux.py` — systemd user units (`UNITS`), content-addressed releases with `current` symlink
   switching, rollback, uninstall, poweroff system unit, and pinned downloads verified against
   `upstream.lock.json` (SHA256 + ELF arch). `install.sh` only does distro/arch checks and apt deps,

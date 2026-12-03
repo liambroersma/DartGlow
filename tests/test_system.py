@@ -4,7 +4,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from dartglow import linux, system
 
 SHARED = ('web.py', 'cli.py', 'auth.py', 'runtime.py', 'updates.py', 'proxy.py', 'engine.py', 'voices.py',
@@ -64,16 +64,40 @@ class WindowsTests(unittest.TestCase):
     def setUp(self):
         patcher = patch.object(system, 'WINDOWS', True); patcher.start(); self.addCleanup(patcher.stop)
 
-    def test_nothing_runs_yet_and_service_actions_say_so(self):
-        with patch.object(linux, 'ctl') as ctl:
+    def test_without_the_supervisor_nothing_runs(self):
+        with patch.object(system, 'supervisor', return_value=None), patch.object(linux, 'ctl') as ctl:
             self.assertEqual(system.parts_running(), {})
             self.assertFalse(system.caller_running())
+            self.assertFalse(system.waiting())
+            self.assertEqual(system.part_states(), {'DartGlow': 'not running'})
             with system.lights_paused():
                 pass
-            for action in (system.start_lights, system.stop_lights, system.restart_caller, system.installer):
-                with self.assertRaises(RuntimeError):
-                    action()
         ctl.assert_not_called()
+
+    def test_actions_go_to_the_supervisor(self):
+        asked = []
+        def answer(action, **body):
+            asked.append((action, body))
+            return {'parts': {'caller': True, 'lights': False}, 'paused': False, 'waiting': True, 'ready': True}                 if action == 'status' else {'ok': True}
+        with patch.object(system, 'supervisor', side_effect=answer), patch('dartglow.config.load'):
+            self.assertTrue(system.caller_running()); self.assertTrue(system.waiting())
+            system.restart_caller(wait=False); system.start_lights(); system.stop_lights()
+            with system.lights_paused():
+                pass
+        self.assertEqual([a for a, _ in asked if a != 'status'], ['restart', 'start', 'stop', 'hold', 'release'])
+        self.assertIn(('restart', {'part': 'caller'}), asked)
+
+    def test_supervisor_is_started_when_it_does_not_answer(self):
+        replies = iter([None, {'ok': True}])
+        installer = Mock()
+        with patch.object(system, 'supervisor', side_effect=lambda *a, **k: next(replies)),              patch.object(system, 'installer', return_value=installer):
+            system.stop_lights()
+        installer.start_supervisor.assert_called_once()
+
+    def test_updates_from_the_web_app_wait_for_a_later_version(self):
+        self.assertFalse(system.jobs_available())
+        with self.assertRaises(RuntimeError):
+            system.start_job('x', '.', Path('log'))
 
     def test_program_names(self):
         self.assertEqual(system.executable('darts-caller'), 'darts-caller.exe')

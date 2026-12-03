@@ -13,8 +13,10 @@ Nothing here is promised for a date. Ideas are welcome as an
 - **Other Linux systems on real hardware.** ([#2](https://github.com/liambroersma/DartGlow/issues/2))
   Ubuntu 24.04/26.04, Fedora 43–45 and Arch install and pass the tests in containers; the services,
   boot and shutdown still need confirming on real machines. Reports are welcome.
-- **Windows.** ([#1](https://github.com/liambroersma/DartGlow/issues/1)) An installable Windows app:
-  installer, tray icon, start with Windows and the same web app, with a Windows build of Darts-Caller.
+- **Windows.** ([#1](https://github.com/liambroersma/DartGlow/issues/1)) A
+  [preview](WINDOWS.md) runs next to Autodarts Desktop, installed with a setup program that brings its
+  own Python, with a tray icon, start at sign-in and *Start and stop with Autodarts*. Still to come:
+  updates from the web app and a signed setup program.
 
 ## Done
 

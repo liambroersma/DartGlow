@@ -148,6 +148,8 @@
       <div class="add"><label><span data-t>WLED address</span><input id="extraIp" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="192.168.1.51"></label><button id="addExtra" type="button" data-t>Add</button></div>
       <div class="row"><button id="searchExtra" type="button" data-t>Search for WLED</button></div><div id="extraFound" class="devices"></div>
       <p class="hint" data-t>Test buttons show on these lights too; effects and the dart pulse only where you chose effects.</p></div>
+    <div class="card" id="followCard" hidden><div class="switchrow"><div><h2 data-t>Start and stop with Autodarts</h2><p class="hint" data-t>Your lights and the Caller run only while Autodarts is open on this computer, and the lights go off when you close it. Takes effect as soon as you save.</p></div>
+        <label class="switch"><input id="followAutodarts" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Start and stop with Autodarts</span></label></div></div>
     <details class="card"><summary data-t>Advanced: timing and recovery</summary><p data-t>The standard values work for most boards. Times are in seconds.</p><div id="timers" class="grid"></div></details>
   </section>
 

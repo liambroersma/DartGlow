@@ -623,7 +623,8 @@ async def session_context(app):
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(
             resolver=aiohttp.ThreadedResolver(),
-            use_dns_cache=False
+            use_dns_cache=False,
+            ssl=system.tls_context()
         ),
         
         timeout=aiohttp.ClientTimeout(total=5)

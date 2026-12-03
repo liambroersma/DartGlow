@@ -15,6 +15,10 @@
         "amd64": {
           "url": "https://github.com/Peschi90/darts-caller/releases/download/v3.0.1.15/darts-caller",
           "sha256": "6fb22fc1ea47221352d4456ab82e0f5fbccbbbb99f43323c5542d19f6930efc9"
+        },
+        "windows-amd64": {
+          "url": "https://github.com/Peschi90/darts-caller/releases/download/v3.0.1.15/darts-caller.exe",
+          "sha256": "e8cabe87dcfe7f4f288afc821281917a0f3ffa4efe010f87824a18b3d709038b"
         }
       }
     }

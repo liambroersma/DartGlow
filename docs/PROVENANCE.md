@@ -57,6 +57,9 @@ runs and to restart it (`restart_caller(wait=False)`, the former `systemctl --us
 try-restart`) and keeps its cooldown file in `system.runtime_dir()` (`XDG_RUNTIME_DIR` on Linux).
 The proxy reads its boot id from `system.boot_id()` (`/proc/sys/kernel/random/boot_id` on Linux).
 The checks, cooldown and boot animation logic are unchanged; on Linux the same commands run.
+The proxy's HTTP session takes its TLS settings from `system.tls_context()`: on Linux aiohttp's
+default as before, on Windows certifi's certificate list (the Windows store made Python refuse
+the valid certificate of the Autodarts API).
 
 The original conversation reported working automatic takeout and manual turn switching.
 The packaged version was subsequently tested on the owner's Pi; see TESTING.md for evidence

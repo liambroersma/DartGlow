@@ -197,11 +197,14 @@ Shortcuts: `dartglow setup`, `dartglow web`, `dartglow reset-password`.
 | Ubuntu | 24.04, 26.04 | apt | Installer and tests in a container |
 | Fedora | 43, 44, 45 | dnf | Installer and tests in a container |
 | Arch Linux | current | pacman | Installer and tests in a container |
+| Windows (preview) | 10, 11 | setup program | Installed and started on the owner's PC; see [Windows](docs/WINDOWS.md) |
 
 All need systemd, Python 3.11+ and a 64-bit processor (arm64 or amd64). Other systems, Ubuntu 22.04
 (Python 3.10) and 32-bit Raspberry Pi OS are refused with a message that says why. "In a container"
 means dependency installation and the automated tests; the services themselves have only run on
-Debian and Raspberry Pi OS so far. There is no Windows version yet; WSL is a test environment only.
+Debian and Raspberry Pi OS so far. Windows runs as a preview next to Autodarts Desktop, installed
+with a setup program, with a tray icon and *Start and stop with Autodarts*: see
+[DartGlow on Windows](docs/WINDOWS.md). WSL is a test environment only.
 `--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries with your
 system's package manager; the list lives in `dartglow/platforms.py`.
 `--download-official` downloads the pinned official Darts-Caller release and checks its SHA256 and
@@ -234,6 +237,7 @@ bust, leg won and match won follow the match.
 
 - [Roadmap: planned features, Windows and more Linux systems](docs/ROADMAP.md) and
   [issues](https://github.com/liambroersma/DartGlow/issues)
+- [DartGlow on Windows (preview)](docs/WINDOWS.md)
 - [Web app, effects, dart pulse and access](docs/WEB-SETUP.md)
 - [Operations, migration and recovery](docs/OPERATIONS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)

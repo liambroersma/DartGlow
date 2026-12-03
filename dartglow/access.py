@@ -13,6 +13,9 @@ import time
 from .config import CONFIG
 
 STORE = CONFIG.with_name('web-access.json')
+# One-time sign-in links for the owner's own computer (the Windows tray icon opens DartGlow signed in).
+LOCAL = CONFIG.with_name('web-local-sign-in.json')
+LOCAL_SECONDS = 60
 SESSION_DAYS = 90
 MAX_SESSIONS = 20
 ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'  # no 0/O, 1/I/L
@@ -125,6 +128,37 @@ def valid(token, path=None):
         return False
     expiry = _read(path).get('sessions', {}).get(_digest(token))
     return isinstance(expiry, (int, float)) and expiry > time.time()
+
+
+def local_link(local=None):
+    """A one-time sign-in for this computer's own user (the tray icon). Only its hash is stored;
+    it works once, within LOCAL_SECONDS, and the web app accepts it only from this computer."""
+    local = local or LOCAL
+    token = secrets.token_urlsafe(32)
+    with _lock:
+        now = time.time()
+        data = {k: v for k, v in _read(local).items() if isinstance(v, (int, float)) and v > now}
+        data[_digest(token)] = now + LOCAL_SECONDS
+        _write(data, local)
+    return token
+
+
+def local_login(token, path=None, local=None):
+    """Exchange a one-time link from local_link() for a session."""
+    local = local or LOCAL
+    with _lock:
+        links = _read(local)
+        expiry = links.pop(_digest(token), None) if isinstance(token, str) and len(token) <= 200 else None
+        if expiry is not None:
+            _write(links, local)
+        if not isinstance(expiry, (int, float)) or expiry < time.time():
+            raise PermissionError('This link has expired. Click the DartGlow icon again.')
+        data = _read(path)
+        if 'password' not in data:
+            raise PermissionError('Choose your password first.')
+        fresh = _new_session(data)
+        _write(data, path)
+        return fresh
 
 
 def logout(token, path=None):

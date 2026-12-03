@@ -169,8 +169,12 @@ daarvan, vooral dat van Tullaris.
   (`autodarts-wled` / `awled-*`) verhuizen bij hun volgende update vanzelf; de oude mapnamen verwijzen
   dan naar de nieuwe, zodat terugdraaien blijft werken. DartGlow is een onafhankelijk project, niet
   gemaakt door of verbonden aan Autodarts.
+- **Windows (preview):** DartGlow draait ook naast Autodarts Desktop op Windows 10 en 11, met een
+  gewoon installatieprogramma, een icoon bij de klok en *Starten en stoppen met Autodarts*. Zie
+  [DartGlow op Windows](docs/WINDOWS.md) (Engels).
 - **Plannen:** zie de [roadmap](docs/ROADMAP.md) en de
-  [issues](https://github.com/liambroersma/DartGlow/issues), onder andere Windows en meer Linux-systemen.
+  [issues](https://github.com/liambroersma/DartGlow/issues), onder andere updates vanuit de webapp op
+  Windows en meer Linux-systemen.
 - **Terminalmenu** voor gevorderden: `~/.local/bin/dartglow` (snelle setup, diagnostiek,
   terugdraaien, verwijderen, voicepack importeren en alle instellingen).
 - **Upstream en gebruiksrechten:** lees [UPSTREAM](docs/UPSTREAM.md) vóór installatie.

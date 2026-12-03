@@ -4,11 +4,12 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from dartglow import linux, updates
+from dartglow import linux, system, updates
 
 
 class UpdateTests(unittest.TestCase):
     def setUp(self):
+        patcher = patch.object(system, 'WINDOWS', False); patcher.start(); self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         base = Path(self.tmp.name)
         self.root = base / 'data'; self.root.mkdir()
@@ -69,6 +70,15 @@ class UpdateTests(unittest.TestCase):
         with patch.object(updates, 'running', return_value=True):
             with self.assertRaisesRegex(ValueError, 'already running'):
                 updates.launch('x', self.root)
+
+    def test_windows_says_updates_come_later(self):
+        with patch.object(system, 'WINDOWS', True), patch.object(updates, 'git') as git:
+            for start in (updates.start_update, updates.start_rollback):
+                with self.assertRaisesRegex(ValueError, 'DartGlow-Setup.exe'):
+                    start()
+            with self.assertRaisesRegex(ValueError, 'DartGlow-Setup.exe'):
+                updates.check()
+        git.assert_not_called()  # nothing changed in the downloaded files
 
     def test_status_from_log(self):
         updates.LOG.write_text('darts-caller: verified copy of the installed version\n\nDartGlow is ready.\nexit=0\n')

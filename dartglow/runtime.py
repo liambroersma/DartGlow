@@ -22,16 +22,19 @@ def arguments(kind,c,request=None):
                 '-DEB','0','-MLA','0','-CBA','0']
     raise ValueError('Unknown upstream component')
 
+def lights_off():
+    """Switch every controller off (shutdown, or Autodarts closed on Windows)."""
+    c=load()
+    if not c['wled_ip']: return  # nothing configured yet; shutdown continues normally
+    off={'on':False,'transition':0,'nl':{'on':False}}
+    for extra in c['extra_wled']:
+        try: wled(controller(c,extra),'state',off,timeout=3)
+        except (OSError,ValueError): pass  # an extra controller that is off already
+    wled(c,'state',off)
+
 def main():
     kind=sys.argv[1]
-    if kind=='off':
-        c=load()
-        if not c['wled_ip']: return  # nothing configured yet; shutdown continues normally
-        off={'on':False,'transition':0,'nl':{'on':False}}
-        for extra in c['extra_wled']:
-            try: wled(controller(c,extra),'state',off,timeout=3)
-            except (OSError,ValueError): pass  # an extra controller that is off already
-        wled(c,'state',off); return
+    if kind=='off': return lights_off()
     c=load(ready=True)
     if kind=='caller':
         deadline=time.monotonic()+60
@@ -42,7 +45,7 @@ def main():
     from .voices import take_download_request
     request=take_download_request() if kind=='caller' else None
     name={'caller':'darts-caller'}[kind]
-    binary=ROOT/'current/bin'/name/system.executable(name)
+    binary=system.current_release()/'bin'/name/system.executable(name)
     os.chdir(binary.parent)
     from .audio import environment
     system.run_program(binary,arguments(kind,c,request),environment(c,os.environ))
