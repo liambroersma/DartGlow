@@ -1,11 +1,10 @@
 """Upstream process adapter. Arguments are arrays, never shell commands."""
 import os
-import platform
-import subprocess
 import sys
 import time
 from .config import ROOT, controller, load, wled
 from .media import has_media
+from . import system
 
 def arguments(kind,c,request=None):
     if kind=='caller':
@@ -37,17 +36,15 @@ def main():
     if kind=='caller':
         deadline=time.monotonic()+60
         while time.monotonic()<deadline:
-            result=subprocess.run(['timedatectl','show','-p','NTPSynchronized','--value'],capture_output=True,text=True)
-            if result.returncode==0 and result.stdout.strip()=='yes': break
+            if system.clock_synced(): break
             time.sleep(2)
         else: raise RuntimeError('Time is not synchronized; retry after NTP recovery')
     from .voices import take_download_request
     request=take_download_request() if kind=='caller' else None
     name={'caller':'darts-caller'}[kind]
-    executable=name+('-arm64' if platform.machine()=='aarch64' else '')
-    binary=ROOT/'current/bin'/name/executable
+    binary=ROOT/'current/bin'/name/system.executable(name)
     os.chdir(binary.parent)
     from .audio import environment
-    os.execve(str(binary),[str(binary),*arguments(kind,c,request)],environment(c,os.environ))
+    system.run_program(binary,arguments(kind,c,request),environment(c,os.environ))
 
 if __name__=='__main__': main()

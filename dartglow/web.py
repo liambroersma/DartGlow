@@ -21,7 +21,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from . import access, audio, cli, discover, linux, media, pulse, updates, voices
+from . import access, audio, cli, discover, media, pulse, system, updates, voices
 from .config import CONFIG, DEFAULT, controller, load, save, validate, led_count, local_board_id, wled, wled_presets
 
 STATIC = Path(__file__).with_name('static')
@@ -47,7 +47,7 @@ class Conflict(ValueError):
 
 
 def active_units():
-    return {u: linux.ctl('is-active', '--quiet', u, check=False).returncode == 0 for u in linux.UNITS}
+    return system.parts_running()
 
 
 def status():
@@ -84,14 +84,14 @@ def status():
 
 
 def caller_running():
-    return linux.ctl('is-active', '--quiet', linux.CALLER_UNIT, check=False).returncode == 0
+    return system.caller_running()
 
 
 def restart_caller():
     # Darts-Caller reads its voices when it starts; only restart it when it is running.
     if not caller_running():
         return False
-    linux.ctl('restart', linux.CALLER_UNIT)
+    system.restart_caller()
     return True
 
 
@@ -155,17 +155,17 @@ def perform(action, body):
         added = voices.install_zip(body['path'], body['filename'])
         return {'message': restart_note('Voice pack added.'), 'name': added['name']}
     if action == 'start':
-        linux.start()
+        system.start_lights()
         return {'message': 'Your lights are running with the saved settings.'}
     if action == 'stop':
-        linux.ctl('stop', *linux.UNITS, linux.SIGNIN_UNIT, check=False)
+        system.stop_lights()
         return {'message': 'Paused. Your lights stay off until you start them again.'}
     c = validate(body['config'], ready=action != 'save')
     if action == 'save':
         return {'revision': save_checked(c, body), 'message': 'Saved.'}
     if action == 'apply':
         new = save_checked(c, body)
-        linux.start()
+        system.start_lights()
         return {'revision': new, 'applied': True, 'message': 'Saved and applied. Your board is using the new settings.'}
     if action == 'preview':
         # Preview drafts without persisting them. Always restores light state/services.
@@ -308,8 +308,8 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             if not 0 < size <= voices.MAX_UPLOAD:
                 raise LookupError(413, 'This file is too large for a voice pack (more than 300 MB).')
             filename = urllib.parse.unquote(self.headers.get('X-Filename') or 'voice.zip')[:200]
-            linux.ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
-            handle, path = tempfile.mkstemp(prefix='.voice-upload-', suffix='.zip', dir=linux.ROOT)
+            system.ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
+            handle, path = tempfile.mkstemp(prefix='.voice-upload-', suffix='.zip', dir=system.ROOT)
             try:
                 with os.fdopen(handle, 'wb') as out:
                     while size > 0:
@@ -411,7 +411,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                 if action in NO_LOCK:
                     result = perform(action, body)
                 else:
-                    with linux.locked():
+                    with system.locked():
                         result = perform(action, body)
                 self.respond(200, result)
             except BlockingIOError:
@@ -431,7 +431,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
             try:
                 self.connection.settimeout(60)  # a phone on Wi-Fi can pause between parts
                 body = self.read_upload()
-                with linux.locked():
+                with system.locked():
                     answer = 200, perform(UPLOAD, body)
             except LookupError as exc:
                 self.close_connection = True
@@ -454,7 +454,7 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
 
 
 def main():
-    linux.supported()
+    system.supported()
     access.pairing_code()  # make sure a fresh install can be paired
     server = make_server()
     print('DartGlow web app is running:', ' or '.join(discover.web_addresses(PORT)), flush=True)

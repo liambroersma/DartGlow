@@ -52,6 +52,12 @@ Each extra controller can give a moment its own effect (`own`, where `off` means
 moment that is `off` on the main controller but has an own effect on an extra one now plays only on
 that extra controller, without changing the main controller's state or effect timing.
 
+Later change (platform layer, for Windows): `auth.py` asks `dartglow.system` whether the Caller
+runs and to restart it (`restart_caller(wait=False)`, the former `systemctl --user --no-block
+try-restart`) and keeps its cooldown file in `system.runtime_dir()` (`XDG_RUNTIME_DIR` on Linux).
+The proxy reads its boot id from `system.boot_id()` (`/proc/sys/kernel/random/boot_id` on Linux).
+The checks, cooldown and boot animation logic are unchanged; on Linux the same commands run.
+
 The original conversation reported working automatic takeout and manual turn switching.
 The packaged version was subsequently tested on the owner's Pi; see TESTING.md for evidence
 and unverified scenarios. English interface translations preserve stored schema keys and

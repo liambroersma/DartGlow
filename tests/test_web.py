@@ -60,7 +60,7 @@ class WebSecurityTests(unittest.TestCase):
         self.stack=contextlib.ExitStack()
         self.addCleanup(self.stack.close)
         self.call=self.stack.enter_context(patch.object(web,'perform',return_value={'ok':True}))
-        self.stack.enter_context(patch.object(web.linux,'locked',side_effect=contextlib.nullcontext))
+        self.stack.enter_context(patch.object(web.system,'locked',side_effect=contextlib.nullcontext))
         self.server=web.make_server(0,'127.0.0.1',self.store)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
@@ -160,7 +160,7 @@ class WebSecurityTests(unittest.TestCase):
 
     def test_update_status_readable_while_installer_holds_the_lock(self):
         self.pair()
-        self.stack.enter_context(patch.object(web.linux,'locked',side_effect=BlockingIOError))
+        self.stack.enter_context(patch.object(web.system,'locked',side_effect=BlockingIOError))
         self.assertEqual(self.request('/api/update_status')[0],200)
         self.assertEqual(self.request('/api/config')[0],409)
 
@@ -201,14 +201,14 @@ class WebSettingsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             target=Path(d)/'config.json'
             with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),\
-                 patch.object(web.media,'has_media',return_value=True),patch.object(web.linux,'start') as start:
+                 patch.object(web.media,'has_media',return_value=True),patch.object(web.system,'start_lights') as start:
                 result=web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})
                 self.assertTrue(result['applied']);start.assert_called_once()
 
     def test_apply_starts_without_media_when_caller_downloads_voice(self):
         with tempfile.TemporaryDirectory() as d:
             target=Path(d)/'config.json'
-            with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),                 patch.object(web.media,'has_media',return_value=False),patch.object(web.linux,'start') as start:
+            with patch.object(web,'CONFIG',target),patch.object(web,'load',return_value=self.c),                 patch.object(web.media,'has_media',return_value=False),patch.object(web.system,'start_lights') as start:
                 self.assertTrue(web.perform('apply',{'config':self.c,'revision':web.revision(self.c)})['applied'])
                 start.assert_called_once()
 

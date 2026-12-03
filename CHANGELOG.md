@@ -8,6 +8,10 @@
   `bash "$HOME/dartglow/install.sh" --download-official`. The installer replaces the shutdown unit
   (sudo), which now works with either package name, so going back to 0.9.0 keeps switching the
   lights off. Browsers sign in once again (the session cookie has the new name too).
+- Groundwork for Windows ([#1](https://github.com/liambroersma/DartGlow/issues/1)): the web app,
+  menu, sign-in check, updates and light service now reach the operating system only through one
+  module (`dartglow/system.py`), so a change to DartGlow is made once for every platform. Nothing
+  changes on Linux. The tests also run on Windows.
 
 ## 0.9.0 beta — first public release
 

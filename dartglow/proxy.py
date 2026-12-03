@@ -6,6 +6,7 @@ from aiohttp import web
 from pathlib import Path
 
 from dartglow.config import load, led_count, ROOT, color_label, OFF
+from dartglow import system
 from dartglow.pulse import dart_count, dart_landed, pulse_commands
 from dartglow.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
 from dartglow.extras import own_effect, resized, targets
@@ -323,7 +324,7 @@ BOOT_INTENSITY = CFG["boot_intensity"]
 
 ROOT.mkdir(parents=True, exist_ok=True)
 STARTUP_MARKER = ROOT / ".startup-animation-boot"
-BOOT_ID = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+BOOT_ID = system.boot_id()
 
 boot_pending = (
     not STARTUP_MARKER.exists()

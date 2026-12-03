@@ -23,7 +23,7 @@ def simulated(action,body):
         return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
                 'media':state['media'],'signed_in':True,'autodarts':True,'darts':True,
                 'voice_installed':settings['caller_voice'] in state.get('voices',['en-US-Joey-Male-v3']),
-                'services':{u:state['running'] for u in web.linux.UNITS},
+                'services':{u:state['running'] for u in ('dartglow-caller.service','dartglow-lights.service','dartglow-signin.timer')},
                 'extras':[{'name':'Light strip','leds':60} for _ in settings['extra_wled']]}
     if action in ('save','apply'):
         if body['revision']!=web.revision(settings):raise web.Conflict('Reload required')
@@ -60,7 +60,7 @@ def simulated(action,body):
     raise ValueError(action)
 
 with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effect=simulated),\
-        patch.object(web.linux,'locked',side_effect=contextlib.nullcontext):
+        patch.object(web.system,'locked',side_effect=contextlib.nullcontext):
     store=Path(tmp)/'web-access.json'
     code=access.pairing_code(store)
     server=web.make_server(0,'127.0.0.1',store)

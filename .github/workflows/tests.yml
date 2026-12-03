@@ -22,6 +22,16 @@ jobs:
       - run: python -m compileall -q dartglow
       - run: bash -n install.sh
       - run: shellcheck install.sh
+  windows:
+    # The shared code must keep working on Windows (see dartglow/system.py).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m compileall -q dartglow
   browser:
     runs-on: ubuntu-24.04
     steps:

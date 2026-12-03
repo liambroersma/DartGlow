@@ -8,7 +8,7 @@ import sys
 import time
 import urllib.request
 from .config import CONFIG, OFF, ROOT, DEFAULT, controller, load, save, validate, wled, led_count, color_label, color_key
-from . import linux
+from . import system
 
 def diagnostics():
     c=load()
@@ -21,9 +21,8 @@ def diagnostics():
             result=check()
             print(label,':',result if type(result) in (bool,int) else 'reachable')
         except Exception as e: print(label,': unreachable / invalid ('+type(e).__name__+')')
-    for name in linux.UNITS:
-        r=linux.ctl('is-active',name,check=False,capture_output=True,text=True)
-        print(name,':',r.stdout.strip())
+    for name,state in system.part_states().items():
+        print(name,':',state)
     from .engine import EVENT_LOG
     if EVENT_LOG.exists():
         print('Recent game updates seen by DartGlow (numbers and field names only, no names):')
@@ -86,23 +85,19 @@ def preview(event, settings=None):
         if not extras: raise
         payload=None  # no effect here, only an extra controller's own one
     original=wled(c,'state')
-    active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
-    try:
-        linux.ctl('stop',*active,linux.SIGNIN_UNIT)
-        if payload: wled(c,'state',payload)
-        for ec,extra_payload,_ in extras:
-            try: wled(ec,'state',extra_payload,timeout=2)
-            except (OSError,ValueError): pass
-        if event=='dart_pulse': pulse_preview(c,extras)
-        else: time.sleep(3)
-    finally:
+    with system.lights_paused():  # started again after the states are restored
         try:
+            if payload: wled(c,'state',payload)
+            for ec,extra_payload,_ in extras:
+                try: wled(ec,'state',extra_payload,timeout=2)
+                except (OSError,ValueError): pass
+            if event=='dart_pulse': pulse_preview(c,extras)
+            else: time.sleep(3)
+        finally:
             for ec,_,extra_original in extras:
                 try: restore_state(ec,extra_original,timeout=2)
                 except (OSError,ValueError): pass
             restore_state(c,original)
-        finally:
-            if active: linux.ctl('start',*active)
 
 UUID=re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
 
@@ -135,7 +130,7 @@ def quick_setup():
     save(old,CONFIG.with_name('config.previous.json')); save(c)
     print('Saved. Colors, effects and timers use the standard settings; change them in the web app.')
     if input('Start the lights now? [Y/n]: ').strip().lower() in ('','y','yes'):
-        linux.start(); print('Started.')
+        system.start_lights(); print('Started.')
 
 def edit():
     c=load(); old=copy.deepcopy(c)
@@ -164,7 +159,8 @@ def edit():
     print('Saved. Select Start/restart to apply changes.')
 
 def menu():
-    linux.supported()
+    system.supported()
+    installer=system.installer()
     while True:
         print('\nDartGlow  (easiest: use the web app, see option 12)\n1 Quick setup (WLED + board)\n2 Diagnostics\n3 Preview/test (3 seconds)\n4 Start/restart\n5 Stop\n6 Enable startup without login + shutdown\n7 Authentication instructions\n8 Restore settings\n9 Roll back to previous software version\n10 Uninstall\n11 Import caller media\n12 Web app address and pairing code\n13 Advanced: edit every setting\n0 Exit')
         try:
@@ -178,17 +174,17 @@ def menu():
                 event=color_key(input('Event: ').strip())
                 if event not in [*c['colors'],*c['effects'],'boot']:raise ValueError('Unknown event')
                 preview(event)
-            elif choice=='4':linux.start()
-            elif choice=='5':linux.ctl('stop',*linux.UNITS,linux.SIGNIN_UNIT,check=False)
-            elif choice=='6':linux.enable_boot()
+            elif choice=='4':system.start_lights()
+            elif choice=='5':system.stop_lights()
+            elif choice=='6':installer.enable_boot()
             elif choice=='7':
                 print('Start the services after setup. Open https://<PI-IP>:8079 on your local network.\nFollow the Autodarts device login banner. Caller manages its own tokens.\nFor a local self-signed certificate, verify that you are visiting your own Pi.\nDo not share tokens or the temporary login code. Existing tokens are preserved.')
             elif choice=='8':save(load(CONFIG.with_name('config.previous.json'))); print('Restored; select Start/restart.')
-            elif choice=='9':linux.rollback()
+            elif choice=='9':installer.rollback()
             elif choice=='12':web_info()
             elif choice=='11':
                 from .media import import_media
-                if linux.ctl('is-active','--quiet',linux.CALLER_UNIT,check=False).returncode==0:
+                if system.caller_running():
                     raise ValueError('Stop the services using option 5 first')
                 source=input('Existing media directory (voice packs): ').strip()
                 import_media(source)
@@ -196,18 +192,18 @@ def menu():
                 if shared: import_media(shared,shared=True)
             elif choice=='10':
                 print('Removes integration services and menu. Settings, releases and tokens are preserved.\nAutodarts itself is preserved. An active shutdown service will try to turn off WLED.')
-                if input('Remove integration services? Type REMOVE: ')=='REMOVE':linux.uninstall();return
+                if input('Remove integration services? Type REMOVE: ')=='REMOVE':installer.uninstall();return
         except (ValueError,RuntimeError,OSError,subprocess.CalledProcessError) as e:
             print('Action aborted:',str(e))
 
 def web_info():
-    linux.ctl('enable','--now',linux.WEB_UNIT,check=False)
-    linux.welcome()
+    system.start_web()
+    system.installer().welcome()
 
 def reset_password():
     from .access import pairing_code
     if input('Forget the web password and sign out every browser? Type RESET: ').strip()!='RESET': return
-    pairing_code(reset=True); linux.welcome()
+    pairing_code(reset=True); system.installer().welcome()
 
 if __name__=='__main__':
     command=sys.argv[1] if len(sys.argv)>1 else ''

@@ -10,7 +10,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch,Mock
-from dartglow import linux,cli
+from dartglow import linux,cli,system
 from dartglow.config import DEFAULT
 
 class DownloadTests(unittest.TestCase):
@@ -107,12 +107,12 @@ class PreviewTests(unittest.TestCase):
             calls.append(data)
             if len(calls)==1:raise OSError('network failed')
             return {'success':True}
-        with patch.object(cli,'load',return_value=copy.deepcopy(DEFAULT)),patch.object(cli,'effect_payload',return_value={'on':True}),patch.object(cli,'wled',side_effect=network),patch.object(linux,'ctl',return_value=subprocess.CompletedProcess([],0)) as ctl:
+        with patch.object(cli,'load',return_value=copy.deepcopy(DEFAULT)),patch.object(cli,'effect_payload',return_value={'on':True}),patch.object(cli,'wled',side_effect=network),patch.object(linux,'ctl',return_value=subprocess.CompletedProcess([],0)) as ctl,patch.object(system,'WINDOWS',False):
             with self.assertRaises(OSError):cli.preview('GROEN')
             self.assertEqual(calls[-1],old)
             self.assertEqual(ctl.call_args.args,('start',*linux.UNITS))
     def test_unsupported_effect_does_not_stop_services(self):
-        with patch.object(cli,'load'),patch.object(cli,'effect_payload',side_effect=ValueError('unknown')),patch.object(linux,'ctl') as ctl:
+        with patch.object(cli,'load'),patch.object(cli,'effect_payload',side_effect=ValueError('unknown')),patch.object(linux,'ctl') as ctl,patch.object(system,'WINDOWS',False):
             with self.assertRaises(ValueError):cli.preview('custom')
             ctl.assert_not_called()
 

@@ -14,26 +14,26 @@ def action_namespace():
 
 class AuthTests(unittest.TestCase):
     def run_case(self,responses,cooldown=None,active=True):
-        ns=action_namespace(); process=Mock();check=Mock(side_effect=responses)
+        ns=action_namespace(); system=Mock();check=Mock(side_effect=responses)
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'cooldown'
             if cooldown is not None:path.write_text(str(cooldown))
             ns.update(CFG={'auth_confirm_seconds':15,'auth_cooldown':600},
                       caller_active=lambda:active,check=check,COOLDOWN=path,
                       time=types.SimpleNamespace(monotonic=lambda:1000,sleep=Mock()),
-                      sys=types.SimpleNamespace(argv=[]),subprocess=process)
+                      sys=types.SimpleNamespace(argv=[]),system=system)
             ns['main']()
-        return process,check
+        return system.restart_caller,check
     def test_double_401_same_token_restarts(self):
         p,c=self.run_case([(401,'private'),(401,'private')]);self.assertEqual(c.call_count,2)
-        self.assertIn('dartglow-caller.service',p.run.call_args.args[0])
+        p.assert_called_once_with(wait=False)
     def test_rotated_token_does_not_restart(self):
-        p,c=self.run_case([(401,'old'),(401,'new')]);p.run.assert_not_called()
+        p,c=self.run_case([(401,'old'),(401,'new')]);p.assert_not_called()
     def test_network_failure_does_not_restart(self):
-        p,c=self.run_case([(None,None)]);p.run.assert_not_called();self.assertEqual(c.call_count,1)
+        p,c=self.run_case([(None,None)]);p.assert_not_called();self.assertEqual(c.call_count,1)
     def test_recovered_auth_does_not_restart(self):
-        p,c=self.run_case([(401,'old'),(200,'old')]);p.run.assert_not_called()
+        p,c=self.run_case([(401,'old'),(200,'old')]);p.assert_not_called()
     def test_cooldown(self):
-        p,c=self.run_case([(401,'private'),(401,'private')],cooldown=900);p.run.assert_not_called()
+        p,c=self.run_case([(401,'private'),(401,'private')],cooldown=900);p.assert_not_called()
     def test_stopped_caller_untouched(self):
-        p,c=self.run_case([],active=False);p.run.assert_not_called();c.assert_not_called()
+        p,c=self.run_case([],active=False);p.assert_not_called();c.assert_not_called()

@@ -1,5 +1,4 @@
 """Linux lifecycle adapter. Only DartGlow's own units, launcher and folders are managed."""
-import contextlib
 import hashlib
 import json
 import os
@@ -15,6 +14,7 @@ import urllib.error
 import urllib.request
 import uuid
 from .config import ROOT, CONFIG, LEGACY_ROOT, LEGACY_CONFIG_DIR, load, save, validate, write_raw
+from .system import locked  # one change at a time, shared with the web app
 
 CALLER_UNIT='dartglow-caller.service'
 LIGHTS_UNIT='dartglow-lights.service'   # status colors, effects and boot animation (dartglow.proxy)
@@ -61,14 +61,6 @@ def supported():
         raise RuntimeError('Home path contains characters unsupported by this service generator')
     ctl('show-environment',stdout=subprocess.DEVNULL)
     return arch
-
-@contextlib.contextmanager
-def locked():
-    import fcntl
-    ROOT.mkdir(parents=True,exist_ok=True,mode=0o700)
-    with (ROOT/'manager.lock').open('w') as f:
-        fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        yield
 
 def migrate_home():
     """Move the pre-rename folders to their DartGlow names, leaving a link at each old name so

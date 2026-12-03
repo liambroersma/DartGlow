@@ -1,8 +1,8 @@
 """Updates and rollback from the web app, without a terminal.
 
 The installer records the folder it was run from (the git clone). Checking fetches that clone's
-origin; installing fast-forwards it and runs the normal installer. Installer and rollback run in a
-separate transient systemd user unit, because they restart the web app itself; their output goes
+origin; installing fast-forwards it and runs the normal installer. Installer and rollback run apart
+from the web app (system.start_job), because they restart the web app itself; their output goes
 to a private log file that the web app reads for progress.
 """
 import os
@@ -10,10 +10,10 @@ from pathlib import Path
 import re
 import subprocess
 from .config import ROOT
+from . import system
 
 SOURCE_FILE = ROOT / 'source-path'
 LOG = ROOT / 'update.log'
-JOB = 'dartglow-update.service'
 GIT_ENV = {**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'LC_ALL': 'C'}
 
 
@@ -50,7 +50,7 @@ def check():
 
 
 def running():
-    return subprocess.run(['systemctl', '--user', 'is-active', '--quiet', JOB], check=False).returncode == 0
+    return system.job_running()
 
 
 def launch(command, workdir):
@@ -60,11 +60,7 @@ def launch(command, workdir):
     LOG.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     LOG.write_text('')
     LOG.chmod(0o600)
-    script = f'{command}; echo "exit=$?"'
-    subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit={JOB}',
-                    f'--property=WorkingDirectory={workdir}', '--property=UMask=0077',
-                    f'--property=StandardOutput=append:{LOG}', f'--property=StandardError=append:{LOG}',
-                    '/bin/sh', '-c', script], check=True, capture_output=True, text=True, timeout=30)
+    system.start_job(command, workdir, LOG)
 
 
 def start_update():
@@ -77,13 +73,13 @@ def start_update():
         git(source, 'merge', '--ff-only', '--quiet', 'origin/main')
     except subprocess.CalledProcessError:
         raise ValueError('The update could not be applied to the downloaded files. Run the update once in the terminal.')
-    launch('/usr/bin/python3 -m dartglow.linux install --download-official', source)
+    launch(system.installer_command('install', '--download-official'), source)
 
 
 def start_rollback():
     if not (ROOT / 'previous').exists():
         raise ValueError('There is no previous version to go back to.')
-    launch('/usr/bin/python3 -m dartglow.linux rollback', ROOT / 'current')
+    launch(system.installer_command('rollback'), ROOT / 'current')
 
 
 def status():

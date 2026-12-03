@@ -16,8 +16,9 @@ pre-rename release writes the old names back (`units(..., legacy_names=True)`).
 A Linux-only (Debian/Raspberry Pi OS 12-13, Ubuntu 24.04/26.04, Fedora, Arch — list in
 `dartglow/platforms.py`; arm64/amd64, systemd, Python 3.11+) integration
 manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
-status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
-development on Windows is limited to running the (mostly mocked) unit tests. Pure stdlib plus
+status proxy, auth watchdog, boot animation and shutdown behavior. A Windows version is being built
+(issue #1, behind `system.py`); until then development on Windows is limited to running the (mostly
+mocked) unit tests, which CI also runs on windows-latest. Pure stdlib plus
 `aiohttp`/`requests` (installed via apt on the Pi) — no pip packaging, no build step.
 
 ## Commands
@@ -57,6 +58,12 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
 - `auth.py` — 401 watchdog (two 401s with the same token, monotonic cooldown) restarting Caller.
 - `runtime.py` — builds upstream argument arrays (`arguments(kind, c)`) and `execv`s pinned
   binaries from `ROOT/current/bin/<name>/`; never via a shell.
+- `system.py` — the platform layer. Shared code (web, cli, auth, runtime, updates, proxy…) reaches
+  the OS only through it: parts running/start/stop/preview pause, Caller restart, change lock,
+  boot id, clock check, runtime dir, upstream program name/exec, update jobs, `installer()`.
+  Everything not Windows uses `linux.py`; Windows (supervisor, phase 2 of #1) is not built yet, so
+  service actions raise there. `tests/test_system.py` fails if shared code calls systemctl, /proc
+  or `linux.` directly; tests switch platforms by patching `system.WINDOWS`.
 - `linux.py` — systemd user units (`UNITS`), content-addressed releases with `current` symlink
   switching, rollback, uninstall, poweroff system unit, and pinned downloads verified against
   `upstream.lock.json` (SHA256 + ELF arch). `install.sh` only does distro/arch checks and apt deps,
