@@ -92,7 +92,8 @@ worked, with settings, password, voice and Autodarts sign-in kept.
   uploaded pack showing up in the Caller page after its restart, `-RL 0` picking from all voices, and
   sound from the computer's own speakers with *Play on this computer's speakers* on (the owner later
   reported that the switch works on a Pi 4B with its 3.5 mm output),
-  and a voice chosen for every game staying through a new match.
+  and a voice chosen for every game staying through a new match (the owner later confirmed this on
+  the Pi, also when a second player joined).
 
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the

@@ -1,5 +1,10 @@
 name: Tests
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 1'  # weekly: distributions change their packages without a change here
 permissions:
   contents: read
 jobs:
@@ -32,4 +37,15 @@ jobs:
         with:
           name: web-setup-screenshots
           path: test-artifacts/
-
+  distros:
+    # Dependencies, audio libraries and the unit tests per supported distribution, in Docker
+    # (amd64, no systemd), and the refusal of an unsupported one. See scripts/test_distros.py.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:43', 'fedora:44',
+                'fedora:45', 'archlinux:latest', 'ubuntu:22.04']
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_distros.py ${{ matrix.image }}
