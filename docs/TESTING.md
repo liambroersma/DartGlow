@@ -107,8 +107,13 @@ the earlier source install on the same PC, silently: it verified the installed `
 started the supervisor with its own embeddable Python, the web app answered and the lights went
 green with no match; old releases were pruned to two. Found and fixed there: the first build's
 supervisor could not import DartGlow, because programs started by the setup program do not follow
-the `current` directory junction (now `current.txt`). Not yet confirmed: the setup wizard as a user
-sees it, the tray ring colors and one-click sign-in, the Start-menu entry, and uninstalling from
+the `current` directory junction (now `current.txt`). The owner then installed it through the wizard and
+confirmed the tray ring following Autodarts, play, the web app and the Caller's sound. Clicking the
+ring opened nothing on that PC: MSEdgeRedirect sends every start of `msedge.exe` to the standard
+browser, dropping app mode. The window is now `DartGlow.exe` with WebView2; installed silently over
+the previous version, the Start-menu entry opened it signed in (checked through WebView2's debugging
+port), and opening it again brought the same window forward instead of a second one. Not yet
+confirmed by the owner: the window itself, Darts-Caller's sign-in page in it, and uninstalling from
 *Apps*.
 
 ## Not separately confirmed on hardware

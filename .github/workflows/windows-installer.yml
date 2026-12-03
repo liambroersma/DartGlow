@@ -26,6 +26,7 @@ jobs:
         shell: pwsh
         run: |
           & build\windows\DartGlow\python\python.exe -c "import aiohttp, requests, certifi; print('packages ok')"
+          if (-not (Test-Path build\windows\DartGlow\DartGlow.exe)) { throw 'DartGlow.exe was not built' }
           & build\windows\DartGlow\python\python.exe build\windows\DartGlow\app\launch.py help; if ($LASTEXITCODE -ne 1) { exit 1 } else { exit 0 }
       - uses: actions/upload-artifact@v4
         with:

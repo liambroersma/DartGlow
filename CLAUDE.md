@@ -72,7 +72,9 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
   processes started by the setup program don't follow junctions; Darts-Caller pinned as
   `windows-amd64` in `upstream.lock.json`). `scripts/build_windows.py` builds the Inno Setup installer
   from `packaging/windows/` (embeddable Python + hash-pinned wheels; parts start via a `-c` bootstrap
-  because its `._pth` ignores PYTHONPATH).
+  because its `._pth` ignores PYTHONPATH). `packaging/windows/shell/DartGlow.cs` is the Windows
+  window (C# 5, WebView2, built with .NET Framework's csc): it only shows the web app, so features
+  belong in the shared code, never in the shell.
 - `linux.py` — systemd user units (`UNITS`), content-addressed releases with `current` symlink
   switching, rollback, uninstall, poweroff system unit, and pinned downloads verified against
   `upstream.lock.json` (SHA256 + ELF arch). `install.sh` only does distro/arch checks and apt deps,

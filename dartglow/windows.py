@@ -152,6 +152,14 @@ def stop_supervisor():
             k.CloseHandle(ctypes.c_void_p(handle))
 
 
+def close_windows():
+    """Close open DartGlow windows, so the setup program can replace or remove DartGlow.exe."""
+    from .supervisor import app_window, stop_programs
+    window = app_window()
+    if window:
+        stop_programs(window.name, window.parent, 'a DartGlow window')
+
+
 def start_supervisor():
     """Start DartGlow now, without waiting for the next sign-in, and wait until it answers."""
     if supervisor_running():
@@ -257,6 +265,7 @@ def uninstall():
         raise RuntimeError('Unknown file at ' + str(LAUNCHER) + '; nothing changed')
     with locked():
         stop_supervisor()
+        close_windows()
         set_autostart(False)
         LAUNCHER.unlink(missing_ok=True)
     print('DartGlow removed. Settings, releases and sign-in preserved for recovery.')
@@ -308,8 +317,9 @@ def main():
         elif action == 'start':
             start_supervisor()
             welcome()
-        elif action == 'stop':
+        elif action == 'stop':  # before the setup program replaces DartGlow
             stop_supervisor()
+            close_windows()
         else:
             sys.exit('Use: python -m dartglow.windows install --download-official | open | start | stop | uninstall')
     except (RuntimeError, ValueError, OSError) as exc:

@@ -13,8 +13,9 @@ with a normal setup program; no Python, PowerShell or administrator rights are n
 3. Click through the setup. At the end it downloads the official Darts-Caller (`darts-caller.exe`)
    from its own GitHub release and checks it (SHA256, and that it is a 64-bit Windows program); read
    [upstream versions and usage rights](UPSTREAM.md) first. This takes a minute.
-4. DartGlow opens in a window of its own with the pairing code filled in: choose a password and
-   continue with the first setup (WLED, board, Autodarts sign-in) as on the Pi.
+4. The DartGlow program opens with the pairing code filled in: choose a password and the setup
+   guides you through finding your lights, your board, a light test and the Autodarts sign-in, the
+   same steps as on the Pi and on a phone.
 5. Windows asks once whether DartGlow's Python may use the network. Allow it for **private
    networks**, so your phone can reach the web app and Darts-Caller can show its sign-in page.
 
@@ -22,10 +23,11 @@ with a normal setup program; no Python, PowerShell or administrator rights are n
 
 - DartGlow starts when you sign in to Windows and shows a ring next to the clock: **green** while
   your lights run, **red** while they are stopped (Autodarts closed, paused, or not set up yet).
-  **Click it** to open DartGlow in a window of its own, already signed in on this computer (before
-  you have a password, the pairing code is filled in for you). **Right-click** for the menu: pause or
+  **Click it** to open the DartGlow program, already signed in on this computer (before you have a
+  password, the pairing code is filled in for you). **Right-click** for the menu: pause or
   start the lights, *Start and stop with Autodarts*, the pairing code and quit. *DartGlow* in the
-  Start menu opens the same window, and starts DartGlow again after you quit it.
+  Start menu opens the same program, and starts DartGlow again after you quit it. Your phone or
+  another computer can still open the same pages at the address the program shows.
 - **Start and stop with Autodarts** (on by default; also under *Settings* in the web app): the
   lights and the Caller run only while Autodarts runs on this computer (it answers on port 3180),
   and the lights go off about ten seconds after you close it. The web app is always reachable.
@@ -69,6 +71,13 @@ and attaches it to the release.
 child processes (each in a Windows job object, so the Caller program stops with them), starts them
 again when they stop, runs the sign-in check on its timer and follows Autodarts. Other processes
 reach it through `dartglow/system.py` over 127.0.0.1 with a key in `supervisor.json`.
+`DartGlow.exe` (`packaging/windows/shell/DartGlow.cs`) is only a window: it shows the shared web
+app with Windows' WebView2 (so it does not start Edge, and tools that send Edge to another browser
+don't interfere), opens other sites in the standard browser and accepts Darts-Caller's own
+certificate only on this computer. Settings, setup and every other feature stay in the shared code,
+so they work the same on every platform. It is compiled by the build script with the C# compiler of
+.NET Framework 4.8 (part of Windows) against Microsoft's WebView2 SDK, pinned in
+`packaging/windows/python.lock.json`; its BSD license is installed as `WebView2-LICENSE.txt`.
 `dartglow/windows.py` installs: content-addressed releases as on Linux (the running one and the one
 before it are kept), the current one named in `current.txt` (programs started by the setup program
 do not follow directory junctions), and a `DartGlow` value under

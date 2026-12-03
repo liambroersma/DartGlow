@@ -4,5 +4,11 @@
     "version": "3.14.10",
     "url": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip",
     "sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
+  },
+  "webview2": {
+    "version": "1.0.4370.26",
+    "license": "BSD-3-Clause (LICENSE.txt in the package, shipped as WebView2-LICENSE.txt)",
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg",
+    "sha256": "1c0dacac84b70109b3fd42f90c53a0ba942abc3a87590d7a4e0ccd86e4a06cf4"
   }
 }

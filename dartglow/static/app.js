@@ -127,6 +127,13 @@ function changed() { updateSavebar(); }
 // The tray icon on Windows opens #signin=<one-time token>, or #pair=<code> before a password exists.
 const link = new URLSearchParams(location.hash.slice(1));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+// Clicking the tray icon again while DartGlow's window is open hands it a new link: sign in with it
+// unless this window is already signed in.
+window.addEventListener('hashchange', () => {
+  if (!/^#(signin|pair)=/.test(location.hash)) return;
+  if (!$('app').hidden || !$('wizard').hidden) history.replaceState(null, '', location.pathname + location.search);
+  else location.reload();
+});
 async function start() {
   try {
     if (link.get('signin')) {

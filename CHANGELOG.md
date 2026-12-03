@@ -21,6 +21,11 @@
   own Python, so no Python, PowerShell or administrator rights are needed. It downloads the pinned
   Darts-Caller at the end, opens DartGlow and appears under *Apps* to uninstall; settings stay.
   Updates from the web app follow.
+  The setup program installs the DartGlow program (`DartGlow.exe`): the tray icon, the Start menu and
+  the end of the setup open DartGlow in it, signed in, instead of in Edge's app mode, which did not
+  open on computers that send Edge to another browser (such as MSEdgeRedirect or EdgeDeflector). It
+  shows the same web app with Windows' WebView2, so every setting and the guided first setup are the
+  same as on Linux; other sites open in the standard browser.
   The tray ring is green while the lights run and red while they are stopped; clicking it opens
   DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
   only from this computer itself).

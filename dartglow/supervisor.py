@@ -319,8 +319,12 @@ def stop_strays(name):
     Windows may start the Caller program outside the part's job object (Python from the Microsoft
     Store is a packaged app), so stopping the part can leave it running; the next Caller then
     refuses to start because "darts-caller is already running". Only programs under ROOT."""
-    if name != 'caller':
-        return
+    if name == 'caller':
+        stop_programs('darts-caller.exe', ROOT, 'a Caller program left running')
+
+
+def stop_programs(image_name, folder, what):
+    """Stop the running programs called image_name inside folder (Windows)."""
     import ctypes
     from ctypes import wintypes
     k = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -335,7 +339,8 @@ def stop_strays(name):
     size = wintypes.DWORD()
     if not psapi.EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(size)):
         return
-    roots = {str(ROOT).lower() + os.sep, str(ROOT.resolve()).lower() + os.sep}
+    roots = {str(folder).lower() + os.sep, str(Path(folder).resolve()).lower() + os.sep}
+    suffix = os.sep + image_name.lower()
     for pid in pids[:size.value // ctypes.sizeof(wintypes.DWORD)]:
         handle = k.OpenProcess(0x1000 | 0x0001, False, pid)  # QUERY_LIMITED_INFORMATION | TERMINATE
         if not handle:
@@ -345,8 +350,8 @@ def stop_strays(name):
             length = wintypes.DWORD(1024)
             if k.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(length)):
                 image = path.value.lower()
-                if image.endswith(os.sep + 'darts-caller.exe') and any(image.startswith(r) for r in roots):
-                    log(f'stopping a Caller program left running (pid {pid})')
+                if image.endswith(suffix) and any(image.startswith(r) for r in roots):
+                    log(f'stopping {what} (pid {pid})')
                     k.TerminateProcess(handle, 1)
         finally:
             k.CloseHandle(handle)
@@ -432,10 +437,23 @@ def app_url():
     return 'http://localhost:8089/' + ('#pair=' + code if code else '')
 
 
+def app_window():
+    """DartGlow.exe, the DartGlow window the setup program installs next to its Python
+    (packaging/windows/shell); None when DartGlow runs from source."""
+    window = Path(sys.executable).resolve().parent.parent / 'DartGlow.exe'
+    return window if window.is_file() else None
+
+
 def open_app():
-    """DartGlow in a window of its own: Edge (part of Windows) or Chrome in app mode, which shows
-    the page without tabs or an address bar; otherwise the standard browser."""
+    """DartGlow in a window of its own: DartGlow.exe, which shows the web app with Windows' WebView2
+    (it does not start Edge, so tools that send Edge to another browser don't interfere). From
+    source: Edge or Chrome in app mode, otherwise the standard browser."""
     url = app_url()
+    window = app_window()
+    if window:
+        subprocess.Popen([str(window), url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        return
     folders = [os.environ.get(v) for v in ('ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA')]
     for folder in filter(None, folders):
         for browser in (Path(folder) / 'Microsoft/Edge/Application/msedge.exe',

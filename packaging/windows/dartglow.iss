@@ -1,5 +1,6 @@
 ; DartGlow for Windows: setup wizard (Inno Setup 6). Built by scripts/build_windows.py, which passes
-; /DVersion and /DSource (the folder with python\, app\ and dartglow.ico).
+; /DVersion and /DSource (the folder with python\, app\, dartglow.ico and DartGlow.exe, the DartGlow
+; window with its WebView2 files).
 ;
 ; Installs for the current user only (no administrator rights) into %LOCALAPPDATA%\Programs\DartGlow.
 ; After copying, the bundled Python runs app\launch.py install: it downloads the pinned official
@@ -35,7 +36,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile={#Source}\dartglow.ico
-UninstallDisplayIcon={app}\dartglow.ico
+UninstallDisplayIcon={app}\DartGlow.exe
 UninstallDisplayName=DartGlow
 LicenseFile={#Source}\app\LICENSE
 InfoBeforeFile=caller-notice.txt
@@ -68,10 +69,10 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\app"
 
 [Icons]
-Name: "{userprograms}\DartGlow"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\launch.py"" open"; WorkingDir: "{app}"; IconFilename: "{app}\dartglow.ico"; Comment: "Open DartGlow"
+Name: "{userprograms}\DartGlow"; Filename: "{app}\DartGlow.exe"; WorkingDir: "{app}"; Comment: "Open DartGlow"
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\app\launch.py"" open"; Description: "{cm:OpenDartGlow}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\DartGlow.exe"; Description: "{cm:OpenDartGlow}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{app}\python\python.exe"; Parameters: """{app}\app\launch.py"" uninstall --log"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveDartGlow"
@@ -94,7 +95,7 @@ var
   Code: Integer;
 begin
   Result := '';
-  { An installed DartGlow is still running from these files: stop it before they are replaced. }
+  { An installed DartGlow is still running from these files: stop it and close its windows before they are replaced. }
   if FileExists(ExpandConstant('{app}\python\python.exe')) then
     Launch('stop', Code);
 end;

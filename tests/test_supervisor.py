@@ -254,7 +254,8 @@ class WindowsInstallerTests(unittest.TestCase):
             root = Path(d)
             release = root / 'releases' / 'abc123'
             release.mkdir(parents=True)
-            with patch.object(windows, 'ROOT', root), patch.object(system, 'ROOT', root),                  patch.object(system, 'WINDOWS', True):
+            with patch.object(windows, 'ROOT', root), patch.object(system, 'ROOT', root), \
+                    patch.object(system, 'WINDOWS', True):
                 windows.switch(release)
                 self.assertEqual(system.current_release(), release)
                 with self.assertRaises(RuntimeError):
@@ -272,7 +273,8 @@ class WindowsInstallerTests(unittest.TestCase):
             for name in ('old1', 'old2', 'prev', 'now', 'stage-x'):
                 (root / 'releases' / name).mkdir(parents=True)
             (root / 'previous').write_text(str(root / 'releases' / 'prev'))
-            with patch.object(windows, 'ROOT', root), patch.object(system, 'ROOT', root),                  patch.object(system, 'WINDOWS', True):
+            with patch.object(windows, 'ROOT', root), patch.object(system, 'ROOT', root), \
+                    patch.object(system, 'WINDOWS', True):
                 windows.switch(root / 'releases' / 'now')
                 windows.prune()
             self.assertEqual(sorted(p.name for p in (root / 'releases').iterdir()), ['now', 'prev'])
@@ -287,6 +289,33 @@ class WindowsInstallerTests(unittest.TestCase):
         self.assertTrue({'aiohttp', 'requests', 'certifi'} <= {l.split('==')[0] for l in lines})
         for line in lines:
             self.assertRegex(line, r'^[a-z0-9-]+==[\w.]+ --hash=sha256:[0-9a-f]{64}$')
+        webview2 = json.loads((packaging / 'python.lock.json').read_text())['webview2']
+        self.assertEqual(webview2['url'], 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/'
+                         f"{webview2['version']}/microsoft.web.webview2.{webview2['version']}.nupkg")
+        self.assertRegex(webview2['sha256'], '^[0-9a-f]{64}$')
+
+    def test_the_window_opens_only_this_computers_pages(self):
+        # DartGlow.exe shows DartGlow's own pages; everything else goes to the standard browser.
+        shell = (Path(__file__).parents[1] / 'packaging' / 'windows' / 'shell' / 'DartGlow.cs').read_text()
+        self.assertIn('public const string AppStart = "http://localhost:8089/";', shell)
+        self.assertIn('uri.IsLoopback', shell)
+        self.assertNotIn('AreDevToolsEnabled = true', shell)
+
+    def test_tray_opens_the_installed_window(self):
+        with tempfile.TemporaryDirectory() as d:
+            app = Path(d)
+            (app / 'python').mkdir()
+            python = app / 'python' / 'pythonw.exe'
+            python.write_text('')
+            with patch.object(supervisor.sys, 'executable', str(python)):
+                self.assertIsNone(supervisor.app_window())  # from source: no DartGlow.exe
+                (app / 'DartGlow.exe').write_text('')
+                self.assertEqual(supervisor.app_window(), (app / 'DartGlow.exe').resolve())
+                with patch.object(supervisor, 'app_url', return_value='http://localhost:8089/#signin=x'), \
+                        patch.object(supervisor.subprocess, 'Popen') as popen:
+                    supervisor.open_app()
+            self.assertEqual(popen.call_args[0][0], [str((app / 'DartGlow.exe').resolve()),
+                                                     'http://localhost:8089/#signin=x'])
 
     def test_parts_start_from_the_release_folder_without_pythonpath(self):
         # An embedded Python ignores PYTHONPATH; BOOT puts the release folder first itself.

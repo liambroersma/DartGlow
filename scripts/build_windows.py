@@ -4,12 +4,16 @@
   python scripts/build_windows.py --no-exe   only the folder (any system with Python and pip)
 
 The folder holds python/ (python.org's embeddable Python, pinned in packaging/windows/python.lock.json),
-its packages (packaging/windows/requirements.txt, pinned with hashes) and app/ (DartGlow itself).
+its packages (packaging/windows/requirements.txt, pinned with hashes), app/ (DartGlow itself) and
+DartGlow.exe: the DartGlow window (packaging/windows/shell), compiled with the C# compiler of
+.NET Framework 4.8 that is part of Windows, against Microsoft's WebView2 SDK (pinned in the same lock
+file; BSD-licensed, its license is shipped next to it). Building DartGlow.exe needs Windows.
 Darts-Caller is not included: the installer downloads the pinned official release on the user's
 computer, as on Linux (no license allows redistributing it).
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -38,10 +42,11 @@ def sha256(path):
     return h.hexdigest()
 
 
-def python_zip():
-    lock = json.loads((PACKAGING / 'python.lock.json').read_text())['python']
-    if not lock['url'].startswith('https://www.python.org/ftp/python/'):
-        raise SystemExit('python.lock.json must point at python.org')
+def pinned(key, origin):
+    """A download from the lock file, cached and checked against its SHA256."""
+    lock = json.loads((PACKAGING / 'python.lock.json').read_text())[key]
+    if not lock['url'].startswith(origin):
+        raise SystemExit(f'python.lock.json: {key} must come from {origin}')
     CACHE.mkdir(parents=True, exist_ok=True)
     target = CACHE / lock['url'].rsplit('/', 1)[1]
     if not target.exists() or sha256(target) != lock['sha256']:
@@ -50,8 +55,42 @@ def python_zip():
             shutil.copyfileobj(r, out)
     if sha256(target) != lock['sha256']:
         target.unlink()
-        raise SystemExit('SHA256 of the embeddable Python does not match python.lock.json')
+        raise SystemExit(f'SHA256 of {key} does not match python.lock.json')
     return target, lock['version']
+
+
+def python_zip():
+    return pinned('python', 'https://www.python.org/ftp/python/')
+
+
+WEBVIEW2_FILES = {'lib/net462/Microsoft.Web.WebView2.Core.dll': 'Microsoft.Web.WebView2.Core.dll',
+                  'lib/net462/Microsoft.Web.WebView2.WinForms.dll': 'Microsoft.Web.WebView2.WinForms.dll',
+                  'runtimes/win-x64/native/WebView2Loader.dll': 'WebView2Loader.dll',
+                  'LICENSE.txt': 'WebView2-LICENSE.txt'}
+
+
+def csc():
+    windir = Path(os.environ.get('WINDIR', 'C:/Windows'))
+    compiler = windir / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
+    if not compiler.exists():
+        raise SystemExit('The C# compiler of .NET Framework 4.8 was not found; DartGlow.exe is built on Windows')
+    return compiler
+
+
+def window():
+    """DartGlow.exe and the WebView2 files it needs, next to python/ and app/."""
+    package, _ = pinned('webview2', 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/')
+    with zipfile.ZipFile(package) as z:
+        for name, target in WEBVIEW2_FILES.items():
+            (STAGE / target).write_bytes(z.read(name))
+    shell = PACKAGING / 'shell'
+    subprocess.run([str(csc()), '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/warnaserror+',
+                    '/out:' + str(STAGE / 'DartGlow.exe'), '/win32icon:' + str(STAGE / 'dartglow.ico'),
+                    '/win32manifest:' + str(shell / 'app.manifest'),
+                    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+                    '/reference:' + str(STAGE / 'Microsoft.Web.WebView2.Core.dll'),
+                    '/reference:' + str(STAGE / 'Microsoft.Web.WebView2.WinForms.dll'),
+                    str(shell / 'DartGlow.cs')], check=True)
 
 
 def stage():
@@ -84,12 +123,13 @@ def stage():
     sys.path.insert(0, str(REPO))
     from dartglow.supervisor import icon_file
     icon_file(STAGE / 'dartglow.ico')
+    if sys.platform == 'win32':
+        window()
     print('Folder ready:', STAGE, flush=True)
 
 
 def inno():
     found = shutil.which('iscc') or shutil.which('ISCC')
-    import os
     user = Path(os.environ.get('LOCALAPPDATA', '.')) / 'Programs' / 'Inno Setup 6'  # winget --scope user
     for folder in ('C:/Program Files (x86)/Inno Setup 6', 'C:/Program Files/Inno Setup 6', user):
         if not found and Path(folder, 'ISCC.exe').exists():
