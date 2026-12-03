@@ -100,7 +100,9 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
   consumed by `runtime`), and zip upload (`/api/voice_upload`, streamed raw body, strict unpacking).
 
 The config schema is strict (`set(c) == set(DEFAULT)`). A new setting must also be listed in
-`config.ADDED_KEYS` so `load()` fills it in for older files. Rollback writes the previous release's
+`config.ADDED_KEYS` so `load()` fills it in for older files. What the Caller says lives in
+`caller_calls` (allowed values in `config.CALLS`, arguments in `runtime.calls_arguments`, UI from
+`CALLS` in `app.js`); `migrate()` fills in its subkeys, so a new one only needs a default. Rollback writes the previous release's
 settings file back byte for byte (`write_raw`), because older code rejects unknown keys. Store
 unrelated state (like web access) in separate files.
 

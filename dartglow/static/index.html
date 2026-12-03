@@ -129,9 +129,14 @@
     <div class="card"><h2 data-t>Voice</h2>
       <p data-t>Choose one voice for every game, or let Darts-Caller pick a different voice each game.</p>
       <label><span data-t>Voice</span><select id="callerVoice"></select><small data-t>Takes effect after Save &amp; apply. Switching on the Caller page lasts until the next game.</small></label>
+      <div id="randomVoice" class="grid"></div>
       <div class="row"><button id="chooseVoice" type="button" data-t>Open the Caller page</button></div></div>
+    <div class="card"><h2 data-t>What the caller says</h2>
+      <p class="hint" data-t>Takes effect after Save &amp; apply: the Caller restarts in a few seconds. Changes made on the Caller page itself last until it restarts.</p>
+      <div id="callerCalls" class="calls"></div></div>
     <div class="card"><div class="switchrow"><div><h2 data-t>Play on this computer's speakers</h2><p class="hint" data-t>Also plays the caller through speakers connected to your Autodarts computer, so you do not need the Caller page open. Takes effect after Save &amp; apply.</p></div>
         <label class="switch"><input id="callerSpeakers" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Play on this computer's speakers</span></label></div>
+      <div id="callerVolume"></div>
       <label id="callerOutputRow"><span data-t>Sound output</span><select id="callerOutput"></select><small data-t>Where the caller sounds, for example the headphone jack or HDMI. Takes effect after Save &amp; apply.</small></label></div>
     <div class="card"><h2 data-t>Caller voices</h2>
       <p data-t>The voices installed on your Autodarts computer. Changes here happen right away.</p>

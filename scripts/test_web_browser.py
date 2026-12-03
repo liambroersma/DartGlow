@@ -300,7 +300,19 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#voices')).to_contain_text('My-Voice')
             assert state['uploaded']==b'PK test zip'
             page.screenshot(path=str(shots/'voices.png'),full_page=True)
+            # What the caller says: choices appear only when they matter.
+            calls=page.locator('#callerCalls')
+            expect(calls).not_to_contain_text('Also call the turn total')
+            calls.get_by_label('Call each dart').select_option('field')
+            expect(calls).to_contain_text('Also call the turn total')
+            calls.get_by_label('Announce a possible checkout').select_option('2')
+            calls.locator('.switchrow').filter(has_text='Only for me').locator('.switch').click()
+            calls.locator('.switchrow').filter(has_text='Call a bot opponent').locator('.switch').click()
+            expect(page.locator('#randomVoice')).to_contain_text('Language of the voices')
+            page.locator('#randomVoice').get_by_label('Language of the voices').select_option('nl')
+            page.screenshot(path=str(shots/'caller-calls.png'),full_page=True)
             page.locator('#callerVoice').select_option('en-US-Joey-Male-v3')
+            expect(page.locator('#randomVoice')).not_to_contain_text('Language of the voices')  # one voice chosen
             expect(page.locator('#callerOutput')).to_be_hidden()  # only for the computer's own speakers
             page.locator('.switch').filter(has=page.locator('#callerSpeakers')).click()
             expect(page.locator('#callerOutput')).to_be_visible()
@@ -309,6 +321,9 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             assert settings['caller_speakers'] is True and settings['caller_voice']=='en-US-Joey-Male-v3'
             assert settings['caller_output']=='Headphones'
+            calls_saved=settings['caller_calls']
+            assert (calls_saved['every_dart'],calls_saved['checkout'],calls_saved['checkout_me_only'],
+                    calls_saved['bots'],calls_saved['random_language'])==('field',2,True,False,'nl'),calls_saved
             page.get_by_role('tab',name='Overview').click()
             expect(page.locator('#checks')).to_contain_text("en-US-Joey-Male-v3 every game · on this computer's speakers")
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them

@@ -38,13 +38,38 @@ DEFAULT = {
     # The sound card for those speakers (an ALSA card id such as "Headphones"), or "" for the standard.
     "caller_output": "",
     # Windows: run the lights and the Caller only while Autodarts runs on this computer.
-    "follow_autodarts": True
+    "follow_autodarts": True,
+    # What the Caller says and how it sounds (Darts-Caller start options, see CALLS and
+    # runtime.arguments). Kept apart from the voice so a DartGlow caller can take them over later.
+    "caller_calls": {
+        "every_dart": "off",        # -E: off, score (points), field ("triple twenty"), effect (sound)
+        "turn_total": True,         # -ETS: the turn total after every-dart calls
+        "names": "off",             # -CCP: off, events (you require, leg/set start and end), turns
+        "checkout": 1,              # -PCC: times a possible checkout is called, 0 = never
+        "checkout_me_only": False,  # -PCCYO: only for the player on this board
+        "bots": True,               # -CBA: call a bot opponent's throws
+        "stage": False,             # -CRL: stage-style announcer (Darts-Caller: experimental)
+        "blind": False,             # -CBS: target and position of every dart, instead of normal calls
+        "volume": 100,              # -V: on this computer's speakers, percent
+        "ambient": 0,               # -A: crowd and ambient sounds, percent, 0 = off
+        "ambient_after": False,     # -AAC: ambient sounds wait until the call has finished
+        "random_per": "match",      # -R 1 / 2: a different voice every match or every leg
+        "random_language": "any",   # -RL: language of the random voices
+        "random_gender": "any"      # -RG: gender of the random voices
+    }
 }
 ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled",
-              "caller_speakers", "caller_voice", "caller_output", "follow_autodarts")
+              "caller_speakers", "caller_voice", "caller_output", "follow_autodarts", "caller_calls")
 VOICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,79}")  # also the rule for uploaded packs
 AUDIO_CARD = re.compile(r"[A-Za-z0-9_-]{1,32}")  # ALSA card ids, as /proc/asound/cards shows them
 MAX_EXTRA_WLED = 3
+# Allowed values of caller_calls; numbers are (lowest, highest).
+CALLS = {"every_dart": ("off", "score", "field", "effect"), "turn_total": bool,
+         "names": ("off", "events", "turns"), "checkout": (0, 3), "checkout_me_only": bool,
+         "bots": bool, "stage": bool, "blind": bool, "volume": (0, 100), "ambient": (0, 100),
+         "ambient_after": bool, "random_per": ("match", "leg"),
+         "random_language": ("any", "en", "fr", "ru", "de", "es", "nl"),
+         "random_gender": ("any", "female", "male")}
 # effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
 REMOVED_KEYS = ("effects_engine", "voice_download", "voice_language")
@@ -119,6 +144,19 @@ def validate(c, ready=False):
     for key in ("dart_pulse", "caller_speakers", "follow_autodarts"):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")
+    calls = c["caller_calls"]
+    if not isinstance(calls, dict) or set(calls) != set(CALLS):
+        raise ValueError("Unknown caller setting")
+    for key, allowed in CALLS.items():
+        value = calls[key]
+        if allowed is bool:
+            ok = type(value) is bool
+        elif isinstance(allowed[0], int):
+            ok = type(value) is int and allowed[0] <= value <= allowed[1]
+        else:
+            ok = isinstance(value, str) and value in allowed
+        if not ok:
+            raise ValueError(f"caller_calls.{key}: not an allowed value")
     if set(c["colors"]) != set(DEFAULT["colors"]):
         raise ValueError("Unknown status color")
     players=c["player_colors"]
@@ -167,6 +205,10 @@ def migrate(c):
             c.pop(key, None)
         for key in ADDED_KEYS:
             c.setdefault(key, copy.deepcopy(DEFAULT[key]))
+        # Caller settings added later get their standard value.
+        if isinstance(c["caller_calls"], dict):
+            for key, value in DEFAULT["caller_calls"].items():
+                c["caller_calls"].setdefault(key, value)
         # Extra controllers from before own effects follow the main controller.
         if isinstance(c["extra_wled"], list):
             for extra in c["extra_wled"]:

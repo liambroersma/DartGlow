@@ -32,6 +32,14 @@
   Forgot the password? Right-click the tray ring and choose *Reset password…*: as
   `reset-password` on Linux, it forgets the password and signs out every browser, and DartGlow
   opens with a new pairing code. The sign-in page says so on Windows.
+- The *Caller* tab says what the caller announces, in plain words and groups: each dart (points, field
+  or a sound effect) and the turn total, player names, bot opponents, possible checkouts (how often,
+  and only for you), crowd sounds, a stage-style announcer and support for blind players, each with a
+  short explanation; the volume on the computer's speakers; and for a different voice each game:
+  every match or every leg, the language and female or male. They are Darts-Caller's start options
+  and take effect after Save & apply. Standard: each dart and player names not called, bot
+  opponents called, a possible checkout once per turn for every player, no crowd sounds. Playing on
+  the computer's own speakers stays off until you switch it on.
 - New logo: the green ring of the Windows tray icon, now everywhere: the web app (also as the browser
   tab's icon), the READMEs, `DartGlow.exe`, the setup program and the Start menu. The icon file has
   sizes from 16 to 256 pixels, so it stays sharp at every display scale.

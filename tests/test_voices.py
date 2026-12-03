@@ -92,6 +92,45 @@ class VoiceTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 config.validate(c)
 
+    def test_what_the_caller_says_becomes_its_start_options(self):
+        c = copy.deepcopy(DEFAULT)
+        value = lambda args, flag: args[args.index(flag) + 1]
+        with patch.object(runtime, 'has_media', return_value=True):
+            args = runtime.arguments('caller', c)
+            # The standard: no names, bots called, a checkout once, every player, no extras.
+            self.assertEqual({f: value(args, f) for f in ('-E', '-ETS', '-CCP', '-PCC', '-PCCYO', '-CBA', '-CRL',
+                                                         '-CBS', '-V', '-AAC', '-R', '-RL', '-RG')},
+                             {'-E': '0', '-ETS': '1', '-CCP': '0', '-PCC': '1', '-PCCYO': '0', '-CBA': '1',
+                              '-CRL': '0', '-CBS': '0', '-V': '1.00', '-AAC': '0', '-R': '1', '-RL': '0', '-RG': '0'})
+            self.assertNotIn('-A', args)  # no crowd sounds
+            c['caller_calls'].update(every_dart='field', turn_total=False, names='turns', checkout=3,
+                                     checkout_me_only=True, bots=False, stage=True, blind=True, volume=45,
+                                     ambient=30, ambient_after=True, random_per='leg', random_language='nl',
+                                     random_gender='female')
+            config.validate(c)
+            args = runtime.arguments('caller', c)
+            self.assertEqual({f: value(args, f) for f in ('-E', '-ETS', '-CCP', '-PCC', '-PCCYO', '-CBA', '-CRL',
+                                                         '-CBS', '-V', '-A', '-AAC', '-R', '-RL', '-RG')},
+                             {'-E': '2', '-ETS': '0', '-CCP': '2', '-PCC': '3', '-PCCYO': '1', '-CBA': '0',
+                              '-CRL': '1', '-CBS': '1', '-V': '0.45', '-A': '0.30', '-AAC': '1', '-R': '2',
+                              '-RL': '6', '-RG': '1'})
+
+    def test_caller_settings_are_validated_and_filled_in(self):
+        c = copy.deepcopy(DEFAULT)
+        for key, bad in (('every_dart', 'loud'), ('checkout', 4), ('checkout', True), ('volume', 101),
+                         ('bots', 1), ('random_language', 'it'), ('names', None)):
+            broken = copy.deepcopy(c)
+            broken['caller_calls'][key] = bad
+            with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                config.validate(broken)
+        broken = copy.deepcopy(c)
+        broken['caller_calls']['shout'] = True
+        with self.assertRaises(ValueError):
+            config.validate(broken)
+        older = copy.deepcopy(c)
+        del older['caller_calls']
+        self.assertEqual(config.migrate(older)['caller_calls'], DEFAULT['caller_calls'])
+
     def test_speakers_setting_is_validated_and_filled_in(self):
         c = copy.deepcopy(DEFAULT)
         c['caller_speakers'] = 'yes'

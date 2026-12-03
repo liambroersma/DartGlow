@@ -667,13 +667,13 @@ function addExtra(ip) {
 }
 $('addExtra').onclick = () => addExtra($('extraIp').value);
 $('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').value = ip; });
-$('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; renderOutputs(); changed(); };
+$('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; renderOutputs(); renderCalls(); changed(); };
 $('followAutodarts').onchange = () => { config.follow_autodarts = $('followAutodarts').checked; changed(); };
 function render() {
   $('callerSpeakers').checked = config.caller_speakers;
   $('followAutodarts').checked = config.follow_autodarts;
   $('followCard').hidden = platform !== 'windows';
-  renderVoiceChoice(); renderOutputs();
+  renderVoiceChoice(); renderOutputs(); renderCalls();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); renderExtras(); updateSavebar();
@@ -760,7 +760,74 @@ function renderVoiceChoice() {
   $('callerVoice').options[0].value = '';
   $('callerVoice').value = config.caller_voice;
 }
-$('callerVoice').onchange = () => { config.caller_voice = $('callerVoice').value; changed(); };
+$('callerVoice').onchange = () => { config.caller_voice = $('callerVoice').value; changed(); renderCalls(); };
+// ---------- what the Caller says (caller_calls) ----------
+// Darts-Caller's start options with names that say what they do; the server turns them into its
+// arguments (runtime.calls_arguments). English strings are the translation keys.
+const CALLS = [
+  {group: 'Every dart'},
+  {key: 'every_dart', label: 'Call each dart', hint: 'Said right after every dart, on top of the usual calls.',
+   options: [['off', 'Off'], ['score', 'Its points, for example "sixty"'], ['field', 'Its field, for example "triple twenty"'], ['effect', 'A sound effect']]},
+  {key: 'turn_total', label: 'Also call the turn total', hint: 'After the third dart: the score of the whole turn.', show: c => c.every_dart !== 'off'},
+  {group: 'Players'},
+  {key: 'names', label: 'Say player names', hint: 'Key moments: when a player needs a checkout, and at the start and end of a leg or set.',
+   options: [['off', 'Never'], ['events', 'At key moments'], ['turns', 'At key moments and every change of player']]},
+  {key: 'bots', label: 'Call a bot opponent', hint: 'Also calls the throws of a bot you play against.'},
+  {group: 'Checkouts'},
+  {key: 'checkout', label: 'Announce a possible checkout', hint: 'From 170 down, for example "you require 40".',
+   options: [[0, 'Off'], [1, 'Once per turn'], [2, 'Twice per turn'], [3, 'Three times per turn']]},
+  {key: 'checkout_me_only', label: 'Only for me', hint: 'Announces checkouts only for the player on this board, not for opponents. Needs your board to be online in Autodarts.', show: c => c.checkout > 0},
+  {group: 'Crowd sounds'},
+  {key: 'ambient', label: 'Crowd and ambient sounds', hint: 'Cheers and other sounds after a call, if the voice has them. 0% is off.', range: [0, 100, 10]},
+  {key: 'ambient_after', label: 'Wait until the call has finished', hint: 'Plays the crowd sounds after the call instead of at the same time.', show: c => c.ambient > 0},
+  {group: 'Special'},
+  {key: 'stage', label: 'Stage announcer (experimental)', hint: 'More lifelike announcements, as on stage, with player names at leg and set changes. Still being tested by Darts-Caller.'},
+  {key: 'blind', label: 'Support for blind players', hint: 'Announces the target at the start of a turn and where every dart landed. Replaces the usual calls.'}];
+const RANDOM_VOICE = [
+  {key: 'random_per', label: 'Change the voice', options: [['match', 'Every match'], ['leg', 'Every leg']]},
+  {key: 'random_language', label: 'Language of the voices', options: [['any', 'Any language'], ['en', 'English'], ['fr', 'French'], ['ru', 'Russian'], ['de', 'German'], ['es', 'Spanish'], ['nl', 'Dutch']]},
+  {key: 'random_gender', label: 'Female or male voices', options: [['any', 'Both'], ['female', 'Female only'], ['male', 'Male only']]}];
+const CALLER_VOLUME = {key: 'volume', label: 'Volume on this computer', hint: 'How loud the caller plays on these speakers, compared with the computer\'s own volume.', range: [10, 100, 5]};
+function callControl(spec) {
+  const calls = config.caller_calls, value = calls[spec.key];
+  const set = v => { calls[spec.key] = v; changed(); };
+  if (spec.options) {
+    const label = element('label'), select = element('select');
+    for (const [v, text] of spec.options) { const o = element('option', t(text)); o.value = String(v); select.append(o); }
+    select.value = String(value);
+    select.onchange = () => { set(typeof value === 'number' ? Number(select.value) : select.value); renderCalls(); };
+    label.append(element('span', t(spec.label)), select);
+    if (spec.hint) label.append(element('small', t(spec.hint)));
+    return label;
+  }
+  if (spec.range) {
+    const label = element('label'), row = element('span', '', 'inline'), input = element('input'), out = element('output');
+    input.type = 'range'; [input.min, input.max, input.step] = spec.range.map(String); input.value = String(value);
+    out.textContent = value + '%';
+    input.oninput = () => { out.textContent = input.value + '%'; set(Number(input.value)); };
+    input.onchange = () => renderCalls();
+    row.append(input, out);
+    label.append(element('span', t(spec.label)), row);
+    if (spec.hint) label.append(element('small', t(spec.hint)));
+    return label;
+  }
+  const row = element('div', '', 'switchrow'), text = element('div'), sw = element('label', '', 'switch'), input = element('input');
+  text.append(element('strong', t(spec.label)), element('small', t(spec.hint)));
+  input.type = 'checkbox'; input.setAttribute('role', 'switch'); input.checked = value;
+  input.onchange = () => { set(input.checked); renderCalls(); };
+  sw.append(input, element('span', '', 'slider'), element('span', t(spec.label), 'sr'));
+  row.append(text, sw);
+  return row;
+}
+function renderCalls() {
+  const calls = config.caller_calls;
+  $('callerCalls').replaceChildren(...CALLS.filter(s => !s.show || s.show(calls))
+    .map(s => s.group ? element('h3', t(s.group)) : callControl(s)));
+  // The random-voice choices only matter without one chosen voice.
+  $('randomVoice').replaceChildren(...(config.caller_voice ? [] : RANDOM_VOICE.map(callControl)));
+  $('callerVolume').replaceChildren(...(config.caller_speakers ? [callControl(CALLER_VOLUME)] : []));
+}
+
 async function loadVoices(inside) {
   const load = async () => renderVoices(await api('voices'));
   return inside ? load() : operation(load);

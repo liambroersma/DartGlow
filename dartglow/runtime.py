@@ -14,13 +14,33 @@ def arguments(kind,c,request=None):
         if request: download,language=str(request['count']),str(request['language'])
         else: download,language=('0' if has_media() else '1'),'1'
         # A chosen voice stays for every game (-C, random off: -R 0). Without one, or when that
-        # voice was removed, a different voice each game (-R 1) from every installed voice (-RL 0).
+        # voice was removed, a different voice every match or leg (-R 1/2) from the installed voices
+        # in the chosen language and gender (-RL, -RG).
         voice=c['caller_voice']
-        chosen=['-C',voice,'-R','0'] if voice and (ROOT/'media'/voice).is_dir() else ['-R','1']
+        calls=c['caller_calls']
+        chosen=(['-C',voice,'-R','0'] if voice and (ROOT/'media'/voice).is_dir() else
+                ['-R','2' if calls['random_per']=='leg' else '1',
+                 '-RL',str(LANGUAGES.index(calls['random_language'])),
+                 '-RG',str(('any','female','male').index(calls['random_gender']))])
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','1' if c['caller_speakers'] else '0','-DL',download,'-DLLA',language,*chosen,'-RL','0',
-                '-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','1' if c['caller_speakers'] else '0','-DL',download,'-DLLA',language,*chosen,
+                *calls_arguments(calls),'-DEB','0','-MLA','0']
     raise ValueError('Unknown upstream component')
+
+LANGUAGES=('any','en','fr','ru','de','es','nl')  # Darts-Caller's -RL/-DLLA numbers 0..6
+
+def calls_arguments(calls):
+    """What the Caller says and how loud (caller_calls in the settings), as Darts-Caller options."""
+    out=['-E',str(('off','score','field','effect').index(calls['every_dart'])),
+         '-ETS','1' if calls['turn_total'] else '0',
+         '-CCP',str(('off','events','turns').index(calls['names'])),
+         '-PCC',str(calls['checkout']),'-PCCYO','1' if calls['checkout_me_only'] else '0',
+         '-CBA','1' if calls['bots'] else '0','-CRL','1' if calls['stage'] else '0',
+         '-CBS','1' if calls['blind'] else '0','-V',f"{calls['volume']/100:.2f}",
+         '-AAC','1' if calls['ambient_after'] else '0']
+    if calls['ambient']:
+        out+=['-A',f"{calls['ambient']/100:.2f}"]
+    return out
 
 def lights_off():
     """Switch every controller off (shutdown, or Autodarts closed on Windows)."""

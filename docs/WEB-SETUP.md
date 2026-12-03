@@ -196,14 +196,41 @@ There is no setting. When no voice pack is installed yet, DartGlow starts Darts-
   favour one.
 
 Darts-Caller reads its voices when it starts, so each change restarts the Caller when it is running.
-Without a chosen voice it picks a random one for each game (`-R 1`) from all installed voices
-(`-RL 0`, every language); a switch on the Caller page then lasts until the next game. DartGlow shows
+Without a chosen voice it picks a random one every match or every leg (`-R 1` / `-R 2`) from the
+installed voices in the chosen language and gender (`-RL`, `-RG`; standard: every match, any
+language, both); a switch on the Caller page then lasts until the next game. DartGlow shows
 the voice you chose, not the one the Caller page switched to for the moment, because that would
 need Darts-Caller's protected socket.
 The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
 computer's own speakers is off (`-LPB 0`, as in V3.1) unless *Play on this computer's speakers* is
 switched on under the *Caller* tab (`-LPB 1`, after Save & apply). That needs speakers
 or a headphone/HDMI output on the Autodarts computer that the user's services may use.
+*Volume on this computer* (shown while that switch is on) sets `-V`.
+
+### What the caller says
+
+The *Caller* tab sets Darts-Caller's documented start options with names that say what they do, in
+groups. They are stored together as `caller_calls` and take effect after Save & apply (the Caller
+restarts). Standard: each dart and player names not called, bot opponents called, a possible
+checkout once per turn for every player, no crowd sounds, no stage announcer or blind support.
+
+| Setting | Values | Darts-Caller |
+|---|---|---|
+| Call each dart | off, its points, its field, a sound effect | `-E 0..3` |
+| Also call the turn total (shown when each dart is called) | on, off | `-ETS` |
+| Say player names | never, at key moments, also at every change of player | `-CCP 0..2` |
+| Call a bot opponent | on, off | `-CBA` |
+| Announce a possible checkout | off, once, twice, three times per turn | `-PCC 0..3` |
+| Only for me (shown when checkouts are announced) | on, off | `-PCCYO` |
+| Crowd and ambient sounds | 0–100 %, 0 = off | `-A` (left out at 0) |
+| Wait until the call has finished (shown when crowd sounds are on) | on, off | `-AAC` |
+| Stage announcer (experimental) | on, off | `-CRL` |
+| Support for blind players | on, off | `-CBS` |
+
+Darts-Caller does not tell local from online opponents, so these settings apply to every player
+except where they say otherwise (*Only for me*, *Call a bot opponent*). The sliders on the Caller
+page itself (volume, playback rate, detune) belong to that page and change the running Caller over
+its protected socket; DartGlow leaves them there.
 
 *Sound output* (shown while that switch is on) lists the sound cards in `/proc/asound` that can play,
 such as `Headphones` (the 3.5 mm jack of a Raspberry Pi), `vc4hdmi0` or a USB speaker. DartGlow starts
