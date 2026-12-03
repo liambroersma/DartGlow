@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased — DartGlow
+## 0.9.0 beta — first public release
 
+- DartGlow is open source under the MIT License. Install with a plain `git clone`; no GitHub sign-in
+  is needed any more. `SECURITY.md` explains how to report security problems privately, and
+  `CONTRIBUTING.md` how to help.
+- Removed the one-off helper that retired the owner's original V3.1 integration
+  (`scripts/legacy_migration.py`) and the internal test reports; `docs/TESTING.md` keeps the results.
 - The web app has a *Caller* tab: the voice, the computer's speakers and their sound output, and the
   installed voices, which were under *Maintenance* before. *Pause lights* and *Start lights* moved
   to the *Overview*, whose status now names the caller voice that plays. On the *Effects* tab a

@@ -37,13 +37,14 @@ richtest du alles vom Handy oder Computer aus ein.
 
 Öffne ein Terminal auf deinem Autodarts-Computer (bei einem Raspberry Pi meist per SSH) als normaler Benutzer, nicht als root.
 
-**1. Herunterladen.** Solange dieses Repository privat ist, meldest du dich einmal bei GitHub an:
+**1. Herunterladen.**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git gh ca-certificates
-gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
+sudo apt-get update && sudo apt-get install -y git ca-certificates
+git clone --branch main --single-branch https://github.com/liambroersma/DartGlow.git "$HOME/dartglow"
 ```
+
+Unter Fedora lautet die erste Zeile `sudo dnf install -y git`, unter Arch `sudo pacman -S --needed git`.
 
 **2. Installieren.**
 
@@ -174,10 +175,11 @@ vor allem dem von Tullaris.
   [Issues](https://github.com/liambroersma/DartGlow/issues), unter anderem Windows und weitere Linux-Systeme.
 - **Terminalmenü** für Fortgeschrittene: `~/.local/bin/dartglow` (Schnelleinrichtung,
   Diagnose, Zurücksetzen, Deinstallieren, Voicepack importieren und alle Einstellungen).
-- **Noch die alten V3.1-Dienste?** Folge zuerst der [Migration](docs/OPERATIONS.md).
 - **Upstream und Nutzungsrechte:** Lies [UPSTREAM](docs/UPSTREAM.md) vor der Installation.
 - Vollständige technische Dokumentation, Teststatus und Lizenzinformationen stehen in der
   [englischen README](README.md#technical-details).
 
-Das Repository bleibt privat. Eine Veröffentlichung erfordert eine separate Zustimmung und eine
-Lizenzwahl. Persönliche Daten, Backups, Tokens, Upstream-Binaries und Medien sind nicht enthalten.
+DartGlow ist Open Source unter der [MIT-Lizenz](LICENSE), © 2026 Liam Broersma. Sie gilt nur für
+DartGlow selbst: Autodarts, Darts-Caller, WLED und Voicepacks haben eigene Bedingungen und sind nicht
+enthalten. Ideen und Verbesserungen sind willkommen, siehe [CONTRIBUTING](CONTRIBUTING.md); melde
+Sicherheitsprobleme privat wie in [SECURITY](SECURITY.md) beschrieben.

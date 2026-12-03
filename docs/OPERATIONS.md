@@ -37,8 +37,8 @@ the old shutdown unit keeps working through the folder link. A rollback to a rel
 rename gets the old unit and command names back. If both an old and a new folder exist with content,
 nothing is moved and the installer stops; move one aside by hand.
 
-Follow the [README](../README.md#install-directly-from-github) on the Pi. Private downloads
-require GitHub access. Do not copy credentials into URLs, project files or support logs.
+Follow the [README](../README.md#install) on the Pi. Do not copy credentials into URLs, project
+files or support logs.
 The project is downloaded to `~/dartglow`; runtime data is stored separately.
 A clone is not an installation and does not change the running services until install.sh runs.
 
@@ -49,31 +49,11 @@ failure, the installer attempts to restore the previous symlink, unit files and 
 After power loss inspect `current`, services and diagnostics: this is not a full filesystem
 transaction. Interrupted staging directories are never automatically activated.
 
-## Migrate the original V3.1 integration
+## Coming from your own Darts-Caller setup
 
-The installer refuses existing legacy integration services and occupied ports 8079/8088.
-It does not stop or overwrite them. Make a complete private recovery backup first, record
-original upstream versions, and preferably test on a second system. Do not modify
-`autodarts.service`, whether installed as a user or system unit.
-
-The explicit helper `scripts/legacy_migration.py` is separate from automatic installation.
-Run it as the original user with `retire --backup <backup-directory>`. The directory must
-be under `~/darts-backups` and contain `integratie.tar.gz` and `integratie.tar.gz.sha256`
-with the original application, configuration and unit paths. These historical filenames
-are intentionally unchanged. The helper verifies the hash and saves service files and
-active/enabled states before changing anything.
-
-`retire` stops only the original integration, disables its autostart and moves unit files
-and drop-ins into the private backup directory. Original programs and tokens are retained;
-Autodarts itself is not stopped. Stopping the old shutdown unit turns off the lights.
-On failure, the helper attempts to restore the original services.
-
-To restore, use the same script with `restore --backup <same-directory>`. If the new
-integration has been installed, uninstall it first to avoid conflicting services. Restore
-returns only the original integration services; it does not extract the entire archive or
-overwrite tokens or Autodarts settings. The old WLED service may need Caller/proxy to finish
-starting; the helper retries for up to 90 seconds. Check services and lighting afterwards.
-The restored system shutdown unit is owned by root.
+The installer refuses existing Darts-Caller or Darts-WLED services and occupied ports 8079/8088. It
+does not stop or overwrite them. Make a backup first and do not modify `autodarts.service`, whether
+installed as a user or system unit.
 
 For a manual migration, preserve and disable original caller/WLED/proxy/auth and poweroff
 services, move unit files and drop-ins outside systemd search paths, and reload both managers.

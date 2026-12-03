@@ -63,7 +63,8 @@ This project includes no Darts-Caller or Darts-WLED binaries, source bundles, me
 or copies of upstream documentation. `--download-official` fetches the official Darts-Caller
 executable for the user's local installation. Runtime terms and paid features remain the publisher's responsibility;
 nothing is bypassed or activated. Redistribution requires applicable licensing or separate
-permission. The integration's own public license is still undecided; see ../LICENSE.md.
+permission. DartGlow's own code is under the MIT License ([LICENSE](../LICENSE)); that license
+covers DartGlow only, not Darts-Caller, Autodarts, WLED or voice packs.
 
 The V3.1 backup did not record upstream binary versions. The pinned releases are therefore
 not claimed to be identical to the original installation. Their basic operation was subsequently

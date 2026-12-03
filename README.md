@@ -37,15 +37,14 @@ up from your phone or computer.
 
 Open a terminal on your Autodarts computer (for a Raspberry Pi usually through SSH) as your normal user, not as root.
 
-**1. Download.** While this repository is private you sign in to GitHub once:
+**1. Download.**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git gh ca-certificates
-gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
+sudo apt-get update && sudo apt-get install -y git ca-certificates
+git clone --branch main --single-branch https://github.com/liambroersma/DartGlow.git "$HOME/dartglow"
 ```
 
-On Fedora the first line is `sudo dnf install -y git gh`, on Arch `sudo pacman -S --needed git github-cli`.
+On Fedora the first line is `sudo dnf install -y git`, on Arch `sudo pacman -S --needed git`.
 
 **2. Install.**
 
@@ -207,7 +206,6 @@ Debian and Raspberry Pi OS so far. There is no Windows version yet; WSL is a tes
 system's package manager; the list lives in `awled/platforms.py`.
 `--download-official` downloads the pinned official Darts-Caller release and checks its SHA256 and
 architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
-If you still run the original V3.1 services, follow the [migration](docs/OPERATIONS.md) first.
 
 The installer enables *linger* for your user (services start at boot without a login) and installs
 `dartglow-poweroff.service`, which switches WLED off at shutdown. Uninstall (menu 10, type **REMOVE**)
@@ -240,15 +238,16 @@ bust, leg won and match won follow the match.
 - [Operations, migration and recovery](docs/OPERATIONS.md)
 - [Architecture](docs/ARCHITECTURE.md) and [source provenance](docs/PROVENANCE.md)
 - [Upstream versions and distribution rights](docs/UPSTREAM.md)
-- [Tests and unverified hardware scenarios](docs/TESTING.md),
-  [local test report](docs/LOCAL-TEST-REPORT.md) and [WSL testing](docs/WSL-TESTING.md)
+- [Tests and unverified hardware scenarios](docs/TESTING.md)
 - [Example settings](examples/config.example.json)
 
 Run the tests with `python3 -m unittest discover -s tests -v`. GitHub Actions also runs a browser
 test of the web app against a simulated board. Neither replaces testing on real Pi/WLED hardware.
 
-### Publication and licensing
+### License and contributing
 
-The repository is private. Making it public requires separate owner approval and a license
-choice for the integration code. No upstream redistribution rights are granted. Personal
-Board IDs, addresses, tokens, private backups, upstream binaries and media are not included.
+DartGlow's own code is open source under the [MIT License](LICENSE), © 2026 Liam Broersma. This
+covers DartGlow only: Autodarts, Darts-Caller, WLED and voice packs have their own terms, and
+DartGlow does not include any of them (see [upstream versions and usage rights](docs/UPSTREAM.md)).
+Ideas and fixes are welcome; see [CONTRIBUTING](CONTRIBUTING.md), and report security problems
+privately as described in [SECURITY](SECURITY.md).

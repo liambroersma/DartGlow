@@ -37,13 +37,14 @@ alles in vanaf je telefoon of computer.
 
 Open een terminal op je Autodarts-computer (bij een Raspberry Pi meestal via SSH) als je normale gebruiker, niet als root.
 
-**1. Downloaden.** Zolang deze repository privé is, meld je je één keer aan bij GitHub:
+**1. Downloaden.**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git gh ca-certificates
-gh auth login --hostname github.com --git-protocol https --web
-gh repo clone liambroersma/DartGlow "$HOME/dartglow" -- --branch main --single-branch
+sudo apt-get update && sudo apt-get install -y git ca-certificates
+git clone --branch main --single-branch https://github.com/liambroersma/DartGlow.git "$HOME/dartglow"
 ```
+
+Op Fedora is de eerste regel `sudo dnf install -y git`, op Arch `sudo pacman -S --needed git`.
 
 **2. Installeren.**
 
@@ -172,10 +173,11 @@ daarvan, vooral dat van Tullaris.
   [issues](https://github.com/liambroersma/DartGlow/issues), onder andere Windows en meer Linux-systemen.
 - **Terminalmenu** voor gevorderden: `~/.local/bin/dartglow` (snelle setup, diagnostiek,
   terugdraaien, verwijderen, voicepack importeren en alle instellingen).
-- **Al de oude V3.1-services?** Volg eerst de [migratie](docs/OPERATIONS.md).
 - **Upstream en gebruiksrechten:** lees [UPSTREAM](docs/UPSTREAM.md) vóór installatie.
 - Volledige technische documentatie, teststatus en licentie-informatie staan in de
   [Engelse README](README.md#technical-details).
 
-De repository blijft privé. Openbaar maken vereist aparte toestemming en een licentiekeuze.
-Persoonlijke gegevens, back-ups, tokens, upstreambinaries en media zijn niet opgenomen.
+DartGlow is open source onder de [MIT-licentie](LICENSE), © 2026 Liam Broersma. Die geldt alleen
+voor DartGlow zelf: Autodarts, Darts-Caller, WLED en voicepacks hebben hun eigen voorwaarden en zitten
+er niet in. Ideeën en verbeteringen zijn welkom, zie [CONTRIBUTING](CONTRIBUTING.md); meld
+beveiligingsproblemen privé zoals beschreven in [SECURITY](SECURITY.md).

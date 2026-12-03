@@ -52,7 +52,7 @@ mocked LED autodetection and overrides, upstream arguments, manifests/hashes/arc
 failures before activation, Linux release switching, mocked preview recovery, uninstall
 ownership/stop failures, legacy migration and protected media import.
 
-The first private GitHub upload passed Python 3.11 and 3.13 jobs, compilation, shell syntax
+The first GitHub upload passed Python 3.11 and 3.13 jobs, compilation, shell syntax
 and ShellCheck: [run 46547668641](https://github.com/liambroersma/DartGlow/actions/runs/46547668641).
 Systemd/network are mostly mocked. Later changes require their own CI results; a prior
 passing run is not proof of a later revision.
@@ -122,8 +122,8 @@ worked, with settings, password, voice and Autodarts sign-in kept.
   and draft previews was used successfully by the owner.
 - Installer enabling linger and the shutdown unit automatically on an update of an existing Pi.
 - `<hostname>.local` resolution from phones/PCs (depends on mDNS on the Pi and the client).
-- **Updates from the web app.** Confirmed on the Pi: *Check for updates* reaches the private
-  repository with the owner's GitHub sign-in, and *Install update* installed a new version through
+- **Updates from the web app.** Confirmed on the Pi: *Check for updates* reached the
+  repository (then private, with the owner's GitHub sign-in), and *Install update* installed a new version through
   the transient `awled-update.service`, with the web app restarting and reloading. Not yet run:
   rollback from the web app.
 - **Cricket.** Confirmed by the owner on the board: fields (`field=…`), the match win and effects
@@ -157,4 +157,4 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 - The new English menu and direct GitHub installation instructions on a physical Pi.
 
 Upstream performs its own manifest/authentication checks. Windows runtime is unsupported.
-The repository remains private; public release still needs owner approval and a license choice.
+DartGlow is published under the MIT License; upstream components keep their own terms.
