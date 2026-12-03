@@ -128,10 +128,11 @@ function changed() { updateSavebar(); }
 const link = new URLSearchParams(location.hash.slice(1));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 // Clicking the tray icon again while DartGlow's window is open hands it a new link: sign in with it
-// unless this window is already signed in.
+// unless this window is already signed in. A pairing code means the password was reset: start over.
 window.addEventListener('hashchange', () => {
   if (!/^#(signin|pair)=/.test(location.hash)) return;
-  if (!$('app').hidden || !$('wizard').hidden) history.replaceState(null, '', location.pathname + location.search);
+  const signedIn = !$('app').hidden || !$('wizard').hidden;
+  if (signedIn && location.hash.startsWith('#signin=')) history.replaceState(null, '', location.pathname + location.search);
   else location.reload();
 });
 async function start() {
@@ -143,6 +144,7 @@ async function start() {
     if (link.get('pair')) { $('pairCode').value = link.get('pair'); link.delete('pair'); }
     const s = await api('session');
     device = s.device || ''; showDevice();
+    $('forgotWindows').hidden = s.platform !== 'windows'; $('forgotLinux').hidden = s.platform === 'windows';
     if (!s.claimed) return show('pairView');
     if (!s.authenticated) return show('loginView');
     await loadConfig();

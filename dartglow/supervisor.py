@@ -408,21 +408,24 @@ TEXT = {
            'running': 'Lights on', 'waiting': 'Waiting for Autodarts', 'paused': 'Paused',
            'setup': 'Set up DartGlow in the web app', 'starting': 'Starting',
            'pairing': 'Your one-time pairing code: {code}\n\nOpen DartGlow, enter it and choose your own password. Do not share it.',
-           'password': 'DartGlow already has a password. Forgot it? In a terminal, run:\npython -m dartglow.cli reset-password',
+           'reset': 'Reset password…',
+           'reset_ask': 'Forget the DartGlow password and sign out every phone and browser?\n\nDartGlow then opens with a new pairing code, and you choose a new password.',
            'busy': 'DartGlow is busy with another change. Try again in a moment.'},
     'nl': {'open': 'DartGlow openen', 'pause': 'Lichten pauzeren', 'start': 'Lichten starten',
            'follow': 'Starten en stoppen met Autodarts', 'code': 'Koppelcode tonen', 'quit': 'DartGlow afsluiten',
            'running': 'Lichten aan', 'waiting': 'Wacht op Autodarts', 'paused': 'Gepauzeerd',
            'setup': 'Stel DartGlow in via de web-app', 'starting': 'Bezig met starten',
            'pairing': 'Je eenmalige koppelcode: {code}\n\nOpen DartGlow, vul hem in en kies je eigen wachtwoord. Deel hem met niemand.',
-           'password': 'DartGlow heeft al een wachtwoord. Vergeten? Voer in een terminal uit:\npython -m dartglow.cli reset-password',
+           'reset': 'Wachtwoord opnieuw instellen…',
+           'reset_ask': 'Het DartGlow-wachtwoord vergeten en elke telefoon en browser afmelden?\n\nDartGlow opent dan met een nieuwe koppelcode en je kiest een nieuw wachtwoord.',
            'busy': 'DartGlow is bezig met een andere wijziging. Probeer het zo nog eens.'},
     'de': {'open': 'DartGlow öffnen', 'pause': 'Lichter pausieren', 'start': 'Lichter starten',
            'follow': 'Mit Autodarts starten und beenden', 'code': 'Kopplungscode zeigen', 'quit': 'DartGlow beenden',
            'running': 'Lichter an', 'waiting': 'Wartet auf Autodarts', 'paused': 'Pausiert',
            'setup': 'DartGlow in der Web-App einrichten', 'starting': 'Wird gestartet',
            'pairing': 'Dein einmaliger Kopplungscode: {code}\n\nÖffne DartGlow, gib ihn ein und wähle dein eigenes Passwort. Teile ihn mit niemandem.',
-           'password': 'DartGlow hat bereits ein Passwort. Vergessen? Im Terminal ausführen:\npython -m dartglow.cli reset-password',
+           'reset': 'Passwort zurücksetzen…',
+           'reset_ask': 'Das DartGlow-Passwort vergessen und alle Handys und Browser abmelden?\n\nDartGlow öffnet sich dann mit einem neuen Kopplungscode, und du wählst ein neues Passwort.',
            'busy': 'DartGlow ist mit einer anderen Änderung beschäftigt. Versuche es gleich noch einmal.'},
 }
 
@@ -637,7 +640,9 @@ class Tray:
         u.AppendMenuW(menu, 0x800, 0, None)  # separator
         u.AppendMenuW(menu, 0 if s['ready'] else 0x1, 2, self.text['start' if s['paused'] else 'pause'])
         u.AppendMenuW(menu, 0x8 if follow else 0, 3, self.text['follow'])  # MF_CHECKED
-        u.AppendMenuW(menu, 0, 4, self.text['code'])
+        from .access import claimed
+        # Before a password exists: the pairing code; after: reset it (as reset-password on Linux).
+        u.AppendMenuW(menu, 0, 4, self.text['reset' if claimed() else 'code'])
         u.AppendMenuW(menu, 0x800, 0, None)
         u.AppendMenuW(menu, 0, 5, self.text['quit'])
         u.SetMenuDefaultItem(menu, 1, False)  # bold: what a left click does
@@ -667,15 +672,22 @@ class Tray:
             except BlockingIOError:
                 self.message(self.text['busy'])
         elif choice == 4:
-            from .access import pairing_code
-            code = pairing_code()
-            self.message(self.text['pairing'].format(code=code) if code else self.text['password'])
+            from .access import claimed, pairing_code
+            if not claimed():
+                self.message(self.text['pairing'].format(code=pairing_code()))
+            elif self.ask(self.text['reset_ask']):
+                pairing_code(reset=True)
+                open_app()  # opens with the new pairing code filled in
         elif choice == 5:
             self.quit()
         self.refresh()
 
     def message(self, text):
         self.user32.MessageBoxW(self.hwnd, text, 'DartGlow', 0x40)
+
+    def ask(self, text):
+        # MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 (No is the default); IDYES is 6
+        return self.user32.MessageBoxW(self.hwnd, text, 'DartGlow', 0x4 | 0x30 | 0x100) == 6
 
     def quit(self):
         self.remove()

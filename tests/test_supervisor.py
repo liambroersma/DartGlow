@@ -226,6 +226,26 @@ class IconTests(unittest.TestCase):
                 access.pair(access.pairing_code(), 'password1')
                 self.assertRegex(supervisor.app_url(), r'^http://localhost:8089/#signin=[\w-]{40,}$')
 
+    def test_tray_resets_a_forgotten_password_only_after_asking(self):
+        # As reset-password on Linux: the password and every session go, a new pairing code opens.
+        tray = supervisor.Tray.__new__(supervisor.Tray)
+        tray.text = supervisor.TEXT['en']
+        tray.refresh = lambda: None
+        with tempfile.TemporaryDirectory() as d, patch.object(supervisor, 'ROOT', Path(d)):
+            from dartglow import access
+            with patch.object(access, 'STORE', Path(d) / 'a.json'), patch.object(access, 'LOCAL', Path(d) / 'l.json'), \
+                    patch.object(supervisor, 'open_app') as open_app:
+                access.pair(access.pairing_code(), 'password1')
+                tray.ask = lambda text: False
+                tray.choose(4, {}, True)
+                self.assertTrue(access.claimed())
+                tray.ask = lambda text: True
+                tray.choose(4, {}, True)
+                self.assertFalse(access.claimed())
+                self.assertRegex(access.pairing_code(), r'^[A-Z0-9]{4}-[A-Z0-9]{4}$')
+                open_app.assert_called_once()
+                self.assertRegex(supervisor.app_url(), r'#pair=')
+
 
 class WindowsInstallerTests(unittest.TestCase):
     def test_launcher_is_marked_and_runs_the_current_release(self):

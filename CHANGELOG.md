@@ -26,6 +26,12 @@
   open on computers that send Edge to another browser (such as MSEdgeRedirect or EdgeDeflector). It
   shows the same web app with Windows' WebView2, so every setting and the guided first setup are the
   same as on Linux; other sites open in the standard browser.
+  The tray ring is green while the lights run and red while they are stopped; clicking it opens
+  DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
+  only from this computer itself).
+  Forgot the password? Right-click the tray ring and choose *Reset password…*: as
+  `reset-password` on Linux, it forgets the password and signs out every browser, and DartGlow
+  opens with a new pairing code. The sign-in page says so on Windows.
 - New logo: the green ring of the Windows tray icon, now everywhere: the web app (also as the browser
   tab's icon), the READMEs, `DartGlow.exe`, the setup program and the Start menu. The icon file has
   sizes from 16 to 256 pixels, so it stays sharp at every display scale.
@@ -36,9 +42,6 @@
   for it and shows *Signed in to Autodarts*. In the DartGlow window on Windows the sign-in page opens
   as a DartGlow window on top of the main one, without a certificate warning, and closes by itself
   once you are signed in.
-  The tray ring is green while the lights run and red while they are stopped; clicking it opens
-  DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
-  only from this computer itself).
 
 ## 0.9.0 beta — first public release
 

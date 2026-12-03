@@ -27,7 +27,8 @@ with a normal setup program; no Python, PowerShell or administrator rights are n
   your lights run, **red** while they are stopped (Autodarts closed, paused, or not set up yet).
   **Click it** to open the DartGlow program, already signed in on this computer (before you have a
   password, the pairing code is filled in for you). **Right-click** for the menu: pause or
-  start the lights, *Start and stop with Autodarts*, the pairing code and quit. *DartGlow* in the
+  start the lights, *Start and stop with Autodarts*, the pairing code (once you have a password:
+  *Reset password…*, for when you forgot it) and quit. *DartGlow* in the
   Start menu opens the same program, and starts DartGlow again after you quit it. Your phone or
   another computer can still open the same pages at the address the program shows.
 - **Start and stop with Autodarts** (on by default; also under *Settings* in the web app): the

@@ -380,7 +380,8 @@ def make_server(port=PORT, host='0.0.0.0', store=None, local=None):
         def account(self, action, body, token):
             if action == 'session':
                 return self.respond(200, {'claimed': access.claimed(store), 'authenticated': bool(token),
-                                          'device': socket.gethostname().split('.')[0][:63]})
+                                          'device': socket.gethostname().split('.')[0][:63],
+                                          'platform': 'windows' if system.WINDOWS else 'linux'})
             if action == 'logout':
                 access.logout(token, store)
                 return self.respond(200, {'message': 'Signed out.'}, cookie='')
