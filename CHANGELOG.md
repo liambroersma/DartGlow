@@ -29,6 +29,13 @@
 - New logo: the green ring of the Windows tray icon, now everywhere: the web app (also as the browser
   tab's icon), the READMEs, `DartGlow.exe`, the setup program and the Start menu. The icon file has
   sizes from 16 to 256 pixels, so it stays sharp at every display scale.
+- The setup's board step has a *Find my board* button and says that Autodarts must be running on this
+  computer to find it, so you can start Autodarts and search again without going back a step.
+- *Open sign-in page* (and *Choose voice*) wait until the Caller's page answers, showing that it is
+  opening, instead of failing while the Caller is still starting. While you sign in, DartGlow watches
+  for it and shows *Signed in to Autodarts*. In the DartGlow window on Windows the sign-in page opens
+  as a DartGlow window on top of the main one, without a certificate warning, and closes by itself
+  once you are signed in.
   The tray ring is green while the lights run and red while they are stopped; clicking it opens
   DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
   only from this computer itself).

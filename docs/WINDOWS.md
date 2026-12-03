@@ -16,8 +16,10 @@ with a normal setup program; no Python, PowerShell or administrator rights are n
 4. The DartGlow program opens with the pairing code filled in: choose a password and the setup
    guides you through finding your lights, your board, a light test and the Autodarts sign-in, the
    same steps as on the Pi and on a phone.
-5. Windows asks once whether DartGlow's Python may use the network. Allow it for **private
-   networks**, so your phone can reach the web app and Darts-Caller can show its sign-in page.
+5. Windows asks whether DartGlow's Python, and later Darts-Caller, may use the network. Allow both
+   for **private networks**, so your phone can reach the web app and the Caller's page. *Open
+   sign-in page* waits until the Caller's page answers, opens it in a DartGlow window and closes it
+   once you are signed in to Autodarts.
 
 ## How it runs
 

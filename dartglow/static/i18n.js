@@ -33,7 +33,7 @@ const I18N = {
 "Or type its address": "Of typ het adres",
 "Next": "Volgende",
 "Your Autodarts board": "Je Autodarts-bord",
-"Paste your Board ID. You can find it in Autodarts on your board's page. Pasting a link that contains it works too.": "Plak je Board ID. Je vindt het in Autodarts op de pagina van je bord. Een link waarin het staat werkt ook.",
+"To find your board, Autodarts must be running on this computer. You can also paste your Board ID: it is on your board's page in Autodarts, and a link that contains it works too.": "Om je bord te vinden moet Autodarts op deze computer draaien. Je kunt ook je Board ID plakken: die staat in Autodarts op de pagina van je bord, en een link waarin hij staat werkt ook.",
 "Board ID": "Board ID",
 "Back": "Terug",
 "Light test": "Lichttest",
@@ -454,7 +454,10 @@ const I18N = {
 "There is no previous version to go back to.": "Er is geen vorige versie om naar terug te gaan.",
 "We found your board on this computer. Check it and choose Next.": "We hebben je bord op deze computer gevonden. Controleer het en kies Volgende.",
 "Find my board": "Zoek mijn bord",
-"No board found on this computer. Paste the Board ID from Autodarts instead.": "Geen bord gevonden op deze computer. Plak in plaats daarvan de Board ID uit Autodarts.",
+"The Caller's sign-in page is not answering yet. The Caller may still be starting; try again in a moment.": "De aanmeldpagina van de Caller reageert nog niet. De Caller is misschien nog aan het opstarten; probeer het zo nog eens.",
+"Opening the Caller's page… this can take a few seconds.": "De pagina van de Caller openen… dit kan een paar seconden duren.",
+"Signed in to Autodarts.": "Aangemeld bij Autodarts.",
+"No board found. Is Autodarts running on this computer? Start it and search again, or paste the Board ID from Autodarts.": "Geen bord gevonden. Draait Autodarts op deze computer? Start het en zoek opnieuw, of plak de Board ID uit Autodarts.",
 "Board found. Choose Save & apply to use it.": "Bord gevonden. Kies Opslaan & toepassen om het te gebruiken."
 },
 "de": {
@@ -489,7 +492,7 @@ const I18N = {
 "Or type its address": "Oder gib die Adresse ein",
 "Next": "Weiter",
 "Your Autodarts board": "Dein Autodarts-Board",
-"Paste your Board ID. You can find it in Autodarts on your board's page. Pasting a link that contains it works too.": "Füge deine Board-ID ein. Du findest sie in Autodarts auf der Seite deines Boards. Ein Link, der sie enthält, funktioniert auch.",
+"To find your board, Autodarts must be running on this computer. You can also paste your Board ID: it is on your board's page in Autodarts, and a link that contains it works too.": "Damit wir dein Board finden, muss Autodarts auf diesem Computer laufen. Du kannst auch deine Board-ID einfügen: Sie steht in Autodarts auf der Seite deines Boards, und ein Link, der sie enthält, funktioniert auch.",
 "Board ID": "Board-ID",
 "Back": "Zurück",
 "Light test": "Lichttest",
@@ -910,7 +913,10 @@ const I18N = {
 "There is no previous version to go back to.": "Es gibt keine vorherige Version, zu der du zurückkehren kannst.",
 "We found your board on this computer. Check it and choose Next.": "Wir haben dein Board auf diesem Computer gefunden. Prüfe es und wähle Weiter.",
 "Find my board": "Mein Board finden",
-"No board found on this computer. Paste the Board ID from Autodarts instead.": "Kein Board auf diesem Computer gefunden. Füge stattdessen die Board-ID aus Autodarts ein.",
+"The Caller's sign-in page is not answering yet. The Caller may still be starting; try again in a moment.": "Die Anmeldeseite des Callers antwortet noch nicht. Der Caller startet vielleicht noch; versuche es gleich noch einmal.",
+"Opening the Caller's page… this can take a few seconds.": "Die Seite des Callers wird geöffnet… das kann ein paar Sekunden dauern.",
+"Signed in to Autodarts.": "Bei Autodarts angemeldet.",
+"No board found. Is Autodarts running on this computer? Start it and search again, or paste the Board ID from Autodarts.": "Kein Board gefunden. Läuft Autodarts auf diesem Computer? Starte es und suche erneut, oder füge die Board-ID aus Autodarts ein.",
 "Board found. Choose Save & apply to use it.": "Board gefunden. Wähle Speichern & anwenden, um es zu nutzen."
 }
 };

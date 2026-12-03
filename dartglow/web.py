@@ -33,10 +33,14 @@ LOOPBACK = ('127.0.0.1', '::1')  # requests from this computer itself
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',
            'leds', 'effects', 'presets', 'discover', 'diagnostics', 'start', 'stop',
            'updates', 'update', 'rollback', 'update_status', 'board',
-           'voices', 'voice_remove', 'voice_download', 'voice_upload')
+           'voices', 'voice_remove', 'voice_download', 'voice_upload', 'caller_page', 'signin_state')
 UPLOAD = 'voice_upload'  # a zip as the request body instead of JSON
 # The installer takes the lock itself, and status must stay readable while it runs.
 NO_LOCK = ('update', 'rollback', 'update_status')
+# Only look at this computer, so they run next to other actions: waiting for the Caller's page, and
+# whether the Caller has signed in (the web app asks while its sign-in page is open).
+UNGATED = ('caller_page', 'signin_state')
+CALLER_PORT = 8079  # Darts-Caller's own page: Autodarts sign-in, voices
 
 
 def revision(settings):
@@ -111,6 +115,20 @@ def save_checked(c, body):
     return revision(c)
 
 
+def caller_page_ready(timeout=20.0, port=CALLER_PORT):
+    """Wait until Darts-Caller's page on this computer accepts connections (it starts a few seconds
+    after the Caller, and Windows may first ask about network access)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            with socket.create_connection(('127.0.0.1', port), timeout=1):
+                return True
+        except OSError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.5)
+
+
 def perform(action, body):
     if action == 'status':
         return status()
@@ -132,6 +150,13 @@ def perform(action, body):
         return {'devices': discover.scan()}
     if action == 'board':
         return {'board_id': local_board_id()}
+    if action == 'caller_page':
+        if not caller_page_ready():
+            raise ValueError("The Caller's sign-in page is not answering yet. "
+                             'The Caller may still be starting; try again in a moment.')
+        return {'ready': True}
+    if action == 'signin_state':
+        return {'signed_in': TOKENS.is_file()}
     if action == 'updates':
         return updates.check()
     if action == 'update':
@@ -413,6 +438,12 @@ def make_server(port=PORT, host='0.0.0.0', store=None, local=None):
             except (ValueError, OSError) as exc:
                 code, message = friendly(exc)
                 return self.respond(code, {'error': message})
+            if action in UNGATED:
+                try:
+                    return self.respond(200, perform(action, body))
+                except Exception as exc:
+                    code, message = friendly(exc)
+                    return self.respond(code, {'error': message})
             if not gate.acquire(blocking=False):
                 return self.respond(409, {'error': 'Another action is still running. Please wait a moment.'})
             try:

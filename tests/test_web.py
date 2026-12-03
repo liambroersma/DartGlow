@@ -356,3 +356,31 @@ class BoardIdTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class CallerPageTests(unittest.TestCase):
+    def test_waits_until_the_callers_page_answers(self):
+        import socket
+        listener = socket.socket()
+        listener.bind(('127.0.0.1', 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        try:
+            self.assertTrue(web.caller_page_ready(timeout=2, port=port))
+        finally:
+            listener.close()
+        self.assertFalse(web.caller_page_ready(timeout=0.2, port=port))
+
+    def test_a_closed_page_gives_a_message_to_try_again(self):
+        with patch.object(web, 'caller_page_ready', return_value=False):
+            with self.assertRaisesRegex(ValueError, 'try again in a moment'):
+                web.perform('caller_page', {})
+
+    def test_sign_in_state_only_says_whether_the_caller_signed_in(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(web, 'TOKENS', Path(d) / 'tokens.json'):
+            self.assertEqual(web.perform('signin_state', {}), {'signed_in': False})
+            (Path(d) / 'tokens.json').write_text('{}')
+            self.assertEqual(web.perform('signin_state', {}), {'signed_in': True})
+
+    def test_both_need_a_session_and_skip_the_action_gate(self):
+        self.assertTrue(set(web.UNGATED) <= set(web.PRIVATE))

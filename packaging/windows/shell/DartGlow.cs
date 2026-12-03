@@ -137,7 +137,13 @@ class AppWindow : Form
     readonly WebView2 view = new WebView2();
     readonly Uri start;
 
-    public AppWindow(string url)
+    public AppWindow(string url) : this(url, null)
+    {
+    }
+
+    // owner: the main DartGlow window, for a page such as Darts-Caller's sign-in page, which then
+    // opens as DartGlow's own window on top of it.
+    AppWindow(string url, AppWindow owner)
     {
         start = new Uri(url);
         Text = "DartGlow";
@@ -152,9 +158,18 @@ class AppWindow : Form
         using (Graphics g = CreateGraphics())
             scale = g.DpiX / 96f;
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
-        Size = new Size(Math.Min((int)(1100 * scale), area.Width), Math.Min((int)(820 * scale), area.Height));
+        int width = owner == null ? 1100 : 960, height = owner == null ? 820 : 760;
+        Size = new Size(Math.Min((int)(width * scale), area.Width), Math.Min((int)(height * scale), area.Height));
         MinimumSize = new Size((int)(380 * scale), (int)(500 * scale));
         StartPosition = FormStartPosition.CenterScreen;
+        if (owner != null)
+        {
+            Owner = owner;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            Rectangle over = owner.Bounds;
+            Location = new Point(over.X + (over.Width - Width) / 2, over.Y + Math.Max(0, (over.Height - Height) / 2));
+        }
         BackColor = Color.FromArgb(16, 20, 27);
         view.Dock = DockStyle.Fill;
         view.DefaultBackgroundColor = BackColor;
@@ -186,6 +201,7 @@ class AppWindow : Form
         web.NewWindowRequested += OnNewWindow;
         web.NavigationStarting += OnNavigation;
         web.ServerCertificateErrorDetected += OnCertificateError;
+        web.WebMessageReceived += OnMessage;
         web.DocumentTitleChanged += delegate
         {
             string title = web.DocumentTitle;
@@ -194,18 +210,60 @@ class AppWindow : Form
         web.Navigate(start.AbsoluteUri);
     }
 
-    // Links that open a new window: DartGlow's own pages on this computer (such as Darts-Caller's
-    // sign-in page) in a DartGlow window, everything else in the standard browser.
+    AppWindow Main
+    {
+        get { return Owner as AppWindow ?? this; }
+    }
+
+    // Links that open a new window: pages on this computer (such as Darts-Caller's sign-in page) in
+    // a DartGlow window on top of the main one, reused when it is already open; everything else in
+    // the standard browser.
     void OnNewWindow(object sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
         e.Handled = true;
         Uri uri;
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out uri))
             return;
-        if (Program.OnThisComputer(uri))
-            new AppWindow(uri.AbsoluteUri).Show();
-        else
+        if (!Program.OnThisComputer(uri))
+        {
             Program.OpenOutside(uri.AbsoluteUri);
+            return;
+        }
+        foreach (Form form in Main.OwnedForms)
+        {
+            AppWindow open = form as AppWindow;
+            if (open != null && open.start.Port == uri.Port && open.start.Scheme == uri.Scheme)
+            {
+                if (open.view.CoreWebView2 != null)
+                    open.view.CoreWebView2.Navigate(uri.AbsoluteUri);
+                if (open.WindowState == FormWindowState.Minimized)
+                    open.WindowState = FormWindowState.Normal;
+                open.Activate();
+                return;
+            }
+        }
+        new AppWindow(uri.AbsoluteUri, Main).Show();
+    }
+
+    // The web app says the Caller has signed in to Autodarts: the sign-in window has done its job.
+    void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (Owner != null || !e.Source.StartsWith(Program.AppStart, StringComparison.Ordinal))
+            return;
+        string message;
+        try
+        {
+            message = e.TryGetWebMessageAsString();
+        }
+        catch (ArgumentException)
+        {
+            return;
+        }
+        if (message != "signed-in")
+            return;
+        foreach (Form form in OwnedForms)
+            form.Close();
+        Activate();
     }
 
     // This window stays on the page it was opened for; other addresses open in the standard browser.

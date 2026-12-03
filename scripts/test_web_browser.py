@@ -93,6 +93,10 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('button',name='Next').first.click()
             expect(page.locator('#wizBoardFound')).to_be_visible()
             expect(page.locator('#wizBoard')).to_have_value(BOARD)  # found on this computer
+            page.locator('#wizBoard').fill('')
+            page.get_by_role('button',name='Find my board').click()  # searching again (Autodarts started later)
+            expect(page.locator('#wizBoard')).to_have_value(BOARD)
+            page.screenshot(path=str(shots/'wizard-board.png'))
             page.locator('#wizBoard').fill('https://play.autodarts.io/boards/'+BOARD.upper())
             page.locator('[data-page="2"]').get_by_role('button',name='Next').click()
             page.get_by_role('button',name='Run light test').click()

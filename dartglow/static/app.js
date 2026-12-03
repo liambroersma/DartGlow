@@ -203,8 +203,14 @@ async function findBoard() {
 }
 $('findBoard').onclick = () => operation(async () => {
   const id = await findBoard();
-  if (!id) return notice(t('No board found on this computer. Paste the Board ID from Autodarts instead.'), true);
+  if (!id) return notice(t('No board found. Is Autodarts running on this computer? Start it and search again, or paste the Board ID from Autodarts.'), true);
   config.board_id = id; $('field-board_id').value = id; changed(); notice(t('Board found. Choose Save & apply to use it.'));
+});
+$('wizFindBoard').onclick = () => operation(async () => {
+  const id = await findBoard();
+  $('wizBoardFound').hidden = !id;
+  if (!id) return notice(t('No board found. Is Autodarts running on this computer? Start it and search again, or paste the Board ID from Autodarts.'), true);
+  $('wizBoard').value = id; notice('');
 });
 $('wizBack2').onclick = () => wizardStep(1);
 $('wizNext2').onclick = () => {
@@ -265,11 +271,37 @@ function renderStatus(s) {
   else if (!s.wled) headline('Your lights are not responding', 'Check that the ring is switched on and on the same network as your Autodarts computer. If its address changed, search for it again.', 'Check connection', () => openTab('settings'));
   else if (s.waiting) headline('Waiting for Autodarts', 'Your lights and the Caller start as soon as you open Autodarts on this computer.', null);
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
-  else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
+  else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => openCallerPage(true));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
   // Start next to Check again, unless the headline already offers it.
   $('start').hidden = running || s.waiting || lastHeadline[0] === 'Your lights are paused';
   renderPulseSupport();
+}
+// Darts-Caller's own page (Autodarts sign-in, voices). Opened once it answers: the Caller starts it a
+// few seconds after starting. While signing in, DartGlow watches for the sign-in and then shows it;
+// DartGlow's window on Windows then closes the sign-in window by itself.
+let signinWatch = null;
+function openCallerPage(signin) {
+  return operation(async () => {
+    await api('caller_page');
+    notice('');
+    window.open('https://' + location.hostname + ':8079', '_blank', 'noopener');
+    if (signin) watchSignin();
+  }, "Opening the Caller's page… this can take a few seconds.");
+}
+function watchSignin() {
+  clearInterval(signinWatch);
+  const until = Date.now() + 15 * 60 * 1000;
+  signinWatch = setInterval(async () => {
+    if (Date.now() > until) return clearInterval(signinWatch);
+    try {
+      if (!(await api('signin_state')).signed_in) return;
+    } catch (e) { return; }
+    clearInterval(signinWatch);
+    if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('signed-in');
+    notice(t('Signed in to Autodarts.'));
+    refreshStatus();
+  }, 3000);
 }
 function callerDetail(s) {
   // What the Caller does with the applied settings (saved), not with unsaved changes.
@@ -731,7 +763,7 @@ async function loadVoices(inside) {
   const load = async () => renderVoices(await api('voices'));
   return inside ? load() : operation(load);
 }
-$('chooseVoice').onclick = () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener');
+$('chooseVoice').onclick = () => openCallerPage(false);
 $('downloadVoices').onclick = () => operation(async () => {
   const d = await api('voice_download', {count: Number($('voiceCount').value), language: Number($('voiceLanguage').value)});
   notice(serverText(d.message));

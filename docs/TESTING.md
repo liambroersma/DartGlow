@@ -113,7 +113,11 @@ ring opened nothing on that PC: MSEdgeRedirect sends every start of `msedge.exe`
 browser, dropping app mode. The window is now `DartGlow.exe` with WebView2; installed silently over
 the previous version, the Start-menu entry opened it signed in (checked through WebView2's debugging
 port), and opening it again brought the same window forward instead of a second one. The owner confirmed the
-window works. Not yet confirmed: Darts-Caller's sign-in page in it, and uninstalling from *Apps*.
+window works. Darts-Caller's sign-in page then opened in a separate window and failed once while
+the Caller was starting (Windows asked about its network access); the button now waits for the
+page, which opened as a DartGlow window without a certificate warning and closed once the sign-in
+was seen (checked through WebView2's debugging port). The owner signed in to Autodarts through it at the
+same time and confirmed it works. Not yet confirmed: uninstalling from *Apps*.
 
 ## Not separately confirmed on hardware
 
