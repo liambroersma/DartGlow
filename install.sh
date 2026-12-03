@@ -12,10 +12,10 @@ if [ "${1:-}" = --deps ]; then
     else echo 'Install python3 first.' >&2; exit 1
     fi
   fi
-  python3 -m awled.platforms deps
+  python3 -m dartglow.platforms deps
   shift
 fi
 if ! command -v python3 >/dev/null 2>&1; then echo 'Run bash install.sh --deps to install dependencies.' >&2; exit 1; fi
-python3 -m awled.platforms check
+python3 -m dartglow.platforms check
 python3 -c 'import aiohttp, requests' || { echo 'Run bash install.sh --deps to install dependencies.' >&2; exit 1; }
-exec python3 -m awled.linux install "$@"
+exec python3 -m dartglow.linux install "$@"

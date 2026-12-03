@@ -6,13 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Product name: **DartGlow**, also for the command (`dartglow`), services (`dartglow-caller`,
 `dartglow-lights`, `dartglow-signin`, `dartglow-web`, `dartglow-poweroff`) and folders
-(`~/.config/dartglow`, `~/.local/share/dartglow`). Only the Python package keeps the name `awled`.
+(`~/.config/dartglow`, `~/.local/share/dartglow`) and the Python package (`dartglow`; releases up to
+0.9.0 called it `awled`, so `linux.package_of()` picks the package a rollback target runs, and the
+shutdown unit falls back to `awled.runtime`).
 `linux.migrate_home()` moves pre-rename installs (`autodarts-wled`, `awled-*`) and leaves links at the
 old folder names; `LEGACY_NAMES`/`LEGACY_MARKER` keep old units recognisable, and a rollback to a
 pre-rename release writes the old names back (`units(..., legacy_names=True)`).
 
 A Linux-only (Debian/Raspberry Pi OS 12-13, Ubuntu 24.04/26.04, Fedora, Arch — list in
-`awled/platforms.py`; arm64/amd64, systemd, Python 3.11+) integration
+`dartglow/platforms.py`; arm64/amd64, systemd, Python 3.11+) integration
 manager that runs the upstream Darts-Caller binary (Autodarts sign-in and voice) next to the owner's "FINAL V3.1"
 status proxy, auth watchdog, boot animation and shutdown behavior. There is no Windows runtime;
 development on Windows is limited to running the (mostly mocked) unit tests. Pure stdlib plus
@@ -24,7 +26,7 @@ development on Windows is limited to running the (mostly mocked) unit tests. Pur
 python -m unittest discover -s tests -v                 # full suite (CI: Python 3.11 and 3.13)
 python -m unittest tests.test_core -v                   # one module
 python -m unittest tests.test_core.ConfigTests.test_rgb # one test
-python -m compileall -q awled                           # CI compile check
+python -m compileall -q dartglow                          # CI compile check
 bash -n install.sh && shellcheck install.sh             # CI shell checks
 python scripts/test_web_browser.py                      # Playwright smoke test of web UI (needs playwright==1.56.0 + chromium); screenshots go to test-artifacts/
 python scripts/fake_wled.py                             # pretend WLED (port 80) for testing More lights
@@ -32,7 +34,7 @@ python scripts/test_distros.py                          # Docker: deps + tests p
 ```
 
 `tests/test_lifecycle_linux.py` is skipped off Linux. On the Pi, the user-facing entry point is
-`~/.local/bin/dartglow` (runs `awled.cli`; subcommands `setup`, `web`, `reset-password`,
+`~/.local/bin/dartglow` (runs `dartglow.cli`; subcommands `setup`, `web`, `reset-password`,
 `diagnostics`). Write files with LF endings (`.gitattributes` enforces `eol=lf`); on Windows,
 Python's `write_text` produces CRLF.
 
@@ -58,7 +60,7 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
 - `linux.py` — systemd user units (`UNITS`), content-addressed releases with `current` symlink
   switching, rollback, uninstall, poweroff system unit, and pinned downloads verified against
   `upstream.lock.json` (SHA256 + ELF arch). `install.sh` only does distro/arch checks and apt deps,
-  then `exec python3 -m awled.linux install`.
+  then `exec python3 -m dartglow.linux install`.
 - `cli.py` — numbered terminal menu, diagnostics, and `preview()` (validates payload first, stops
   active services, shows effect 3s, restores WLED state and services in `finally`).
 - `web.py` + `static/` — home-network web app (`dartglow-web` user service, `0.0.0.0:8089`, kept

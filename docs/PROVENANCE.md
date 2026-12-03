@@ -10,14 +10,14 @@ Python scripts, user units/drop-in and a shutdown unit. It did not include upstr
 tokens, a full disk backup or upstream version numbers. The raw archive is excluded because
 it contains personal settings.
 
-`awled/proxy.py` is the actual V3.1 proxy with targeted changes: personal Board ID and WLED IP
+`dartglow/proxy.py` is the actual V3.1 proxy with targeted changes: personal Board ID and WLED IP
 replaced by validated settings; configurable colors, brightness, LEDs and boot/cloud/watchdog
 timers; marker moved into integration data; restart target changed to the owned effects service.
 ThreadedResolver with DNS caching disabled, cloud/WebSocket fallback, status priority,
 V3.1 takeout fix and effect filtering are preserved. The original conversion of upstream
 segment length 90 to configured LED count remains; other explicit segment lengths are preserved.
 
-`awled/auth.py` retains two 401 checks, token equality and monotonic cooldown. Board ID,
+`dartglow/auth.py` retains two 401 checks, token equality and monotonic cooldown. Board ID,
 timers and service name are configurable/isolated. Its service timeout remains 45 seconds;
 the configurable confirmation delay is therefore limited to 20 seconds.
 

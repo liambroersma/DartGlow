@@ -1,8 +1,8 @@
 """Supported Linux distributions and their packages: the one list the installer and checks use.
 
 Runs with the standard library only, so `install.sh --deps` can use it before aiohttp exists:
-    python3 -m awled.platforms check   # explain whether this system is supported
-    python3 -m awled.platforms deps    # install the packages DartGlow needs (asks sudo)
+    python3 -m dartglow.platforms check   # explain whether this system is supported
+    python3 -m dartglow.platforms deps    # install the packages DartGlow needs (asks sudo)
 """
 from pathlib import Path
 import os
@@ -111,7 +111,7 @@ def main(argv=None):
                 print('+', ' '.join(command), flush=True)
                 subprocess.run(command, check=True)
         elif argv[:1] != ['check']:
-            raise RuntimeError('Use: python3 -m awled.platforms check|deps')
+            raise RuntimeError('Use: python3 -m dartglow.platforms check|deps')
         check_python()
     except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
         print(e, file=sys.stderr)

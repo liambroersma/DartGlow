@@ -7,8 +7,8 @@ import tempfile
 import threading
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from awled import access, web
-from awled.config import DEFAULT
+from dartglow import access, web
+from dartglow.config import DEFAULT
 from playwright.sync_api import sync_playwright, expect
 
 BOARD='00000000-0000-0000-0000-000000000001'

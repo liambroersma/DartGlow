@@ -168,8 +168,8 @@ Tullaris.
 Everything is called DartGlow: the `dartglow` command, the `dartglow-*` services and the folders
 `~/.config/dartglow` and `~/.local/share/dartglow`. Installations from before the rename (named
 `autodarts-wled` / `awled-*`) are moved automatically at their next update; the old folder names then
-link to the new ones, so a rollback to an older version keeps working. Only the internal Python package
-keeps its short name `awled`. DartGlow is an independent project, not made by or affiliated with Autodarts.
+link to the new ones, so a rollback to an older version keeps working. The Python package is called
+`dartglow` too (`awled` up to version 0.9.0). DartGlow is an independent project, not made by or affiliated with Autodarts.
 
 ### Security
 
@@ -203,7 +203,7 @@ All need systemd, Python 3.11+ and a 64-bit processor (arm64 or amd64). Other sy
 means dependency installation and the automated tests; the services themselves have only run on
 Debian and Raspberry Pi OS so far. There is no Windows version yet; WSL is a test environment only.
 `--deps` installs Python, aiohttp, requests, certificates, curl and audio libraries with your
-system's package manager; the list lives in `awled/platforms.py`.
+system's package manager; the list lives in `dartglow/platforms.py`.
 `--download-official` downloads the pinned official Darts-Caller release and checks its SHA256 and
 architecture. Read [upstream versions and usage rights](docs/UPSTREAM.md).
 

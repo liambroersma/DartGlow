@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import linux
+from dartglow import linux
 
 class UninstallTests(unittest.TestCase):
     def setUp(self):

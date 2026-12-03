@@ -17,8 +17,8 @@ import uuid
 from .config import ROOT, CONFIG, LEGACY_ROOT, LEGACY_CONFIG_DIR, load, save, validate, write_raw
 
 CALLER_UNIT='dartglow-caller.service'
-LIGHTS_UNIT='dartglow-lights.service'   # status colors, effects and boot animation (awled.proxy)
-SIGNIN_UNIT='dartglow-signin.service'   # Autodarts sign-in recovery (awled.auth)
+LIGHTS_UNIT='dartglow-lights.service'   # status colors, effects and boot animation (dartglow.proxy)
+SIGNIN_UNIT='dartglow-signin.service'   # Autodarts sign-in recovery (dartglow.auth)
 SIGNIN_TIMER='dartglow-signin.timer'
 UNITS=[CALLER_UNIT,LIGHTS_UNIT,SIGNIN_TIMER]
 # The web app is not part of the light services: it keeps running while lights are stopped.
@@ -106,9 +106,14 @@ def conflict_check():
             try: s.bind(('127.0.0.1',port))
             except OSError: raise RuntimeError(f'Port {port} is in use; nothing changed')
 
-def units(c,legacy_effects=False,legacy_names=False):
+def package_of(release):
+    """The Python package a release runs: dartglow, or awled for releases up to 0.9.0."""
+    return 'dartglow' if (release/'dartglow'/'linux.py').exists() else 'awled'
+
+def units(c,legacy_effects=False,legacy_names=False,package='dartglow'):
     """Unit files by name. legacy_names writes the pre-rename names (and marker) for rolling back
-    to an older release; legacy_effects adds that release's Darts-WLED service."""
+    to an older release; legacy_effects adds that release's Darts-WLED service; package is the
+    Python package that release runs (see package_of)."""
     name=legacy_unit if legacy_names else (lambda n:n)
     marker=LEGACY_MARKER if legacy_names else MARKER
     current=ROOT/'current'
@@ -116,21 +121,21 @@ def units(c,legacy_effects=False,legacy_names=False):
     result={}
     services=[(CALLER_UNIT,'caller','runtime caller'),(LIGHTS_UNIT,'lights','proxy')]
     for unit,label,module in services:
-        result[name(unit)]=marker+f'[Unit]\nDescription=DartGlow {label}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+        result[name(unit)]=marker+f'[Unit]\nDescription=DartGlow {label}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m {package}.{module}\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
     if legacy_effects:
         deps=f'{name(CALLER_UNIT)} {name(LIGHTS_UNIT)}'
-        result[LEGACY_EFFECTS_UNIT]=marker+f'[Unit]\nDescription=DartGlow effects (Darts-WLED)\nWants={deps}\nAfter={deps}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.runtime effects\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
-    result[name(SIGNIN_UNIT)]=marker+f'[Unit]\nDescription=DartGlow sign-in recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m awled.auth\nTimeoutStartSec=45\n'
-    result[name(WEB_UNIT)]=marker+f'[Unit]\nDescription=DartGlow web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m awled.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
+        result[LEGACY_EFFECTS_UNIT]=marker+f'[Unit]\nDescription=DartGlow effects (Darts-WLED)\nWants={deps}\nAfter={deps}\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m {package}.runtime effects\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n'
+    result[name(SIGNIN_UNIT)]=marker+f'[Unit]\nDescription=DartGlow sign-in recovery\n[Service]\nType=oneshot\n{common}ExecStart=/usr/bin/python3 -m {package}.auth\nTimeoutStartSec=45\n'
+    result[name(WEB_UNIT)]=marker+f'[Unit]\nDescription=DartGlow web app\nStartLimitIntervalSec=0\n\n[Service]\n{common}ExecStart=/usr/bin/python3 -m {package}.web\nRestart=always\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n'
     result[name(SIGNIN_TIMER)]=marker+f'[Unit]\nDescription=DartGlow sign-in check timer\n[Timer]\nOnBootSec=120\nOnUnitInactiveSec={c["auth_interval"]}\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n'
     return result
 
 def all_unit_names():
     return [*UNITS,SIGNIN_UNIT,WEB_UNIT,*LEGACY_NAMES,LEGACY_EFFECTS_UNIT]
 
-def write_units(c,legacy_effects=False,legacy_names=False):
+def write_units(c,legacy_effects=False,legacy_names=False,package='dartglow'):
     UNITDIR.mkdir(parents=True,exist_ok=True)
-    wanted=units(c,legacy_effects,legacy_names)
+    wanted=units(c,legacy_effects,legacy_names,package)
     for name,content in wanted.items():
         p=UNITDIR/name
         if p.exists() and not owned(p.read_text()): raise RuntimeError(f'Unknown unit: {name}')
@@ -166,13 +171,13 @@ def switch(target):
 def launcher_owned(path):
     return not path.is_symlink() and path.exists() and (MARKER in path.read_text() or LEGACY_MARKER in path.read_text())
 
-def create_launcher(legacy=False):
+def create_launcher(legacy=False,package='dartglow'):
     """The menu command: dartglow (or autodarts-wled for an older release); the other one is removed."""
     launcher,other=launcher_path(legacy),launcher_path(not legacy)
     launcher.parent.mkdir(parents=True,exist_ok=True)
     if launcher.exists() and not launcher_owned(launcher): raise RuntimeError('Existing command will not be overwritten')
     marker=LEGACY_MARKER if legacy else MARKER
-    launcher.write_text(f'#!/bin/sh\n{marker}cd "{ROOT}/current"\nexec /usr/bin/python3 -m awled.cli "$@"\n')
+    launcher.write_text(f'#!/bin/sh\n{marker}cd "{ROOT}/current"\nexec /usr/bin/python3 -m {package}.cli "$@"\n')
     launcher.chmod(0o700)
     if launcher_owned(other): other.unlink()
 
@@ -375,14 +380,16 @@ def rollback():
         try: old_engine=json.loads(raw).get('effects_engine','darts-wled')
         except ValueError: old_engine='darts-wled'
         legacy=(old/'bin'/'darts-wled').is_dir() and old_engine!='dartglow'
-        # Releases from before the rename to DartGlow use the old unit and command names.
-        code=old/'awled'/'linux.py'
+        # Releases up to 0.9.0 run the package awled; releases from before the rename to DartGlow
+        # also use the old unit and command names.
+        package=package_of(old)
+        code=old/package/'linux.py'
         old_names=not code.exists() or 'dartglow-caller' not in code.read_text()
         named=legacy_unit if old_names else (lambda n:n)
         active,enabled=light_state()
         ctl('stop',*UNITS,SIGNIN_UNIT,check=False)
         try:
-            switch(old); write_raw(raw); write_units(c,legacy,old_names); create_launcher(old_names)
+            switch(old); write_raw(raw); write_units(c,legacy,old_names,package); create_launcher(old_names,package)
             extra=[LEGACY_EFFECTS_UNIT] if legacy else []
             if enabled: ctl('enable',*map(named,enabled),*extra)
             if active: ctl('start',*map(named,active),*extra)
@@ -395,12 +402,19 @@ def rollback():
             raise
         (ROOT/'previous').unlink()
 
-def poweroff_unit():
-    # Install and uninstall compare this text with the installed system unit. The pre-rename
-    # awled-poweroff.service is replaced by enable_boot() (needs sudo, so only from a terminal).
+def poweroff_unit(old=False):
+    """The system unit that switches the lights off at shutdown. Install and uninstall compare its
+    text with the installed one; old=True is the text releases up to 0.9.0 installed. The pre-rename
+    awled-poweroff.service is replaced by enable_boot() (needs sudo, so only from a terminal).
+
+    ExecStop tries both package names, so the lights also go off while the active release is an
+    older one (after a rollback) or the unit is still the old text (after an update from the web
+    app, which cannot use sudo)."""
     import pwd
     user=pwd.getpwuid(os.getuid()).pw_name
     if not re.fullmatch('[a-zA-Z0-9_-]+',user): raise ValueError('Invalid username')
+    stop=('ExecStop=/usr/bin/python3 -m awled.runtime off' if old else
+          "ExecStop=/bin/sh -c '/usr/bin/python3 -m dartglow.runtime off || /usr/bin/python3 -m awled.runtime off'")
     return MARKER+f'''[Unit]
 Description=DartGlow lights off at shutdown
 After=network.target NetworkManager.service
@@ -411,7 +425,7 @@ RemainAfterExit=yes
 User={user}
 WorkingDirectory={ROOT}/current
 ExecStart=/bin/true
-ExecStop=/usr/bin/python3 -m awled.runtime off
+{stop}
 TimeoutStopSec=10
 [Install]
 WantedBy=multi-user.target
@@ -419,7 +433,8 @@ WantedBy=multi-user.target
 
 def enable_boot():
     target=POWEROFF_PATH
-    if target.exists() and target.read_text()!=poweroff_unit(): raise RuntimeError('Existing poweroff unit differs')
+    if target.exists() and target.read_text() not in (poweroff_unit(),poweroff_unit(old=True)):
+        raise RuntimeError('Existing poweroff unit differs')
     with tempfile.NamedTemporaryFile(mode='w') as f:
         f.write(poweroff_unit()); f.flush()
         run('sudo','install','-m','644',f.name,str(target))
@@ -450,7 +465,8 @@ def uninstall():
         for target in (POWEROFF_PATH,LEGACY_POWEROFF_PATH):
             if target.is_symlink(): raise RuntimeError('Unknown poweroff symlink; nothing changed')
             if target.exists():
-                if target==POWEROFF_PATH and target.read_text()!=poweroff_unit(): raise RuntimeError('Unknown poweroff unit; nothing removed')
+                if target==POWEROFF_PATH and target.read_text() not in (poweroff_unit(),poweroff_unit(old=True)):
+                    raise RuntimeError('Unknown poweroff unit; nothing removed')
                 if target==LEGACY_POWEROFF_PATH and not owned(target.read_text()): raise RuntimeError('Unknown poweroff unit; nothing removed')
                 targets.append(target)
         if mine:

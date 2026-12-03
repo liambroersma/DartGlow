@@ -25,8 +25,8 @@ CHECK = BOOTSTRAP + '''
 set -e
 cp -r /src /work && cd /work
 export PYTHONDONTWRITEBYTECODE=1 DEBIAN_FRONTEND=noninteractive
-python3 -m awled.platforms deps > /tmp/deps.log 2>&1 || { tail -20 /tmp/deps.log; exit 1; }
-python3 -m awled.platforms check
+python3 -m dartglow.platforms deps > /tmp/deps.log 2>&1 || { tail -20 /tmp/deps.log; exit 1; }
+python3 -m dartglow.platforms check
 python3 -c 'import aiohttp, requests; print("aiohttp", aiohttp.__version__)'
 for lib in libportaudio libsndfile libasound; do
   found=$(find /usr/lib /usr/lib64 -name "$lib.so*" 2>/dev/null | head -1)
@@ -36,7 +36,7 @@ echo "libraries present"
 python3 -m unittest discover -s tests 2>&1 >/dev/null | tail -3
 '''
 REFUSE = BOOTSTRAP + '''
-cd /src && PYTHONDONTWRITEBYTECODE=1 python3 -m awled.platforms check; echo "exit=$?"
+cd /src && PYTHONDONTWRITEBYTECODE=1 python3 -m dartglow.platforms check; echo "exit=$?"
 '''
 
 

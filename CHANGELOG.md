@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The Python package is now called `dartglow` instead of `awled`, like everything else. Updating
+  from 0.9.0 has to be done once in the terminal (the web app's *Install update* of 0.9.0 still
+  starts the old package name): `git -C "$HOME/dartglow" pull --ff-only` and then
+  `bash "$HOME/dartglow/install.sh" --download-official`. The installer replaces the shutdown unit
+  (sudo), which now works with either package name, so going back to 0.9.0 keeps switching the
+  lights off. Browsers sign in once again (the session cookie has the new name too).
+
 ## 0.9.0 beta — first public release
 
 - DartGlow is open source under the MIT License. Install with a plain `git clone`; no GitHub sign-in

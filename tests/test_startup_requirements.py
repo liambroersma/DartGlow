@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import media,linux
+from dartglow import media,linux
 
 class MediaTests(unittest.TestCase):
     def setUp(self):

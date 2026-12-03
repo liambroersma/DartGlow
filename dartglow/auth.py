@@ -3,7 +3,7 @@ import sys
 import time
 import json
 import requests
-from awled.config import load
+from dartglow.config import load
 CFG = load(ready=True)
 import subprocess
 from pathlib import Path

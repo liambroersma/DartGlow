@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock
 
 def action_namespace():
-    tree=ast.parse((Path(__file__).parents[1]/'awled/auth.py').read_text())
+    tree=ast.parse((Path(__file__).parents[1]/'dartglow/auth.py').read_text())
     body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='main']
     ns={};exec(compile(ast.Module(body=body,type_ignores=[]),'auth.py','exec'),ns)
     return ns

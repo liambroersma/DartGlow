@@ -26,7 +26,7 @@ from .config import CONFIG, DEFAULT, controller, load, save, validate, led_count
 
 STATIC = Path(__file__).with_name('static')
 PORT = 8089
-COOKIE = 'awled_session'
+COOKIE = 'dartglow_session'  # releases up to 0.9.0 used awled_session (signs in once again)
 TOKENS = Path.home() / '.config/darts-caller/tokens.json'
 PUBLIC = ('session', 'pair', 'login')
 PRIVATE = ('logout', 'password', 'status', 'config', 'apply', 'save', 'previous', 'preview',

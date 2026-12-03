@@ -6,8 +6,8 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import cli, linux, pulse
-from awled.config import ADDED_KEYS, DEFAULT, load, validate, write_raw
+from dartglow import cli, linux, pulse
+from dartglow.config import ADDED_KEYS, DEFAULT, load, validate, write_raw
 
 
 class MigrationTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class MigrationTests(unittest.TestCase):
         self.assertNotIn('voice_download',c);self.assertNotIn('voice_language',c)
 
     def test_caller_downloads_a_voice_only_when_none_is_installed(self):
-        from awled import runtime
+        from dartglow import runtime
         c=copy.deepcopy(DEFAULT)
         with patch.object(runtime,'has_media',return_value=False):
             args=runtime.arguments('caller',c)

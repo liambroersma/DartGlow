@@ -77,13 +77,13 @@ def start_update():
         git(source, 'merge', '--ff-only', '--quiet', 'origin/main')
     except subprocess.CalledProcessError:
         raise ValueError('The update could not be applied to the downloaded files. Run the update once in the terminal.')
-    launch('/usr/bin/python3 -m awled.linux install --download-official', source)
+    launch('/usr/bin/python3 -m dartglow.linux install --download-official', source)
 
 
 def start_rollback():
     if not (ROOT / 'previous').exists():
         raise ValueError('There is no previous version to go back to.')
-    launch('/usr/bin/python3 -m awled.linux rollback', ROOT / 'current')
+    launch('/usr/bin/python3 -m dartglow.linux rollback', ROOT / 'current')
 
 
 def status():

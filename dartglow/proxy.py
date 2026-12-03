@@ -5,10 +5,10 @@ import aiohttp
 from aiohttp import web
 from pathlib import Path
 
-from awled.config import load, led_count, ROOT, color_label, OFF
-from awled.pulse import dart_count, dart_landed, pulse_commands
-from awled.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
-from awled.extras import own_effect, resized, targets
+from dartglow.config import load, led_count, ROOT, color_label, OFF
+from dartglow.pulse import dart_count, dart_landed, pulse_commands
+from dartglow.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
+from dartglow.extras import own_effect, resized, targets
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]

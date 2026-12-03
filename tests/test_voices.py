@@ -10,11 +10,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
-from awled import config, runtime, voices, web
-from awled.config import DEFAULT
+from dartglow import config, runtime, voices, web
+from dartglow.config import DEFAULT
 import http.client
 import threading
-from awled import access
+from dartglow import access
 
 
 def make_zip(path, files, links=()):

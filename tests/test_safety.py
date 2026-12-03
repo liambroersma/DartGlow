@@ -10,8 +10,8 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch,Mock
-from awled import linux,cli
-from awled.config import DEFAULT
+from dartglow import linux,cli
+from dartglow.config import DEFAULT
 
 class DownloadTests(unittest.TestCase):
     def attempt(self,data,digest=None,arch='arm64'):

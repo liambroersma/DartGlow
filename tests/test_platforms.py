@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
-from awled import platforms
+from dartglow import platforms
 
 
 def release(ident, version=None, pretty=None):

@@ -77,7 +77,7 @@ Every other setting starts at its standard value.
 ## Language
 
 English is the default. The menu at the top switches to Nederlands or Deutsch; the choice is kept
-in the browser (`localStorage`). Translations live in `awled/static/i18n.js`, keyed by the English
+in the browser (`localStorage`). Translations live in `dartglow/static/i18n.js`, keyed by the English
 text. Server messages are translated in the browser by the same table. Terminal output stays English.
 
 ## Effects

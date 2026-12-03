@@ -4,8 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from awled import audio, config
-from awled.config import DEFAULT
+from dartglow import audio, config
+from dartglow.config import DEFAULT
 
 # As a Raspberry Pi 4 with an HDMI cable, a USB camera and a USB speaker reports it.
 CARDS = """ 0 [Headphones     ]: bcm2835_headpho - bcm2835 Headphones

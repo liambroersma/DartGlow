@@ -15,7 +15,7 @@ there is no build step. Run the tests before sending a pull request:
 
 ```bash
 python -m unittest discover -s tests -v
-python -m compileall -q awled
+python -m compileall -q dartglow
 python scripts/test_web_browser.py   # needs playwright and chromium
 ```
 
@@ -24,7 +24,7 @@ tests the supported Linux distributions in Docker.
 
 Please keep in mind:
 
-- User-facing text is English; add Dutch and German to `awled/static/i18n.js` as well.
+- User-facing text is English; add Dutch and German to `dartglow/static/i18n.js` as well.
 - Settings are validated strictly; a new setting also goes in `config.ADDED_KEYS`.
 - Never run settings or other input through a shell; use argument lists.
 - Do not add files from Darts-Caller, Darts-WLED or Autodarts, or voice packs, tokens, Board IDs or

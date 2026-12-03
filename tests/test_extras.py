@@ -6,10 +6,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import subprocess
-from awled import cli, linux, runtime, web
-from awled.config import ADDED_KEYS, DEFAULT, controller, load, validate
-from awled.engine import effect_on
-from awled.extras import own_effect, resized, targets
+from dartglow import cli, linux, runtime, web
+from dartglow.config import ADDED_KEYS, DEFAULT, controller, load, validate
+from dartglow.engine import effect_on
+from dartglow.extras import own_effect, resized, targets
 
 
 def settings(*extras):
@@ -138,7 +138,7 @@ class PreviewTests(unittest.TestCase):
             sent.append((ip, data))
             return {'success': True}
 
-        with patch.object(cli, 'wled', side_effect=wled), patch('awled.config.wled', side_effect=wled), \
+        with patch.object(cli, 'wled', side_effect=wled), patch('dartglow.config.wled', side_effect=wled), \
              patch.object(cli.time, 'sleep'), \
              patch.object(linux, 'ctl', return_value=subprocess.CompletedProcess([], 0)):
             cli.preview(event, settings=c or settings(RING, STRIP))

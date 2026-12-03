@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import linux, updates
+from dartglow import linux, updates
 
 
 class UpdateTests(unittest.TestCase):
@@ -50,22 +50,22 @@ class UpdateTests(unittest.TestCase):
             updates.check()
 
     def test_update_refuses_hand_changes_and_runs_installer_in_own_unit(self):
-        with self.fake_git({'status': ' M awled/web.py'}), patch.object(updates, 'launch') as launch:
+        with self.fake_git({'status': ' M dartglow/web.py'}), patch.object(updates, 'launch') as launch:
             with self.assertRaisesRegex(ValueError, 'changed by hand'):
                 updates.start_update()
             launch.assert_not_called()
         with self.fake_git({'status': ''}), patch.object(updates, 'launch') as launch:
             updates.start_update()
-        launch.assert_called_once_with('/usr/bin/python3 -m awled.linux install --download-official', self.source)
+        launch.assert_called_once_with('/usr/bin/python3 -m dartglow.linux install --download-official', self.source)
 
     def test_launch_uses_transient_unit_with_private_log(self):
         with patch.object(updates, 'running', return_value=False), patch.object(updates.subprocess, 'run') as run:
-            updates.launch('/usr/bin/python3 -m awled.linux rollback', self.root)
+            updates.launch('/usr/bin/python3 -m dartglow.linux rollback', self.root)
         args = run.call_args.args[0]
         self.assertEqual(args[:4], ['systemd-run', '--user', '--quiet', '--collect'])
         self.assertIn('--unit=dartglow-update.service', args)
         self.assertIn('--property=UMask=0077', args)
-        self.assertEqual(args[-1], '/usr/bin/python3 -m awled.linux rollback; echo "exit=$?"')
+        self.assertEqual(args[-1], '/usr/bin/python3 -m dartglow.linux rollback; echo "exit=$?"')
         with patch.object(updates, 'running', return_value=True):
             with self.assertRaisesRegex(ValueError, 'already running'):
                 updates.launch('x', self.root)

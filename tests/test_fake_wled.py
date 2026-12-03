@@ -9,10 +9,10 @@ import threading
 import unittest
 from unittest.mock import patch
 import urllib.request
-from awled.config import DEFAULT
-from awled.engine import build_effect
-from awled.extras import resized
-from awled.pulse import pulse_commands
+from dartglow.config import DEFAULT
+from dartglow.engine import build_effect
+from dartglow.extras import resized
+from dartglow.pulse import pulse_commands
 
 spec = importlib.util.spec_from_file_location('fake_wled', Path(__file__).parent.parent / 'scripts/fake_wled.py')
 fake_wled = importlib.util.module_from_spec(spec); spec.loader.exec_module(fake_wled)

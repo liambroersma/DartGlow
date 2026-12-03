@@ -9,8 +9,8 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
-from awled import linux
-from awled.config import DEFAULT
+from dartglow import linux
+from dartglow.config import DEFAULT
 
 @unittest.skipUnless(sys.platform=='linux','Linux symlink/lifecycle test; run in CI')
 class LifecycleTests(unittest.TestCase):
@@ -53,6 +53,21 @@ class LifecycleTests(unittest.TestCase):
         (self.src/'changed.txt').write_text('new version')
         linux.install(self.src,True)
         self.assertTrue((self.unitdir/linux.LIGHTS_UNIT).exists())
+    def test_rollback_to_a_release_that_runs_awled(self):
+        # 0.9.0 and older run the package awled; this release runs dartglow.
+        (self.src/'awled').mkdir();(self.src/'awled'/'linux.py').write_text("CALLER_UNIT='dartglow-caller.service'")
+        linux.install(self.src,True);old=(self.root/'current').resolve()
+        (self.src/'awled'/'linux.py').unlink();(self.src/'awled').rmdir()
+        (self.src/'dartglow').mkdir();(self.src/'dartglow'/'linux.py').write_text("CALLER_UNIT='dartglow-caller.service'")
+        linux.install(self.src,True)
+        self.assertEqual(linux.package_of((self.root/'current').resolve()),'dartglow')
+        self.assertIn('-m dartglow.proxy',(self.unitdir/linux.LIGHTS_UNIT).read_text())
+        linux.rollback()
+        self.assertEqual((self.root/'current').resolve(),old)
+        lights=(self.unitdir/linux.LIGHTS_UNIT).read_text()  # DartGlow unit names, old package
+        self.assertIn('-m awled.proxy',lights);self.assertNotIn('dartglow.proxy',lights)
+        self.assertIn('-m awled.web',(self.unitdir/linux.WEB_UNIT).read_text())
+        linux.create_launcher.assert_called_with(False,'awled')
     def test_failed_upgrade_restores_previous_release(self):
         linux.install(self.src,True);original=(self.root/'current').resolve()
         old_units={p.name:p.read_bytes() for p in self.unitdir.iterdir()}

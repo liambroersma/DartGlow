@@ -6,9 +6,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled.config import DEFAULT,validate,save,load,led_count
-from awled.runtime import arguments
-from awled.linux import units,MARKER
+from dartglow.config import DEFAULT,validate,save,load,led_count
+from dartglow.runtime import arguments
+from dartglow.linux import units,MARKER
 
 class ConfigTests(unittest.TestCase):
     def setUp(self):self.c=copy.deepcopy(DEFAULT)
@@ -34,11 +34,11 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate(self.c)
     def test_led_override_avoids_network(self):
         self.c['led_count']=153
-        with patch('awled.config.wled',side_effect=AssertionError):self.assertEqual(led_count(self.c),153)
+        with patch('dartglow.config.wled',side_effect=AssertionError):self.assertEqual(led_count(self.c),153)
     def test_led_autodetect(self):
-        with patch('awled.config.wled',return_value={'leds':{'count':240}}):self.assertEqual(led_count(self.c),240)
+        with patch('dartglow.config.wled',return_value={'leds':{'count':240}}):self.assertEqual(led_count(self.c),240)
     def test_led_invalid(self):
-        with patch('awled.config.wled',return_value={'leds':{'count':0}}):
+        with patch('dartglow.config.wled',return_value={'leds':{'count':0}}):
             with self.assertRaises(ValueError):led_count(self.c)
     def test_only_darts_caller_is_launched(self):
         self.c['board_id']='00000000-0000-0000-0000-000000000001'
@@ -46,9 +46,9 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(args[args.index('-B')+1],self.c['board_id'])
         with self.assertRaises(ValueError):arguments('effects',self.c)
     def test_web_unit_is_separate_from_light_services(self):
-        from awled.linux import WEB_UNIT,UNITS
+        from dartglow.linux import WEB_UNIT,UNITS
         self.assertIn(WEB_UNIT,units(self.c));self.assertNotIn(WEB_UNIT,UNITS)
-        self.assertIn('-m awled.web',units(self.c)[WEB_UNIT])
+        self.assertIn('-m dartglow.web',units(self.c)[WEB_UNIT])
     def test_units_namespace(self):
         for name,value in units(self.c).items():
             self.assertTrue(name.startswith('dartglow-'));self.assertTrue(value.startswith(MARKER))
@@ -56,9 +56,9 @@ class ConfigTests(unittest.TestCase):
 
 def functions_from_proxy():
     # Execute exact production functions without starting hardware or reading /proc.
-    tree=ast.parse((Path(__file__).parents[1]/'awled/proxy.py').read_text(encoding='utf-8'))
+    tree=ast.parse((Path(__file__).parents[1]/'dartglow/proxy.py').read_text(encoding='utf-8'))
     subset=ast.Module(body=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name in ('get_mode','color_command','is_status_command')],type_ignores=[])
-    from awled import pulse
+    from dartglow import pulse
     ns={'dart_count':pulse.dart_count};exec(compile(subset,'proxy.py','exec'),ns);return ns
 
 class TakeoutTests(unittest.IsolatedAsyncioTestCase):

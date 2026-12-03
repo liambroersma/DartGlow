@@ -6,8 +6,8 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from awled import engine, linux
-from awled.config import DEFAULT, validate
+from dartglow import engine, linux
+from dartglow.config import DEFAULT, validate
 
 NAMES = ['Solid', 'Blink', 'Breathe', 'Rainbow', 'Fire Flicker', 'Colorloop']
 BOARD = 'board-uuid'
@@ -137,7 +137,7 @@ class DartsWledRemovalTests(unittest.TestCase):
         old = copy.deepcopy(DEFAULT); old['effects_engine'] = 'darts-wled'
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / 'config.json'; path.write_text(__import__('json').dumps(old))
-            from awled.config import load
+            from dartglow.config import load
             self.assertNotIn('effects_engine', load(path))
         with self.assertRaises(ValueError):
             validate(old)

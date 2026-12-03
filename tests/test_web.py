@@ -8,8 +8,8 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
-from awled import access, web
-from awled.config import DEFAULT
+from dartglow import access, web
+from dartglow.config import DEFAULT
 
 
 class AccessStoreTests(unittest.TestCase):
@@ -93,7 +93,7 @@ class WebSecurityTests(unittest.TestCase):
 
     def test_requires_sign_in(self):
         self.assertEqual(self.request()[0],401)
-        self.cookie='awled_session=forged'
+        self.cookie='dartglow_session=forged'
         self.assertEqual(self.request()[0],401)
         self.call.assert_not_called()
 
@@ -248,7 +248,7 @@ class WebSettingsTests(unittest.TestCase):
 class PresetTests(unittest.TestCase):
     def test_presets_by_name_skipping_placeholder_and_junk(self):
         import io
-        from awled import config
+        from dartglow import config
         c=copy.deepcopy(DEFAULT);c['wled_ip']='192.0.2.1'
         raw=json.dumps({'0':{},'2':{'n':'Evening','playlist':{'ps':[1]}},'1':{'n':'Party'},'3':{'on':True},
                         'x':{'n':'bad'},'300':{'n':'too high'}}).encode()
@@ -268,7 +268,7 @@ class PresetTests(unittest.TestCase):
 class LocalBoardIdTests(unittest.TestCase):
     def found(self, payload):
         import io
-        from awled import config
+        from dartglow import config
         with patch('urllib.request.build_opener') as opener:
             opener.return_value.open.return_value=io.BytesIO(payload if isinstance(payload,bytes) else json.dumps(payload).encode())
             result=config.local_board_id()
@@ -289,20 +289,20 @@ class LocalBoardIdTests(unittest.TestCase):
 
 class DiscoveryTests(unittest.TestCase):
     def test_scan_only_reports_wled(self):
-        from awled import discover
+        from dartglow import discover
         answers={'192.168.1.7':{'ip':'192.168.1.7','name':'Ring','leds':153,'version':'0.15'}}
         with patch.object(discover,'probe',side_effect=lambda ip:answers.get(ip)) as probe:
             self.assertEqual(discover.scan('192.168.1.20'),[answers['192.168.1.7']])
             self.assertEqual(probe.call_count,254)
 
     def test_scan_refuses_public_networks(self):
-        from awled import discover
+        from dartglow import discover
         with self.assertRaises(ValueError):discover.scan('8.8.8.8')
 
 
 class BoardIdTests(unittest.TestCase):
     def test_board_id_from_pasted_link(self):
-        from awled import cli
+        from dartglow import cli
         self.assertEqual(cli.board_id('https://play.autodarts.io/boards/1A2B3C4D-1a2b-1a2b-1a2b-1a2b3c4d5e6f'),
                          '1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f')
         with self.assertRaises(ValueError):cli.board_id('not an id')

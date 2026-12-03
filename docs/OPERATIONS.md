@@ -67,7 +67,7 @@ Select menu option 9, or run as the installation user:
 
 ```bash
 cd ~/.local/share/dartglow/current
-python3 -m awled.linux rollback
+python3 -m dartglow.linux rollback
 ```
 
 Rollback restores the previous software and settings from before the update. Tokens are
@@ -82,7 +82,7 @@ The menu describes what will be removed and retained. If the menu is unavailable
 
 ```bash
 cd ~/.local/share/dartglow/current
-python3 -m awled.linux uninstall
+python3 -m dartglow.linux uninstall
 ```
 
 This direct command uninstalls immediately without a confirmation prompt. Only recognized
