@@ -55,6 +55,7 @@ def status():
     c = load()
     result = {'configured': bool(c['wled_ip'] and c['board_id']), 'wled': None,
               'media': media.has_media(), 'signed_in': TOKENS.is_file(),
+              'voice_installed': bool(c['caller_voice']) and (voices.media() / c['caller_voice']).is_dir(),
               'services': active_units(), 'autodarts': False}
     if c['wled_ip']:
         try:

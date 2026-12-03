@@ -220,7 +220,7 @@ function openTab(name) {
   document.querySelectorAll('[role=tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === name)));
   document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
   if (name === 'overview') refreshStatus();
-  if (name === 'maintenance' && !busy) loadVoices();
+  if (name === 'caller' && !busy) loadVoices();
 }
 document.querySelectorAll('[role=tab]').forEach(tab => { tab.onclick = () => openTab(tab.dataset.tab); });
 
@@ -236,12 +236,13 @@ function renderStatus(s) {
     [s.wled, 'Lights', s.wled ? s.wled.name + (s.wled.leds ? ' · ' + s.wled.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: config.wled_ip})],
     [s.configured, 'Board', t(s.configured ? 'Board ID set' : 'Board ID missing')],
     [s.autodarts, 'Autodarts on this computer', t(s.autodarts ? 'Running' : 'Not reachable')],
-    [true, 'Caller voice pack', t(s.media ? 'Installed' : 'Downloads automatically on first start')],
+    [true, 'Caller', callerDetail(s)],
     ...(s.extras || []).map((x, i) => [x, t('Extra lights {n}', {n: i + 1}),
       x ? x.name + (x.leds ? ' · ' + x.leds + ' LEDs' : '') : t('Not responding at {ip}', {ip: (config.extra_wled[i] || {}).ip || ''})]),
     [running, 'Light services', t(running ? 'Running' : 'Paused or stopped')],
     [s.signed_in, 'Autodarts sign-in', t(s.signed_in ? 'Signed in' : 'Not signed in yet')]];
   if (config.dart_pulse) checks.push([s.darts, 'Pulse on every dart', t(s.darts ? 'Board reports darts' : 'Not seen yet; check during a game')]);
+  $('stop').hidden = !running;
   $('checks').replaceChildren(...checks.map(([ok, label, detail]) => {
     const li = element('li', '', ok ? 'ok' : 'bad'); li.append(element('strong', t(label)), element('span', detail)); return li;
   }));
@@ -250,7 +251,16 @@ function renderStatus(s) {
   else if (!running) headline('Your lights are paused', 'Start them to follow your game again.', 'Start lights', () => startLights());
   else if (!s.signed_in) headline('Sign in to Autodarts', 'Open the sign-in page, then follow the Autodarts device login. Your browser may warn about the computer\'s own certificate; that is expected for this page on your network.', 'Open sign-in page', () => window.open('https://' + location.hostname + ':8079', '_blank', 'noopener'));
   else headline('Your board is ready', 'Your lights follow your game automatically. Change colors and effects any time.', null);
+  // Start next to Check again, unless the headline already offers it.
+  $('start').hidden = running || lastHeadline[0] === 'Your lights are paused';
   renderPulseSupport();
+}
+function callerDetail(s) {
+  // What the Caller does with the applied settings (saved), not with unsaved changes.
+  if (!s.media) return t('Downloads a voice automatically on first start');
+  const voice = !saved.caller_voice ? t('A different voice each game') : s.voice_installed ?
+    t('{name} every game', {name: saved.caller_voice}) : t('{name} is not installed; a different voice each game', {name: saved.caller_voice});
+  return saved.caller_speakers ? voice + ' · ' + t('on this computer\'s speakers') : voice;
 }
 function refreshStatus() {
   if (busy) { setTimeout(refreshStatus, 300); return; }  // runs once the current action is done
@@ -365,14 +375,21 @@ function momentRow(key, code, open) {
   row.setAttribute('aria-label', (boot ? t('Start-up animation') : momentLabel(key)) + ': ' + detail);
   return row;
 }
+// The extra controllers that play their own effect for a moment instead of the main one.
+const ownElsewhere = key => config.extra_wled.filter(x => x.effects && key in x.own).map(x => x.ip);
 function renderEffects() {
   const durations = [[2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
   if (!durations.some(([v]) => v === config.effect_duration)) durations.push([config.effect_duration, config.effect_duration + ' s']);
   segmented($('defaultDuration'), durations, config.effect_duration, v => { config.effect_duration = v; changed(); renderEffects(); });
   const entries = Object.entries(config.effects);
-  $('effects').replaceChildren(...entries.filter(([key]) => !isDartMoment(key) && !isMarksMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
-  $('cricketMoments').replaceChildren(...entries.filter(([key]) => isMarksMoment(key)).sort().reverse().map(([key, code]) => momentRow(key, code, () => openSheet(key))));
-  $('fieldMoments').replaceChildren(...entries.filter(([key]) => isDartMoment(key)).map(([key, code]) => momentRow(key, code, () => openSheet(key))));
+  const row = ([key, code]) => {
+    const r = momentRow(key, code, () => openSheet(key));
+    if (ownElsewhere(key).length) r.querySelector('.mtext').append(element('span', t('Own effect on other lights'), 'tag'));
+    return r;
+  };
+  $('effects').replaceChildren(...entries.filter(([key]) => !isDartMoment(key) && !isMarksMoment(key)).map(row));
+  $('cricketMoments').replaceChildren(...entries.filter(([key]) => isMarksMoment(key)).sort().reverse().map(row));
+  $('fieldMoments').replaceChildren(...entries.filter(([key]) => isDartMoment(key)).map(row));
   for (const id of ['fieldPick', 'comboA', 'comboB', 'comboC']) fillFieldSelect($(id));
   $('bootMoment').replaceChildren(momentRow('boot', config.boot_effect, () => openSheet('boot')));
 }
@@ -449,6 +466,9 @@ function renderSheet() {
   $('codeInput').value = code;
   $('sheetRemove').hidden = boot || own || sheet.key in momentNames;
   $('sheetFollow').hidden = !own;
+  const elsewhere = boot || own ? [] : ownElsewhere(sheet.key);
+  $('sheetOwnNote').hidden = !elsewhere.length;
+  $('sheetOwnNote').textContent = elsewhere.length ? t('{ip} plays its own effect for this moment. Change that under Settings → More lights.', {ip: elsewhere.join(', ')}) : '';
   if (!r) return;
   const available = name => name === 'off' || !wledEffects || wledEffects.some(n => n.toLowerCase() === name);
   const offered = ([name]) => available(name) && (boot ? name !== 'off' : name !== 'lighthouse');
@@ -621,7 +641,7 @@ $('apply').onclick = () => operation(async () => {
 
 // ---------- maintenance ----------
 $('start').onclick = () => startLights();
-$('stop').onclick = () => operation(async () => notice(serverText((await api('stop')).message)));
+$('stop').onclick = () => operation(async () => notice(serverText((await api('stop')).message))).then(refreshStatus);
 $('diagnostics').onclick = () => operation(async () => { $('report').hidden = false; $('report').textContent = (await api('diagnostics')).message; notice(''); }, 'Running the system check…');
 $('previous').onclick = () => operation(async () => {
   config = (await api('previous')).config; render(); notice(t('Previous settings loaded. Choose Save & apply to use them, or Discard.'));

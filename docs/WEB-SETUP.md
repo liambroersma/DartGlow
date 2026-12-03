@@ -163,7 +163,7 @@ once in the terminal first.
 ## What still needs the terminal
 
 Only uninstalling (menu 10), because it needs sudo. Voice packs are handled in the web app
-(*Maintenance → Caller voices*); menu 11 still imports a folder into an empty voice folder.
+(the *Caller* tab); menu 11 still imports a folder into an empty voice folder.
 
 ## How effects are played
 
@@ -179,7 +179,7 @@ names).
 
 There is no setting. When no voice pack is installed yet, DartGlow starts Darts-Caller with
 `-DL 1 -DLLA 1`, so it downloads one (English) voice by itself; as soon as a voice exists it uses
-`-DL 0`, so restarts never add more. *Maintenance → Caller voices* shows the installed voices and can:
+`-DL 0`, so restarts never add more. The *Caller* tab shows the installed voices and can:
 
 - **remove** one (its folder is deleted);
 - **download official voices** once: it asks Darts-Caller for 1, 3 or 5 voices it does not have yet in
@@ -202,7 +202,7 @@ the voice you chose, not the one the Caller page switched to for the moment, bec
 need Darts-Caller's protected socket.
 The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
 computer's own speakers is off (`-LPB 0`, as in V3.1) unless *Play on this computer's speakers* is
-switched on under *Maintenance → Caller voices* (`-LPB 1`, after Save & apply). That needs speakers
+switched on under the *Caller* tab (`-LPB 1`, after Save & apply). That needs speakers
 or a headphone/HDMI output on the Autodarts computer that the user's services may use.
 
 *Sound output* (shown while that switch is on) lists the sound cards in `/proc/asound` that can play,

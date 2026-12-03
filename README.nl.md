@@ -87,11 +87,12 @@ Autodarts*).
 
 | Pagina | Wat je er doet |
 | --- | --- |
-| **Overzicht** | Zien of je bord klaar is. Is er iets nodig, dan toont het de ene stap die je moet doen. |
+| **Overzicht** | Zien of je bord klaar is en welke caller-stem speelt. Is er iets nodig, dan toont het de ene stap die je moet doen. Verlichting pauzeren of starten. |
 | **Verlichting** | Helderheid, de kleur voor *Mijn beurt*, *Pijlen pakken*, *Tegenstander*, *Offline* en *Kalibratie*, een beurtkleur per speler, en *Puls bij elke pijl*. |
 | **Effecten** | Tik op een moment (180, bust, leg gewonnen…) en kies animatie, kleuren, snelheid en duur, of *Geen effect*. Voeg eigen scores en scorebereiken toe of verwijder ze, effecten voor één pijl (triple 20, bullseye) of combinaties van drie pijlen, en Cricket-marks per beurt. |
 | **Instellingen** | WLED-adres, Board ID en aantal leds, en *Meer verlichting*: tot drie extra WLED-controllers (een tweede ring of een strip) met alleen statuskleuren of ook effecten, waarbij je een moment daar een eigen effect kunt geven. Verbindingstimers staan ingeklapt onder *Geavanceerd*. |
-| **Onderhoud** | Updates, *Caller-stemmen* (bekijken, verwijderen, officiële downloaden, je eigen pakket als .zip uploaden, één stem kiezen voor elke wedstrijd, de Caller-pagina openen, afspelen via de speakers van deze computer en hun geluidsuitgang kiezen), verlichting pauzeren of starten, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
+| **Caller** | Eén stem kiezen voor elke wedstrijd of elke wedstrijd een andere, de Caller-pagina openen, afspelen via de speakers van deze computer en hun geluidsuitgang kiezen, en de stemmen beheren: bekijken, verwijderen, officiële downloaden, je eigen pakket als .zip uploaden. |
+| **Onderhoud** | Updates, systeemcontrole, terug naar vorige of standaardinstellingen, wachtwoord wijzigen. |
 
 *Test* laat een wijziging drie seconden op je bord zien en zet daarna je verlichting terug,
 zonder op te slaan. Tevreden? Eén knop — **Opslaan & toepassen** — slaat het op en activeert het.

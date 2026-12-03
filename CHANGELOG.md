@@ -2,6 +2,11 @@
 
 ## Unreleased — DartGlow
 
+- The web app has a *Caller* tab: the voice, the computer's speakers and their sound output, and the
+  installed voices, which were under *Maintenance* before. *Pause lights* and *Start lights* moved
+  to the *Overview*, whose status now names the caller voice that plays. On the *Effects* tab a
+  moment that plays its own effect on an extra controller is marked. On phones the tabs show in two
+  rows.
 - Own effects per extra WLED controller (*Settings → More lights*): a controller that plays effects
   follows the main lights, except the moments you give their own effect or *No effect* there. A
   moment that is off on the main lights can still play on an extra controller.
@@ -9,13 +14,13 @@
   speaker from the sound cards the computer has. The Caller starts with `ALSA_CARD` set to it; no
   sound settings are changed. A Raspberry Pi without a screen often plays to HDMI by default, which
   needed a hand-written `~/.asoundrc` before. An unplugged choice falls back to the standard output.
-- Choose one caller voice for every game under *Maintenance → Caller voices* (Darts-Caller `-C`,
+- Choose one caller voice for every game under the *Caller* tab (Darts-Caller `-C`,
   random caller off). Before, a new match picked a random voice again, even after you switched it on
   the Caller page. *Choose the voice* is now *Open the Caller page*.
-- *Play on this computer's speakers* under *Maintenance → Caller voices*: the caller also plays
+- *Play on this computer's speakers* under the *Caller* tab: the caller also plays
   through the Autodarts computer's own audio output (Darts-Caller `-LPB 1`); off by default
   (liambroersma/DartGlow#9).
-- Caller voices in the web app (*Maintenance → Caller voices*): see and remove installed voices,
+- Caller voices in the web app (the *Caller* tab): see and remove installed voices,
   download 1–5 official voices in a chosen language once, upload your own voice pack as a .zip, and
   open the Caller page to choose one. The random voice is now picked from every installed voice, not
   only English ones (liambroersma/DartGlow#10).

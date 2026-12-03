@@ -22,6 +22,7 @@ def simulated(action,body):
     if action=='status':
         return {'configured':bool(settings['wled_ip'] and settings['board_id']),'wled':{'name':'Dart ring','leds':153},
                 'media':state['media'],'signed_in':True,'autodarts':True,'darts':True,
+                'voice_installed':settings['caller_voice'] in state.get('voices',['en-US-Joey-Male-v3']),
                 'services':{u:state['running'] for u in web.linux.UNITS},
                 'extras':[{'name':'Light strip','leds':60} for _ in settings['extra_wled']]}
     if action in ('save','apply'):
@@ -236,6 +237,12 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.locator('.extraown').get_by_role('button',name='Add').click()
             page.get_by_role('button',name='Follow the main lights').click()  # changed my mind
             expect(page.locator('.extraown .moment')).to_have_count(1)
+            page.get_by_role('tab',name='Effects').click()
+            expect(page.locator('#effects .moment').filter(has_text='180')).to_contain_text('Own effect on other lights')
+            page.locator('#effects .moment').filter(has_text='180').click()
+            expect(page.locator('#sheetOwnNote')).to_contain_text('192.168.1.88 plays its own effect')
+            page.get_by_role('button',name='Done').click()
+            page.get_by_role('tab',name='Settings').click()
             page.screenshot(path=str(shots/'own-effects.png'),full_page=True)
             page.locator('#extras .player select').select_option('status')
             expect(page.locator('.extraown')).to_have_count(0)
@@ -269,8 +276,11 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             page.get_by_role('tab',name='Settings').click()
             page.locator('#detect').click();expect(page.locator('#ledResult')).to_contain_text('153 LEDs')
             expect(page.locator('#voiceDownload')).to_have_count(0)  # no voice setting: automatic
-            page.get_by_role('tab',name='Maintenance').click()
+            page.get_by_role('tab',name='Overview').click()
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')
+            expect(page.locator('#stop')).to_be_hidden();expect(page.locator('#start')).to_be_hidden()  # the headline offers it
+            expect(page.locator('#checks')).to_contain_text('A different voice each game')
+            page.get_by_role('tab',name='Caller').click()
             # Caller voices: list, remove (after confirming), download more, upload a zip.
             expect(page.locator('#voices')).to_contain_text('nl-NL-Sam-Male')
             page.once('dialog',lambda d:d.accept())
@@ -295,11 +305,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
             assert settings['caller_speakers'] is True and settings['caller_voice']=='en-US-Joey-Male-v3'
             assert settings['caller_output']=='Headphones'
-            page.get_by_role('tab',name='Overview').click();page.get_by_role('tab',name='Maintenance').click()
+            page.get_by_role('tab',name='Overview').click()
+            expect(page.locator('#checks')).to_contain_text("en-US-Joey-Male-v3 every game · on this computer's speakers")
+            page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them
+            page.get_by_role('tab',name='Caller').click()
             expect(page.locator('#voices .player').filter(has_text='en-US-Joey-Male-v3')).to_contain_text('Every game')
             expect(page.locator('#callerVoice')).to_have_value('en-US-Joey-Male-v3')
             expect(page.locator('#callerOutput')).to_have_value('Headphones')
-            page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them
+            page.get_by_role('tab',name='Maintenance').click()
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')
             expect(page.locator('.credits')).to_contain_text('Peschi90')
             page.locator('#diagnostics').click();expect(page.locator('#report')).to_contain_text('LEDs : 153')

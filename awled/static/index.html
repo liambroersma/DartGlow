@@ -68,13 +68,15 @@
     <button role="tab" data-tab="overview" aria-selected="true" data-t>Overview</button>
     <button role="tab" data-tab="lights" data-t>Lights</button>
     <button role="tab" data-tab="effects" data-t>Effects</button>
+    <button role="tab" data-tab="caller" data-t>Caller</button>
     <button role="tab" data-tab="settings" data-t>Settings</button>
     <button role="tab" data-tab="maintenance" data-t>Maintenance</button>
   </nav>
 
   <section data-panel="overview" class="panel">
     <div id="headline" class="card hero"><h1 id="headTitle"></h1><p id="headText"></p><button id="headAction" class="primary" hidden></button></div>
-    <div class="card"><h2 data-t>Status</h2><ul id="checks" class="checks"></ul><button id="refresh" type="button" data-t>Check again</button></div>
+    <div class="card"><h2 data-t>Status</h2><ul id="checks" class="checks"></ul>
+      <div class="row"><button id="refresh" type="button" data-t>Check again</button><button id="start" type="button" hidden data-t>Start lights</button><button id="stop" type="button" hidden data-t>Pause lights</button></div></div>
   </section>
 
   <section data-panel="lights" class="panel" hidden>
@@ -121,6 +123,22 @@
     <div class="card"><h2 data-t>Start-up animation</h2><p data-t>Plays while your board is starting.</p><div id="bootMoment" class="moments"></div></div>
   </section>
 
+  <section data-panel="caller" class="panel" hidden>
+    <div class="card"><h2 data-t>Voice</h2>
+      <p data-t>Choose one voice for every game, or let Darts-Caller pick a different voice each game.</p>
+      <label><span data-t>Voice</span><select id="callerVoice"></select><small data-t>Takes effect after Save &amp; apply. Switching on the Caller page lasts until the next game.</small></label>
+      <div class="row"><button id="chooseVoice" type="button" data-t>Open the Caller page</button></div></div>
+    <div class="card"><div class="switchrow"><div><h2 data-t>Play on this computer's speakers</h2><p class="hint" data-t>Also plays the caller through speakers connected to your Autodarts computer, so you do not need the Caller page open. Takes effect after Save &amp; apply.</p></div>
+        <label class="switch"><input id="callerSpeakers" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Play on this computer's speakers</span></label></div>
+      <label id="callerOutputRow"><span data-t>Sound output</span><select id="callerOutput"></select><small data-t>Where the caller sounds, for example the headphone jack or HDMI. Takes effect after Save &amp; apply.</small></label></div>
+    <div class="card"><h2 data-t>Caller voices</h2>
+      <p data-t>The voices installed on your Autodarts computer. Changes here happen right away.</p>
+      <div id="voices" class="players"></div>
+      <div class="add combo"><label><span data-t>Download official voices</span><span class="trio"><select id="voiceCount" aria-label="Number of voices"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select><select id="voiceLanguage" aria-label="Language"></select></span></label><button id="downloadVoices" type="button" data-t>Download</button></div>
+      <div class="add"><label><span data-t>Your own voice pack (.zip)</span><input id="voiceFile" type="file" accept=".zip,application/zip"></label><button id="uploadVoice" type="button" data-t>Upload</button></div>
+      <p class="hint" data-t>A voice pack is one folder with sound files named like gameon.mp3. Only add voice packs you are allowed to use.</p></div>
+  </section>
+
   <section data-panel="settings" class="panel" hidden>
     <div class="card"><h2 data-t>Connection</h2><div id="connection" class="grid"></div>
       <div class="row"><button id="search" type="button" data-t>Search for WLED</button><button id="findBoard" type="button" data-t>Find my board</button><button id="detect" type="button" data-t>Count my LEDs</button></div><div id="found" class="devices"></div><span id="ledResult"></span></div>
@@ -139,18 +157,6 @@
       <div class="row"><button id="checkUpdates" type="button" data-t>Check for updates</button><button id="installUpdate" type="button" class="primary" hidden data-t>Install update</button></div>
       <details id="rollbackWrap" hidden><summary data-t>Go back to the previous version</summary><p data-t>Only when an update causes problems. The settings you had with that version come back too.</p><button id="rollback" type="button" data-t>Go back to the previous version</button></details>
     </div>
-    <div class="card"><h2 data-t>Caller voices</h2>
-      <p data-t>The voices Darts-Caller can use. Choose one for every game, or let it pick a different voice each game.</p>
-      <div id="voices" class="players"></div>
-      <label><span data-t>Voice</span><select id="callerVoice"></select><small data-t>Takes effect after Save &amp; apply. Switching on the Caller page lasts until the next game.</small></label>
-      <div class="row"><button id="chooseVoice" type="button" data-t>Open the Caller page</button></div>
-      <div class="switchrow"><div><h3 data-t>Play on this computer's speakers</h3><p class="hint" data-t>Also plays the caller through speakers connected to your Autodarts computer, so you do not need the Caller page open. Takes effect after Save &amp; apply.</p></div>
-        <label class="switch"><input id="callerSpeakers" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Play on this computer's speakers</span></label></div>
-      <label id="callerOutputRow"><span data-t>Sound output</span><select id="callerOutput"></select><small data-t>Where the caller sounds, for example the headphone jack or HDMI. Takes effect after Save &amp; apply.</small></label>
-      <div class="add combo"><label><span data-t>Download official voices</span><span class="trio"><select id="voiceCount" aria-label="Number of voices"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select><select id="voiceLanguage" aria-label="Language"></select></span></label><button id="downloadVoices" type="button" data-t>Download</button></div>
-      <div class="add"><label><span data-t>Your own voice pack (.zip)</span><input id="voiceFile" type="file" accept=".zip,application/zip"></label><button id="uploadVoice" type="button" data-t>Upload</button></div>
-      <p class="hint" data-t>A voice pack is one folder with sound files named like gameon.mp3. Only add voice packs you are allowed to use.</p></div>
-    <div class="card"><h2 data-t>Lights</h2><div class="row"><button id="start" type="button" data-t>Start lights</button><button id="stop" type="button" data-t>Pause lights</button></div></div>
     <div class="card"><h2 data-t>System check</h2><p data-t>Checks WLED, Autodarts and the light services. It shows no passwords or personal details.</p><button id="diagnostics" type="button" data-t>Run system check</button><pre id="report" hidden></pre></div>
     <div class="card"><h2 data-t>Settings</h2><p data-t>Both options load into the editor first; nothing changes until you choose Save &amp; apply.</p><div class="row"><button id="previous" type="button" data-t>Go back to previous settings</button><button id="defaults" type="button" data-t>Use standard colors and effects</button></div></div>
     <div class="card"><h2 data-t>Password</h2><form id="passwordForm" class="grid"><label><span data-t>Current password</span><input id="oldPassword" type="password" autocomplete="current-password" required></label><label><span data-t>New password</span><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><button type="submit" data-t>Change password</button></form><small data-t>Changing it signs out your other browsers.</small></div>
@@ -172,6 +178,7 @@
 
 <dialog id="effectSheet" class="sheet"><form method="dialog"><button class="close" aria-label="Close">×</button></form>
   <h2 id="sheetTitle"></h2>
+  <p id="sheetOwnNote" class="hint" hidden></p>
   <div id="sheetSimple">
     <h3 data-t>Animation</h3><div id="animGrid" class="anims"></div>
     <div id="presetWrap" hidden><h3 data-t>Your WLED presets</h3><p class="hint" data-t>Presets you saved in the WLED app. A preset plays as saved, with its own colors and speed.</p><div id="presetList" class="devices"></div></div>
