@@ -26,6 +26,9 @@
   open on computers that send Edge to another browser (such as MSEdgeRedirect or EdgeDeflector). It
   shows the same web app with Windows' WebView2, so every setting and the guided first setup are the
   same as on Linux; other sites open in the standard browser.
+- New logo: the green ring of the Windows tray icon, now everywhere: the web app (also as the browser
+  tab's icon), the READMEs, `DartGlow.exe`, the setup program and the Start menu. The icon file has
+  sizes from 16 to 256 pixels, so it stays sharp at every display scale.
   The tray ring is green while the lights run and red while they are stopped; clicking it opens
   DartGlow in its own window, signed in on this computer by a one-time link (60 seconds, accepted
   only from this computer itself).

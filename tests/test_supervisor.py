@@ -196,12 +196,24 @@ class IconTests(unittest.TestCase):
     def test_icon_is_a_valid_ico(self):
         with tempfile.TemporaryDirectory() as d:
             data = supervisor.icon_file(Path(d) / 'i.ico').read_bytes()
-        self.assertEqual(data[:6], b'\0\0\1\0\1\0')
-        self.assertEqual(int.from_bytes(data[14:18], 'little') + 22, len(data))
+        count = int.from_bytes(data[4:6], 'little')
+        self.assertEqual((data[:4], count), (b'\0\0\1\0', len(supervisor.ICON_SIZES)))
+        end = 0
+        for i, size in enumerate(supervisor.ICON_SIZES):
+            entry = data[6 + 16 * i:6 + 16 * (i + 1)]
+            length, offset = int.from_bytes(entry[8:12], 'little'), int.from_bytes(entry[12:16], 'little')
+            self.assertEqual(entry[0], size % 256)
+            if size >= 256:  # PNG, as Windows expects for the largest size
+                self.assertEqual(data[offset:offset + 8], b'\x89PNG\r\n\x1a\n')
+                self.assertEqual(int.from_bytes(data[offset + 16:offset + 20], 'big'), size)
+            else:
+                self.assertEqual(int.from_bytes(data[offset + 4:offset + 8], 'little'), size)  # bitmap width
+            end = max(end, offset + length)
+        self.assertEqual(end, len(data))
 
     def test_icon_colors(self):
         with tempfile.TemporaryDirectory() as d:
-            red = supervisor.icon_file(Path(d) / 'r.ico', supervisor.RED).read_bytes()
+            red = supervisor.icon_file(Path(d) / 'r.ico', supervisor.RED, sizes=(32,)).read_bytes()
         pixels = red[22 + 40:]
         ring = next(pixels[i:i + 4] for i in range(0, 32 * 32 * 4, 4) if pixels[i + 3] == 255)
         self.assertEqual(tuple(ring[:3]), supervisor.RED[::-1])  # stored as blue, green, red

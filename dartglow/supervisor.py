@@ -477,25 +477,54 @@ def language():
 GREEN, RED = (47, 211, 107), (229, 62, 62)  # lights on; stopped (paused, Autodarts closed, not set up)
 
 
-def icon_file(path, rgb=GREEN):
-    """A 32x32 ring in one color as an .ico file (no image files in the repository)."""
-    size = 32
+ICON_SIZES = (16, 24, 32, 48, 64, 256)
+
+
+def ring_rows(size, rgb):
+    """The DartGlow logo, a ring (as dartglow/static/logo.svg): rows of RGBA pixels, top first."""
+    middle, radius, half = (size - 1) / 2, size * 0.36, size * 0.0625
     rows = []
-    for y in range(size - 1, -1, -1):  # bitmaps are stored bottom-up
+    for y in range(size):
         row = bytearray()
         for x in range(size):
-            d = ((x - 15.5) ** 2 + (y - 15.5) ** 2) ** 0.5
-            alpha = max(0.0, min(1.0, 2.5 - abs(d - 11.5)))  # a ring, smooth at the edges
-            row += bytes((rgb[2], rgb[1], rgb[0], int(alpha * 255)))  # BGRA
+            d = ((x - middle) ** 2 + (y - middle) ** 2) ** 0.5
+            alpha = max(0.0, min(1.0, half + 0.5 - abs(d - radius)))  # smooth at the edges
+            row += bytes((*rgb, int(alpha * 255)))
         rows.append(bytes(row))
-    pixels = b''.join(rows)
-    mask = bytes(4 * size)  # 1 bit per pixel, rows padded to 4 bytes; alpha decides instead
+    return rows
+
+
+def ring_image(size, rgb):
+    """The ring as an .ico image: a 32-bit bitmap, or PNG from 256 pixels (as Windows expects)."""
+    rows = ring_rows(size, rgb)
+    if size >= 256:
+        import struct
+        import zlib
+
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        raw = b''.join(b'\0' + row for row in rows)
+        return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+    pixels = b''.join(bytes(b for i in range(0, len(row), 4) for b in (row[i + 2], row[i + 1], row[i], row[i + 3]))
+                      for row in reversed(rows))  # BGRA, stored bottom-up
+    mask = bytes((size + 31) // 32 * 4 * size)  # 1 bit per pixel, rows padded to 4 bytes; alpha decides
     header = (40).to_bytes(4, 'little') + size.to_bytes(4, 'little') + (2 * size).to_bytes(4, 'little') \
         + (1).to_bytes(2, 'little') + (32).to_bytes(2, 'little') + bytes(24)
-    image = header + pixels + mask
-    entry = bytes((size, size, 0, 0)) + (1).to_bytes(2, 'little') + (32).to_bytes(2, 'little') \
-        + len(image).to_bytes(4, 'little') + (22).to_bytes(4, 'little')
-    path.write_bytes(b'\0\0\1\0\1\0' + entry + image)
+    return header + pixels + mask
+
+
+def icon_file(path, rgb=GREEN, sizes=ICON_SIZES):
+    """The ring logo in one color as an .ico file with several sizes (no image files in the
+    repository): the tray (green or red), DartGlow.exe, the setup program and the Start menu."""
+    images = [ring_image(size, rgb) for size in sizes]
+    offset = 6 + 16 * len(images)
+    entries = b''
+    for size, image in zip(sizes, images):
+        entries += bytes((size % 256, size % 256, 0, 0)) + (1).to_bytes(2, 'little') \
+            + (32).to_bytes(2, 'little') + len(image).to_bytes(4, 'little') + offset.to_bytes(4, 'little')
+        offset += len(image)
+    path.write_bytes(b'\0\0\1\0' + len(images).to_bytes(2, 'little') + entries + b''.join(images))
     return path
 
 
@@ -561,7 +590,8 @@ class Tray:
         u.RegisterClassW(ctypes.byref(cls))
         self.hwnd = u.CreateWindowExW(0, 'DartGlowTray', 'DartGlow', 0, 0, 0, 0, 0, None, None, None, None)
         self.taskbar_created = u.RegisterWindowMessageW('TaskbarCreated')
-        self.icons = {color: u.LoadImageW(None, str(icon_file(ROOT / f'dartglow-{color}.ico', rgb)), 1, 0, 0, 0x10 | 0x40)
+        small = u.GetSystemMetrics(49) or 16  # SM_CXSMICON: the tray's size at this display scale
+        self.icons = {color: u.LoadImageW(None, str(icon_file(ROOT / f'dartglow-{color}.ico', rgb)), 1, small, small, 0x10)
                       for color, rgb in (('green', GREEN), ('red', RED))}
         self.color = 'red'
         self.icon = self.icons[self.color]

@@ -7,10 +7,7 @@ body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#12301f 0,tr
   color:var(--text);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 header{max-width:980px;margin:auto;padding:18px 20px 6px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.5px}.brand .word span{color:var(--accent)}
-.logo{width:28px;height:28px;border-radius:50%;
-  background:repeating-conic-gradient(#e23b3b 0 9deg,#1fbf5b 9deg 18deg);
-  -webkit-mask:radial-gradient(circle,transparent 48%,#000 51%);mask:radial-gradient(circle,transparent 48%,#000 51%);
-  filter:drop-shadow(0 0 6px #2fd36b99)}
+.logo{width:30px;height:30px;background:url(/logo.svg) center/contain no-repeat}
 .headright{display:flex;align-items:center;gap:12px}
 main{max-width:980px;margin:auto;padding:6px 20px 120px}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.12;letter-spacing:-.8px;margin:6px 0 10px}

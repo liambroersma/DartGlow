@@ -294,7 +294,8 @@ def make_server(port=PORT, host='0.0.0.0', store=None, local=None):
                      '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                      '/i18n.js': ('i18n.js', 'text/javascript; charset=utf-8'),
                      '/ring.js': ('ring.js', 'text/javascript; charset=utf-8'),
-                     '/style.css': ('style.css', 'text/css; charset=utf-8')}
+                     '/style.css': ('style.css', 'text/css; charset=utf-8'),
+                     '/logo.svg': ('logo.svg', 'image/svg+xml')}
             if self.path not in files:
                 return self.respond(404, {'error': 'Not found'})
             name, mime = files[self.path]

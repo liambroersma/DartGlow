@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
+<p align="center"><img src="dartglow/static/logo.svg" width="96" alt=""></p>
 
 <h1 align="center">DartGlow</h1>
 

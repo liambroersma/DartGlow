@@ -112,9 +112,8 @@ confirmed the tray ring following Autodarts, play, the web app and the Caller's 
 ring opened nothing on that PC: MSEdgeRedirect sends every start of `msedge.exe` to the standard
 browser, dropping app mode. The window is now `DartGlow.exe` with WebView2; installed silently over
 the previous version, the Start-menu entry opened it signed in (checked through WebView2's debugging
-port), and opening it again brought the same window forward instead of a second one. Not yet
-confirmed by the owner: the window itself, Darts-Caller's sign-in page in it, and uninstalling from
-*Apps*.
+port), and opening it again brought the same window forward instead of a second one. The owner confirmed the
+window works. Not yet confirmed: Darts-Caller's sign-in page in it, and uninstalling from *Apps*.
 
 ## Not separately confirmed on hardware
 
