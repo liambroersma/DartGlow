@@ -70,7 +70,8 @@ animation, heartbeat and recovery. Darts-WLED is no longer used (see `docs/UPSTR
   DNS rebinding. The UI is plain JS with no build step; the CSP forbids inline scripts/styles.
 - `access.py` — pairing code, scrypt password, hashed session tokens in `web-access.json`.
 - `extras.py` — pure helpers for extra WLED controllers (`extra_wled`); the proxy mirrors status
-  colors, boot states and (per controller) effects to them over HTTP, never delaying the main one.
+  colors, boot states and effects to them over HTTP, never delaying the main one. `own_effect()`
+  gives a controller's effect for a moment: the main one unless `own` overrides it (`off` = none).
 - `discover.py` — WLED search over the Pi's private /24 and the Pi's own web addresses.
 - `media.py` — terminal import of user-supplied Caller voice packs; refuses occupied destinations.
 - `audio.py` — sound outputs from `/proc/asound`; the Caller is started with `ALSA_CARD` for the

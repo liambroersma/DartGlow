@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- Own effects per extra WLED controller (*Settings → More lights*): a controller that plays effects
+  follows the main lights, except the moments you give their own effect or *No effect* there. A
+  moment that is off on the main lights can still play on an extra controller.
 - *Sound output* under *Play on this computer's speakers*: choose the headphone jack, HDMI or a USB
   speaker from the sound cards the computer has. The Caller starts with `ALSA_CARD` set to it; no
   sound settings are changed. A Raspberry Pi without a screen often plays to HDMI by default, which

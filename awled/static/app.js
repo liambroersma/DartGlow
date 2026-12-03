@@ -416,10 +416,12 @@ $('addRange').onclick = () => {
 };
 
 // ---------- effect sheet ----------
-function sheetCode() { return sheet.key === 'boot' ? config.boot_effect : config.effects[sheet.key]; }
+// sheet.extra: the index of an extra WLED controller whose own effect is edited, otherwise undefined.
+const sheetOwn = () => sheet.extra === undefined ? null : config.extra_wled[sheet.extra].own;
+function sheetCode() { return sheet.key === 'boot' ? config.boot_effect : sheetOwn() ? sheetOwn()[sheet.key] : config.effects[sheet.key]; }
 function setSheetCode(code) {
-  if (sheet.key === 'boot') config.boot_effect = code; else config.effects[sheet.key] = code;
-  changed(); renderEffects(); renderSheet();
+  if (sheet.key === 'boot') config.boot_effect = code; else if (sheetOwn()) sheetOwn()[sheet.key] = code; else config.effects[sheet.key] = code;
+  changed(); renderEffects(); renderExtras(); renderSheet();
 }
 function update(fn) { const r = parseCode(sheetCode()); if (!r) return; fn(r); setSheetCode(buildCode(r)); }
 function segmented(target, options, current, choose) {
@@ -439,13 +441,14 @@ function chips(target, current, allowNone, choose) {
   }));
 }
 function renderSheet() {
-  const boot = sheet.key === 'boot', code = sheetCode(), r = parseCode(code);
-  $('sheetTitle').textContent = boot ? t('Start-up animation') : momentLabel(sheet.key);
+  const boot = sheet.key === 'boot', own = !!sheetOwn(), code = sheetCode(), r = parseCode(code);
+  $('sheetTitle').textContent = boot ? t('Start-up animation') : momentLabel(sheet.key) + (own ? ' · ' + config.extra_wled[sheet.extra].ip : '');
   $('sheetSimple').hidden = !r;
   $('sheetAdvancedNote').hidden = !!r && !r.extra.length;
   if (!r) $('codeBox').open = true;
   $('codeInput').value = code;
-  $('sheetRemove').hidden = boot || sheet.key in momentNames;
+  $('sheetRemove').hidden = boot || own || sheet.key in momentNames;
+  $('sheetFollow').hidden = !own;
   if (!r) return;
   const available = name => name === 'off' || !wledEffects || wledEffects.some(n => n.toLowerCase() === name);
   const offered = ([name]) => available(name) && (boot ? name !== 'off' : name !== 'lighthouse');
@@ -457,13 +460,13 @@ function renderSheet() {
     return b;
   }));
   const off = r.name === 'off';
-  $('finishWrap').hidden = sheet.key !== 'high_finish' || off;
+  $('finishWrap').hidden = sheet.key !== 'high_finish' || off || own;  // one setting for every controller
   $('finishMin').value = config.high_finish_min; $('finishValue').textContent = config.high_finish_min;
   $('intensityWrap').hidden = !boot; $('bootColorWrap').hidden = !boot;
   $('swatch-boot').style.backgroundColor = hex(config.boot_color);
   $('sheetTest').hidden = off;
   const preset = r.name === 'ps';
-  const presets = boot ? [] : (wledPresets || []);
+  const presets = boot || own ? [] : (wledPresets || []);  // the main controller's presets
   $('presetWrap').hidden = !presets.length;
   $('presetList').replaceChildren(...presets.map(p => {
     const b = button('', () => update(x => { Object.assign(x, {name: 'ps', preset: p.id, colors: [], s: null, i: null, p: null, extra: []}); }), 'device');
@@ -501,8 +504,8 @@ function renderSheet() {
   if (r.d !== null && !durations.some(([v]) => v === r.d)) durations.push([r.d, r.d + ' s']);
   segmented($('durationSeg'), durations, r.d, v => update(x => { x.d = v; }));
 }
-async function openSheet(key) {
-  sheet = {key}; renderSheet(); $('codeBox').open = !parseCode(sheetCode()); $('effectSheet').showModal();
+async function openSheet(key, extra) {
+  sheet = {key, extra}; renderSheet(); $('codeBox').open = !parseCode(sheetCode()); $('effectSheet').showModal();
   if (!wledEffects && config.wled_ip) {
     try { const d = await api('effects', {config}); wledEffects = d.effects; if (sheet) renderSheet(); } catch (e) { /* suggestions are optional */ }
   }
@@ -521,7 +524,12 @@ $('codeInput').onchange = () => {
 $('sheetTest').onclick = () => test(sheet.key);
 $('sheetDone').onclick = () => $('effectSheet').close();
 $('finishMin').oninput = () => { config.high_finish_min = Number($('finishMin').value); $('finishValue').textContent = config.high_finish_min; changed(); };
-$('sheetRemove').onclick = () => { delete config.effects[sheet.key]; changed(); renderEffects(); $('effectSheet').close(); };
+$('sheetRemove').onclick = () => {
+  delete config.effects[sheet.key];
+  for (const extra of config.extra_wled) delete extra.own[sheet.key];
+  changed(); renderEffects(); renderExtras(); $('effectSheet').close();
+};
+$('sheetFollow').onclick = () => { delete sheetOwn()[sheet.key]; changed(); renderExtras(); $('effectSheet').close(); };
 $('effectSheet').addEventListener('close', () => { sheet = null; });
 
 // ---------- settings ----------
@@ -551,18 +559,39 @@ function renderExtras() {
       const option = element('option', t(text)); option.value = value; role.append(option);
     }
     role.value = extra.effects ? 'effects' : 'status';
-    role.onchange = () => { extra.effects = role.value === 'effects'; changed(); };
+    role.onchange = () => { extra.effects = role.value === 'effects'; renderExtras(); changed(); };
     row.append(element('strong', extra.ip), countLabel, role,
       button(t('Remove'), () => { config.extra_wled.splice(i, 1); renderExtras(); changed(); }, 'link'));
-    return row;
-  }));
+    return extra.effects ? [row, ownEffects(extra, i)] : [row];
+  }).flat());
+}
+function ownEffects(extra, i) {
+  const block = element('div', '', 'extraown');
+  block.append(element('p', t('Plays the same effects as your main lights, except the moments you give their own effect here.'), 'hint'));
+  const list = element('div', '', 'moments');
+  list.append(...Object.entries(extra.own).map(([key, code]) => momentRow(key, code, () => openSheet(key, i))));
+  block.append(list);
+  const free = Object.keys(config.effects).filter(key => !(key in extra.own));
+  if (free.length) {
+    const pick = element('select');
+    pick.append(...free.map(key => { const o = element('option', momentLabel(key)); o.value = key; return o; }));
+    const label = element('label'); label.append(element('span', t('Own effect for')), pick);
+    const add = element('div', '', 'add');
+    add.append(label, button(t('Add'), () => {
+      const key = pick.value, main = config.effects[key];
+      extra.own[key] = main.trim().toLowerCase() === 'off' ? 'rainbow|d3' : main;  // start from the main effect
+      renderExtras(); changed(); openSheet(key, i);
+    }));
+    block.append(add);
+  }
+  return block;
 }
 function addExtra(ip) {
   ip = ip.trim();
   if (!IPV4.test(ip)) return notice(t('Choose a found device, or type an address like 192.168.1.50.'), true);
   if (ip === config.wled_ip || config.extra_wled.some(x => x.ip === ip)) return notice(t('This WLED controller is already in the list'), true);
   if (config.extra_wled.length >= 3) return notice(t('Up to 3 extra WLED controllers'), true);
-  config.extra_wled.push({ip, led_count: 0, effects: true});
+  config.extra_wled.push({ip, led_count: 0, effects: true, own: {}});
   $('extraIp').value = ''; $('extraFound').replaceChildren(); notice('');
   renderExtras(); changed();
 }
@@ -600,7 +629,10 @@ $('previous').onclick = () => operation(async () => {
 $('defaults').onclick = () => {
   const keep = {wled_ip: config.wled_ip, board_id: config.board_id, led_count: config.led_count,
                 player_colors: config.player_colors, extra_wled: config.extra_wled};
-  config = Object.assign(clone(defaults), keep); render();
+  config = Object.assign(clone(defaults), keep);
+  for (const extra of config.extra_wled)  // own effects for moments that are gone now
+    for (const key of Object.keys(extra.own)) if (!(key in config.effects)) delete extra.own[key];
+  render();
   notice(t('Standard colors, effects and timing loaded; your connection is kept. Choose Save & apply to use them.'));
 };
 $('passwordForm').onsubmit = e => { e.preventDefault();

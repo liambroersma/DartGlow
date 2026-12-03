@@ -48,6 +48,9 @@ watchdog gives a controller that comes back the current status color again; a st
 extra controller already shows is not sent to it again. These sends run as
 separate tasks with a 2-second timeout, so the main controller's timing and the status logic are
 unchanged; with no extra controllers (the default) the proxy behaves as before.
+Each extra controller can give a moment its own effect (`own`, where `off` means none there); a
+moment that is `off` on the main controller but has an own effect on an extra one now plays only on
+that extra controller, without changing the main controller's state or effect timing.
 
 The original conversation reported working automatic takeout and manual turn switching.
 The packaged version was subsequently tested on the owner's Pi; see TESTING.md for evidence

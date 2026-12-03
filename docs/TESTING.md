@@ -88,21 +88,24 @@ worked, with settings, password, voice and Autodarts sign-in kept.
 - **Caller voices in the web app.** Listing, removing, the one-time download request, the zip checks
   (unsafe paths, links, size limits, no overwrite) and the upload over HTTP are covered by unit and
   browser tests. On the Pi the owner reported that requesting a download from the web app worked
-  and that the voice could then be chosen on the Caller page. Not yet separately confirmed: an
-  uploaded pack showing up in the Caller page after its restart, `-RL 0` picking from all voices, and
+  and that the voice could then be chosen on the Caller page, and later that an uploaded voice pack of
+  their own works. Not yet separately confirmed: `-RL 0` picking from all voices, and
   sound from the computer's own speakers with *Play on this computer's speakers* on (the owner later
   reported that the switch works on a Pi 4B with its 3.5 mm output),
   and a voice chosen for every game staying through a new match (the owner later confirmed this on
   the Pi, also when a second player joined). *Sound output* (`ALSA_CARD` for the Caller) is covered
-  by unit and browser tests with a simulated `/proc/asound`; not yet confirmed on the Pi without
-  `~/.asoundrc`, or on a desktop with PipeWire.
+  by unit and browser tests with a simulated `/proc/asound`. On the Pi the owner heard the caller on
+  the headphone jack with *Headphones* chosen, but also with HDMI chosen, while a hand-written
+  `~/.asoundrc` for the headphone jack was still in place; so the choice itself is not yet confirmed.
+  Not tested on a desktop with PipeWire.
 
 - **More lights (extra WLED controllers).** Settings, status overview, shutdown, test buttons and
   the web editor are covered by unit and browser tests. With `scripts/fake_wled.py` on a PC in the
   same network, the owner saw the Pi send the status colors to the extra controller and change
   them during a game; after an update, a test button showed on it and its earlier color came back.
-  Effects, the dart pulse, restoring after a controller comes back and a real
-  second WLED with LEDs are not yet confirmed.
+  Later the owner saw the effects arrive there during a game too. The dart pulse, restoring after a
+  controller comes back, own effects per controller (unit and browser tests only) and a real second
+  WLED with LEDs are not yet confirmed.
   Without a second controller, `scripts/fake_wled.py` pretends to be one: run
   `python scripts/fake_wled.py` on a computer in the same network (port 80; sudo on Linux, allow
   the firewall on Windows), add that computer's address under *Settings -> More lights* and play.

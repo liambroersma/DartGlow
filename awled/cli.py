@@ -80,13 +80,16 @@ def preview(event, settings=None):
     if color_key(event) not in [*c['colors'], *c['effects'], 'boot', 'dart_pulse']:
         raise ValueError('Unknown event')
     # Preflight before stopping anything. The dart pulse is shown on your turn color.
-    payload=effect_payload(c,'GROEN' if event=='dart_pulse' else event)
-    original=wled(c,'state')
     extras=preview_extras(c,event)
+    try: payload=effect_payload(c,'GROEN' if event=='dart_pulse' else event)
+    except ValueError:
+        if not extras: raise
+        payload=None  # no effect here, only an extra controller's own one
+    original=wled(c,'state')
     active=[u for u in linux.UNITS if linux.ctl('is-active','--quiet',u,check=False).returncode==0]
     try:
         linux.ctl('stop',*active,linux.SIGNIN_UNIT)
-        wled(c,'state',payload)
+        if payload: wled(c,'state',payload)
         for ec,extra_payload,_ in extras:
             try: wled(ec,'state',extra_payload,timeout=2)
             except (OSError,ValueError): pass

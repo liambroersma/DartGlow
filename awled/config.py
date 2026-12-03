@@ -27,8 +27,9 @@ DEFAULT = {
     "boot_color": [214,188,250],
     # "My turn" color per player name, for several players on this board.
     "player_colors": {},
-    # More WLED controllers next to the main one: [{"ip", "led_count" (0 = detect), "effects"}].
-    # All show the status colors and start-up animation; effects=True also plays the effects there.
+    # More WLED controllers next to the main one: [{"ip", "led_count" (0 = detect), "effects", "own"}].
+    # All show the status colors and start-up animation; effects=True also plays the effects there,
+    # the main controller's ones except the moments in "own" ({moment: effect code}, "off" = none).
     "extra_wled": [],
     # Also play the caller on this computer's own speakers (Darts-Caller -LPB 1).
     "caller_speakers": False,
@@ -82,7 +83,7 @@ def validate(c, ready=False):
         raise ValueError("Up to 3 extra WLED controllers")
     seen = {c["wled_ip"]}
     for extra in extras:
-        if not isinstance(extra, dict) or set(extra) != {"ip", "led_count", "effects"}:
+        if not isinstance(extra, dict) or set(extra) != {"ip", "led_count", "effects", "own"}:
             raise ValueError("Unknown WLED controller setting")
         try:
             ip = ipaddress.ip_address(extra["ip"])
@@ -142,7 +143,13 @@ def validate(c, ready=False):
         if combo and list(combo.groups())==sorted(combo.groups()): continue
         if re.fullmatch(r'marks_[1-9]',event): continue  # Cricket: marks in one turn
         raise ValueError('Use a score from 0 to 180, or a range whose first score is not higher than the second')
-    for s in [c["boot_effect"], *c["effects"].values()]:
+    own = [extra["own"] for extra in extras]
+    for effects in own:
+        if not isinstance(effects, dict):
+            raise ValueError("Unknown WLED controller setting")
+        if not set(effects) <= set(c["effects"]):
+            raise ValueError("An own effect needs the same moment in the effect list")
+    for s in [c["boot_effect"], *c["effects"].values(), *(v for effects in own for v in effects.values())]:
         if not isinstance(s,str) or not 1<=len(s)<=200 or any(ord(x)<32 for x in s) or s.startswith('-'):
             raise ValueError("Invalid effect expression")
     return c
@@ -158,6 +165,11 @@ def migrate(c):
             c.pop(key, None)
         for key in ADDED_KEYS:
             c.setdefault(key, copy.deepcopy(DEFAULT[key]))
+        # Extra controllers from before own effects follow the main controller.
+        if isinstance(c["extra_wled"], list):
+            for extra in c["extra_wled"]:
+                if isinstance(extra, dict):
+                    extra.setdefault("own", {})
     return c
 
 def load(path=CONFIG, ready=False):
@@ -229,7 +241,8 @@ def wled_presets(c, timeout=5):
 
 def controller(c, extra):
     """Settings as seen by one extra WLED controller, for wled() and led_count()."""
-    return {**c, "wled_ip": extra["ip"], "led_count": extra["led_count"], "extra_wled": []}
+    return {**c, "wled_ip": extra["ip"], "led_count": extra["led_count"], "extra_wled": [],
+            "effects": {**c["effects"], **extra.get("own", {})}}
 
 def led_count(c):
     count=c['led_count'] or wled(c)['leds']['count']

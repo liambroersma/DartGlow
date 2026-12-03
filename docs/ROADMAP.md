@@ -21,7 +21,7 @@ Nothing here is promised for a date; order within a group is a suggestion.
 - ~~**Other game modes.**~~ ([#5](https://github.com/liambroersma/DartGlow/issues/5)) Done for Cricket: effects per number of marks in a turn;
   fields, combinations and wins play in every mode. Other modes can follow when someone needs them.
 - ~~**WLED presets in the picker.**~~ ([#6](https://github.com/liambroersma/DartGlow/issues/6)) Done: presets and playlists are listed by name in the effect sheet.
-- ~~**Several WLED controllers.**~~ ([#7](https://github.com/liambroersma/DartGlow/issues/7)) Done: up to three extra controllers, each with status colors only or with effects too. Separate segments of one controller are still open.
+- ~~**Several WLED controllers.**~~ ([#7](https://github.com/liambroersma/DartGlow/issues/7)) Done: up to three extra controllers, each with status colors only or with effects too, and own effects per moment. Separate segments of one controller are still open.
 - ~~**Per-player turn colors.**~~ ([#8](https://github.com/liambroersma/DartGlow/issues/8)) Done: a "my turn" color per player name.
 
 ## Ease of use

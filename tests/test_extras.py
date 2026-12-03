@@ -8,7 +8,8 @@ from unittest.mock import patch
 import subprocess
 from awled import cli, linux, runtime, web
 from awled.config import ADDED_KEYS, DEFAULT, controller, load, validate
-from awled.extras import resized, targets
+from awled.engine import effect_on
+from awled.extras import own_effect, resized, targets
 
 
 def settings(*extras):
@@ -17,8 +18,8 @@ def settings(*extras):
     return c
 
 
-RING = {'ip': '192.168.1.51', 'led_count': 0, 'effects': True}
-STRIP = {'ip': '192.168.1.52', 'led_count': 60, 'effects': False}
+RING = {'ip': '192.168.1.51', 'led_count': 0, 'effects': True, 'own': {}}
+STRIP = {'ip': '192.168.1.52', 'led_count': 60, 'effects': False, 'own': {}}
 
 
 class SettingTests(unittest.TestCase):
@@ -40,6 +41,11 @@ class SettingTests(unittest.TestCase):
             [dict(RING, led_count=9000)],
             [dict(RING, effects='yes')],
             [dict(RING, extra=1)],                                 # unknown key
+            [{k: v for k, v in RING.items() if k != 'own'}],       # own effects missing
+            [dict(RING, own=[])],
+            [dict(RING, own={'score_99': 'blink'})],               # not in the effect list
+            [dict(RING, own={'bust': ''})],                        # not an effect code
+            [dict(RING, own={'bust': '-x'})],
             [dict(RING, ip=f'192.168.1.{n}') for n in range(60, 64)],  # more than three
         ]
         for extras in bad:
@@ -50,6 +56,37 @@ class SettingTests(unittest.TestCase):
         c = controller(settings(STRIP), STRIP)
         self.assertEqual((c['wled_ip'], c['led_count']), ('192.168.1.52', 60))
         validate(c)  # same keys, so wled() and led_count() accept it
+        ring = dict(RING, own={'bust': 'off', 'score_180': 'blink|blue'})
+        c = controller(settings(ring), ring)
+        self.assertEqual((c['effects']['bust'], c['effects']['score_180']), ('off', 'blink|blue'))
+        self.assertEqual(c['effects']['match_won'], DEFAULT['effects']['match_won'])  # follows the main one
+
+    def test_controllers_from_before_own_effects_follow_the_main_one(self):
+        old = settings({'ip': '192.168.1.51', 'led_count': 0, 'effects': True})
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'config.json'; path.write_text(json.dumps(old))
+            self.assertEqual(load(path)['extra_wled'][0]['own'], {})
+
+
+class OwnEffectTests(unittest.TestCase):
+    """An extra controller follows the main one, except the moments it has its own effect for."""
+    def test_which_effect_plays(self):
+        ring = dict(RING, own={'bust': 'off', 'score_180': 'blink|blue'})
+        c = settings(ring, STRIP)
+        c['effects']['game_won'] = 'off'
+        self.assertEqual(own_effect(c, ring, 'match_won'), DEFAULT['effects']['match_won'])
+        self.assertEqual(own_effect(c, ring, 'score_180'), 'blink|blue')
+        self.assertIsNone(own_effect(c, ring, 'bust'))       # no effect on this controller
+        self.assertIsNone(own_effect(c, ring, 'game_won'))   # off on the main one, not its own
+        self.assertIsNone(own_effect(c, STRIP, 'score_180'))  # status colors only
+
+    def test_a_moment_plays_when_only_an_extra_controller_has_an_effect(self):
+        c = settings(dict(RING, own={'bust': 'blink|red1'}), STRIP)
+        c['effects']['bust'] = c['effects']['game_won'] = 'off'
+        self.assertTrue(effect_on(c, 'bust'))
+        self.assertFalse(effect_on(c, 'game_won'))
+        c['extra_wled'][0]['effects'] = False  # its own effects only count while it plays effects
+        self.assertFalse(effect_on(c, 'bust'))
 
 
 class CommandTests(unittest.TestCase):
@@ -85,7 +122,7 @@ class ShutdownTests(unittest.TestCase):
 
 class PreviewTests(unittest.TestCase):
     """Test buttons show on extra controllers too, and put back what each one showed."""
-    def run_preview(self, event, down=()):
+    def run_preview(self, event, down=(), c=None):
         sent = []
 
         def wled(c, endpoint='info', data=None, timeout=5):
@@ -104,7 +141,7 @@ class PreviewTests(unittest.TestCase):
         with patch.object(cli, 'wled', side_effect=wled), patch('awled.config.wled', side_effect=wled), \
              patch.object(cli.time, 'sleep'), \
              patch.object(linux, 'ctl', return_value=subprocess.CompletedProcess([], 0)):
-            cli.preview(event, settings=settings(RING, STRIP))
+            cli.preview(event, settings=c or settings(RING, STRIP))
         return sent
 
     def test_status_color_shows_everywhere_and_is_put_back(self):
@@ -120,6 +157,25 @@ class PreviewTests(unittest.TestCase):
         sent = self.run_preview('score_180')
         self.assertNotIn('192.168.1.52', [ip for ip, _ in sent])
         self.assertIn('192.168.1.51', [ip for ip, _ in sent])
+
+    def test_own_effect_and_none(self):
+        c = settings(dict(RING, own={'score_180': 'blink|blue'}), STRIP)
+        sent = self.run_preview('score_180', c=c)
+        fx = {ip: data['seg'][0]['fx'] for ip, data in sent if 'fx' in data.get('seg', [{}])[0]}
+        self.assertEqual(fx, {'192.168.1.50': 2, '192.168.1.51': 1})  # Rainbow here, Blink on the ring
+        c['extra_wled'][0]['own'] = {'score_180': 'off'}
+        self.assertNotIn('192.168.1.51', [ip for ip, _ in self.run_preview('score_180', c=c)])
+
+    def test_effect_only_on_an_extra_controller(self):
+        c = settings(dict(RING, own={'bust': 'blink|red1'}), STRIP)
+        c['effects']['bust'] = 'off'
+        sent = self.run_preview('bust', c=c)
+        shown = [ip for ip, data in sent if 'fx' in data.get('seg', [{}])[0]]
+        self.assertEqual(shown, ['192.168.1.51'])
+        restored = [ip for ip, data in sent if data.get('bri') == 9]
+        self.assertEqual(sorted(restored), ['192.168.1.50', '192.168.1.51'])
+        with self.assertRaises(ValueError):  # nowhere to show it
+            self.run_preview('bust', down=('192.168.1.51',), c=c)
 
     def test_unreachable_extra_does_not_stop_the_test(self):
         sent = self.run_preview('GROEN', down=('192.168.1.51',))

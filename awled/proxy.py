@@ -5,10 +5,10 @@ import aiohttp
 from aiohttp import web
 from pathlib import Path
 
-from awled.config import load, led_count, ROOT, color_label
+from awled.config import load, led_count, ROOT, color_label, OFF
 from awled.pulse import dart_count, dart_landed, pulse_commands
 from awled.engine import MatchTracker, build_effect, describe, log_line, player_rgb, structure
-from awled.extras import resized, targets
+from awled.extras import own_effect, resized, targets
 CFG = load(ready=True)
 BOARD_ID = CFG["board_id"]
 WLED_IP = CFG["wled_ip"]
@@ -410,12 +410,13 @@ async def mirror_effect(session, moment, seed):
             async with session.get(f"http://{extra['ip']}/json/eff", timeout=EXTRA_TIMEOUT) as response:
                 response.raise_for_status()
                 extra_state["names"][extra["ip"]] = await response.json()
-        command, _ = build_effect(CFG["effects"][moment], extra_state["names"][extra["ip"]], CFG,
+        command, _ = build_effect(own_effect(CFG, extra, moment), extra_state["names"][extra["ip"]], CFG,
                                   await extra_count(session, extra), rng=random.Random(seed))
         return command
 
+    # The main controller's effect, or this controller's own one; none where it is "off".
     await asyncio.gather(*(post_extra(session, number, extra, build)
-                           for number, extra in enumerate(EXTRAS, 1) if extra in targets(EXTRAS, True)))
+                           for number, extra in enumerate(EXTRAS, 1) if own_effect(CFG, extra, moment)))
 
 
 async def extras_watchdog(session):
@@ -822,10 +823,16 @@ async def dartglow_effects(session):
                         if names is None:
                             names = await get_json(session, f"http://{WLED_IP}/json/eff")
                         seed = random.random()  # the same random choice on every controller
-                        command, seconds = build_effect(CFG["effects"][moment], names, CFG, LED_COUNT,
-                                                        rng=random.Random(seed))
+                        # A moment can be "off" here and still play as an extra controller's own effect.
+                        main = CFG["effects"][moment].strip().lower() != OFF
+                        if main:
+                            command, seconds = build_effect(CFG["effects"][moment], names, CFG, LED_COUNT,
+                                                            rng=random.Random(seed))
                         if EXTRAS:
                             spawn(mirror_effect(session, moment, seed))
+                        if not main:
+                            print(f"Effect played: {moment} (extra lights only)", flush=True)
+                            return
                         await send(command)
                     except Exception as e:
                         print("Effect skipped:", moment, type(e).__name__, flush=True)

@@ -9,6 +9,7 @@ import random
 import re
 import time
 from .config import OFF, ROOT
+from .extras import own_effect
 
 EVENT_LOG = ROOT / 'game-updates.log'
 
@@ -32,7 +33,10 @@ def number(value):
 
 
 def effect_on(c, key):
-    return key in c['effects'] and c['effects'][key].strip().lower() != OFF
+    """Whether a moment plays anywhere: on the main controller, or as an extra controller's own effect."""
+    if key in c['effects'] and c['effects'][key].strip().lower() != OFF:
+        return True
+    return any(own_effect(c, extra, key) for extra in c.get('extra_wled', ()))
 
 
 RANGE = re.compile(r'(?:score|range)_(\d{1,3})_(\d{1,3})')
