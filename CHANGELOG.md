@@ -2,6 +2,9 @@
 
 ## Unreleased — DartGlow
 
+- Choose one caller voice for every game under *Maintenance → Caller voices* (Darts-Caller `-C`,
+  random caller off). Before, a new match picked a random voice again, even after you switched it on
+  the Caller page. *Choose the voice* is now *Open the Caller page*.
 - *Play on this computer's speakers* under *Maintenance → Caller voices*: the caller also plays
   through the Autodarts computer's own audio output (Darts-Caller `-LPB 1`); off by default
   (liambroersma/DartGlow#9).

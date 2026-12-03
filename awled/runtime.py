@@ -14,9 +14,13 @@ def arguments(kind,c,request=None):
         # "Download more voices" in the web app asked for it once (request: count and language).
         if request: download,language=str(request['count']),str(request['language'])
         else: download,language=('0' if has_media() else '1'),'1'
-        # -RL 0: the random voice is chosen from every installed voice, whatever its language.
+        # A chosen voice stays for every game (-C, random off: -R 0). Without one, or when that
+        # voice was removed, a different voice each game (-R 1) from every installed voice (-RL 0).
+        voice=c['caller_voice']
+        chosen=['-C',voice,'-R','0'] if voice and (ROOT/'media'/voice).is_dir() else ['-R','1']
         return ['-B',c['board_id'],'-M',str(ROOT/'media'),'-MS',str(ROOT/'media-shared'),
-                '-LPB','1' if c['caller_speakers'] else '0','-DL',download,'-DLLA',language,'-RL','0','-DEB','0','-MLA','0','-CBA','0']
+                '-LPB','1' if c['caller_speakers'] else '0','-DL',download,'-DLLA',language,*chosen,'-RL','0',
+                '-DEB','0','-MLA','0','-CBA','0']
     raise ValueError('Unknown upstream component')
 
 def main():

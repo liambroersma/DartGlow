@@ -140,9 +140,10 @@
       <details id="rollbackWrap" hidden><summary data-t>Go back to the previous version</summary><p data-t>Only when an update causes problems. The settings you had with that version come back too.</p><button id="rollback" type="button" data-t>Go back to the previous version</button></details>
     </div>
     <div class="card"><h2 data-t>Caller voices</h2>
-      <p data-t>The voices Darts-Caller can use. It picks one at random for each game; to choose one yourself, open the Caller page.</p>
+      <p data-t>The voices Darts-Caller can use. Choose one for every game, or let it pick a different voice each game.</p>
       <div id="voices" class="players"></div>
-      <div class="row"><button id="chooseVoice" type="button" data-t>Choose the voice</button></div>
+      <label><span data-t>Voice</span><select id="callerVoice"></select><small data-t>Takes effect after Save &amp; apply. Switching on the Caller page lasts until the next game.</small></label>
+      <div class="row"><button id="chooseVoice" type="button" data-t>Open the Caller page</button></div>
       <div class="switchrow"><div><h3 data-t>Play on this computer's speakers</h3><p class="hint" data-t>Also plays the caller through speakers connected to your Autodarts computer, so you do not need the Caller page open. Takes effect after Save &amp; apply.</p></div>
         <label class="switch"><input id="callerSpeakers" type="checkbox" role="switch"><span class="slider" aria-hidden="true"></span><span class="sr" data-t>Play on this computer's speakers</span></label></div>
       <div class="add combo"><label><span data-t>Download official voices</span><span class="trio"><select id="voiceCount" aria-label="Number of voices"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select><select id="voiceLanguage" aria-label="Language"></select></span></label><button id="downloadVoices" type="button" data-t>Download</button></div>

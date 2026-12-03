@@ -74,6 +74,24 @@ class VoiceTests(unittest.TestCase):
             args = runtime.arguments('caller', c)
             self.assertEqual(args[args.index('-LPB') + 1], '1')
 
+    def test_fixed_voice_or_a_different_one_each_game(self):
+        c = copy.deepcopy(DEFAULT)
+        self.voice('en-GB-Own-Male')
+        with patch.object(runtime, 'ROOT', self.root), patch.object(runtime, 'has_media', return_value=True):
+            args = runtime.arguments('caller', c)
+            self.assertNotIn('-C', args); self.assertEqual(args[args.index('-R') + 1], '1')
+            c['caller_voice'] = 'en-GB-Own-Male'
+            args = runtime.arguments('caller', c)
+            self.assertEqual(args[args.index('-C') + 1], 'en-GB-Own-Male')
+            self.assertEqual(args[args.index('-R') + 1], '0')  # the chosen voice stays for every game
+            c['caller_voice'] = 'removed-voice'  # removed after it was chosen: back to random
+            args = runtime.arguments('caller', c)
+            self.assertNotIn('-C', args); self.assertEqual(args[args.index('-R') + 1], '1')
+        for bad in ('../x', '-C', 'a b', 5, None):
+            c['caller_voice'] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                config.validate(c)
+
     def test_speakers_setting_is_validated_and_filled_in(self):
         c = copy.deepcopy(DEFAULT)
         c['caller_speakers'] = 'yes'

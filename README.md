@@ -93,7 +93,7 @@ first time it starts. To hear the caller, open `https://<your-autodarts-computer
 | **Lights** | Brightness, the color for *My turn*, *Pick up darts*, *Opponent*, *Offline* and *Calibration*, a turn color per player, and *Pulse on every dart*. |
 | **Effects** | Tap a moment (180, bust, game won…) and choose an animation, colors, speed and length, or *No effect*. Add or remove your own scores and score ranges, effects for single darts (triple 20, bullseye) or three-dart combinations, and Cricket marks per turn. |
 | **Settings** | WLED address, Board ID and LED count, and *More lights*: up to three extra WLED controllers (a second ring or a strip) with status colors only or with effects too. Connection timing is tucked away under *Advanced*. |
-| **Maintenance** | Updates, *Caller voices* (see, remove, download official ones, upload your own pack as a .zip, open the Caller page to choose one, play on this computer's speakers), pause or start the lights, run a system check, go back to previous or standard settings, change password. |
+| **Maintenance** | Updates, *Caller voices* (see, remove, download official ones, upload your own pack as a .zip, choose one voice for every game, open the Caller page, play on this computer's speakers), pause or start the lights, run a system check, go back to previous or standard settings, change password. |
 
 *Test* shows a change on your board for three seconds and then restores your lighting, without
 saving. When you are happy, one button — **Save & apply** — saves and activates it.

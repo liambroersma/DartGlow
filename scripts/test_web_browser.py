@@ -272,10 +272,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#voices')).to_contain_text('My-Voice')
             assert state['uploaded']==b'PK test zip'
             page.screenshot(path=str(shots/'voices.png'),full_page=True)
+            page.locator('#callerVoice').select_option('en-US-Joey-Male-v3')
             page.locator('.switch').filter(has=page.locator('#callerSpeakers')).click()
             page.get_by_role('button',name='Save & apply').click()
             expect(page.locator('#notice')).to_contain_text('Saved and applied')
-            assert settings['caller_speakers'] is True
+            assert settings['caller_speakers'] is True and settings['caller_voice']=='en-US-Joey-Male-v3'
+            page.get_by_role('tab',name='Overview').click();page.get_by_role('tab',name='Maintenance').click()
+            expect(page.locator('#voices .player').filter(has_text='en-US-Joey-Male-v3')).to_contain_text('Every game')
+            expect(page.locator('#callerVoice')).to_have_value('en-US-Joey-Male-v3')
             page.locator('#stop').click();expect(page.locator('#notice')).to_contain_text('Paused')  # applying started them
             expect(page.get_by_role('link',name='Darts-Caller')).to_have_attribute('href','https://github.com/Peschi90/darts-caller')
             expect(page.locator('.credits')).to_contain_text('Peschi90')

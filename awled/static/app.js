@@ -571,6 +571,7 @@ $('searchExtra').onclick = () => search($('extraFound'), ip => { $('extraIp').va
 $('callerSpeakers').onchange = () => { config.caller_speakers = $('callerSpeakers').checked; changed(); };
 function render() {
   $('callerSpeakers').checked = config.caller_speakers;
+  renderVoiceChoice();
   for (const id of ['connection', 'timers']) $(id).replaceChildren();
   for (const key of Object.keys(fields)) addField(key);
   renderLights(); renderEffects(); renderExtras(); updateSavebar();
@@ -611,7 +612,9 @@ $('passwordForm').onsubmit = e => { e.preventDefault();
 function renderVoices(d) {
   $('voices').replaceChildren(...(d.voices.length ? d.voices.map(v => {
     const row = element('div', '', 'player');
-    row.append(element('strong', v.name), element('small', t('{n} sounds · {mb} MB', {n: v.sounds, mb: v.megabytes})),
+    const name = element('strong', v.name);
+    if (v.name === saved.caller_voice) name.append(' ', element('span', t('Every game'), 'tag'));
+    row.append(name, element('small', t('{n} sounds · {mb} MB', {n: v.sounds, mb: v.megabytes})),
       button(t('Remove'), () => {
         if (!confirm(t('Remove the voice {name}? Its sound files are deleted from your Autodarts computer.', {name: v.name}))) return;
         operation(async () => { notice(serverText((await api('voice_remove', {name: v.name})).message)); await loadVoices(true); });
@@ -624,7 +627,21 @@ function renderVoices(d) {
     }));
     $('voiceLanguage').value = '1';
   }
+  installedVoices = d.voices.map(v => v.name);
+  renderVoiceChoice();
 }
+let installedVoices = [];
+function renderVoiceChoice() {
+  const names = [...installedVoices];
+  if (config.caller_voice && !names.includes(config.caller_voice)) names.push(config.caller_voice);
+  $('callerVoice').replaceChildren(element('option', t('A different voice each game')), ...names.map(n => {
+    const option = element('option', installedVoices.includes(n) ? n : t('{name} (not installed)', {name: n}));
+    option.value = n; return option;
+  }));
+  $('callerVoice').options[0].value = '';
+  $('callerVoice').value = config.caller_voice;
+}
+$('callerVoice').onchange = () => { config.caller_voice = $('callerVoice').value; changed(); };
 async function loadVoices(inside) {
   const load = async () => renderVoices(await api('voices'));
   return inside ? load() : operation(load);

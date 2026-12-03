@@ -31,10 +31,13 @@ DEFAULT = {
     # All show the status colors and start-up animation; effects=True also plays the effects there.
     "extra_wled": [],
     # Also play the caller on this computer's own speakers (Darts-Caller -LPB 1).
-    "caller_speakers": False
+    "caller_speakers": False,
+    # One voice for every game (a voice folder name), or "" for a different voice each game.
+    "caller_voice": ""
 }
 ADDED_KEYS = ("dart_pulse", "dart_pulse_depth", "dart_pulse_ms", "boot_color", "player_colors", "extra_wled",
-              "caller_speakers")
+              "caller_speakers", "caller_voice")
+VOICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,79}")  # also the rule for uploaded packs
 MAX_EXTRA_WLED = 3
 # effects_engine: DartGlow plays the effects itself since Darts-WLED was removed.
 # voice_download/voice_language: a voice is now downloaded automatically only when none exists.
@@ -103,6 +106,8 @@ def validate(c, ready=False):
     for k,(lo,hi) in limits.items():
         if type(c[k]) is not int or not lo <= c[k] <= hi:
             raise ValueError(f"{k}: expected integer {lo}..{hi}")
+    if not isinstance(c["caller_voice"], str) or (c["caller_voice"] and not VOICE_NAME.fullmatch(c["caller_voice"])):
+        raise ValueError("Unknown voice")
     for key in ("dart_pulse", "caller_speakers"):
         if type(c[key]) is not bool:
             raise ValueError(f"{key}: expected true or false")

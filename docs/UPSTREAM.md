@@ -47,8 +47,9 @@ keep working.
   source and the packs' terms are Darts-Caller's;
   DartGlow does not fetch, bundle or check voice packs. In the web app, *Download official voices*
   passes `-DL <1-5> -DLLA <language>` for one start only, and the random voice is chosen from every
-  installed voice (`-RL 0`; the README's default is English only). Choosing a voice is left to
-  Darts-Caller's own web page. Uploaded packs (a .zip) and menu 11 add folders the user supplies;
+  installed voice (`-RL 0`; the README's default is English only). A voice chosen in DartGlow is
+  passed as `-C <voice folder>` with `-R 0` (random caller off); otherwise `-R 1` (the README's
+  default: random per match). Switching for the moment stays on Darts-Caller's own web page. Uploaded packs (a .zip) and menu 11 add folders the user supplies;
   the user is responsible for being allowed to use them.
 
 ## Licensing and distribution

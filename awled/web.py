@@ -430,19 +430,21 @@ def make_server(port=PORT, host='0.0.0.0', store=None):
                 self.connection.settimeout(60)  # a phone on Wi-Fi can pause between parts
                 body = self.read_upload()
                 with linux.locked():
-                    self.respond(200, perform(UPLOAD, body))
+                    answer = 200, perform(UPLOAD, body)
             except LookupError as exc:
                 self.close_connection = True
-                self.respond(exc.args[0], {'error': exc.args[1]})
+                answer = exc.args[0], {'error': exc.args[1]}
             except BlockingIOError:
-                self.respond(409, {'error': 'An update is running on your Autodarts computer. Try again when it has finished.'})
+                answer = 409, {'error': 'An update is running on your Autodarts computer. Try again when it has finished.'}
             except Exception as exc:
                 code, message = friendly(exc)
-                self.respond(code, {'error': message})
+                answer = code, {'error': message}
             finally:
+                # The uploaded zip is removed before answering.
                 if body:
                     Path(body['path']).unlink(missing_ok=True)
                 gate.release()
+            self.respond(*answer)
 
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = False  # Let preview restoration finish when stopping.

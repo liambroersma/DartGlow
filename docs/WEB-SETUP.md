@@ -189,10 +189,17 @@ There is no setting. When no voice pack is installed yet, DartGlow starts Darts-
   then the zip's name is the voice's name). Only sound files are unpacked; links, paths outside the
   folder, more than 5000 entries, more than 300 MB uploaded or 600 MB unpacked are refused, and an
   existing voice is never overwritten;
-- open the Caller page (`https://<computer>:8079`) to **choose** a voice, ban or favour one.
+- **Voice**: one voice for every game, or *A different voice each game* (the standard). A chosen voice
+  starts the Caller with `-C <voice> -R 0`, so a new match keeps it; after Save & apply. If that voice
+  is removed later, the Caller is back to a different voice each game;
+- open the Caller page (`https://<computer>:8079`) to switch voices for the current game, or ban or
+  favour one.
 
 Darts-Caller reads its voices when it starts, so each change restarts the Caller when it is running.
-It picks a random voice for each game from all installed voices (`-RL 0`, every language).
+Without a chosen voice it picks a random one for each game (`-R 1`) from all installed voices
+(`-RL 0`, every language); a switch on the Caller page then lasts until the next game. DartGlow shows
+the voice you chose, not the one the Caller page switched to for the moment, because that would
+need Darts-Caller's protected socket.
 The voice plays in a browser on `https://<computer>:8079` (press *Start*); local playback on the
 computer's own speakers is off (`-LPB 0`, as in V3.1) unless *Play on this computer's speakers* is
 switched on under *Maintenance → Caller voices* (`-LPB 1`, after Save & apply). That needs speakers

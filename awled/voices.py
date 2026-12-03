@@ -15,7 +15,7 @@ import zipfile
 from . import config
 
 SOUND = ('.mp3', '.wav')
-NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,79}')
+NAME = config.VOICE_NAME
 MAX_UPLOAD = 300 * 1024 * 1024        # the zip itself
 MAX_UNPACKED = 600 * 1024 * 1024      # all sound files together
 MAX_ENTRIES = 5000
