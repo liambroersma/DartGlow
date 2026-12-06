@@ -190,6 +190,15 @@ class WebSecurityTests(unittest.TestCase):
         self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
         self.assertEqual(self.request('/../config.json',method='GET')[0],404)
 
+    def test_web_caller_frame_only_from_the_callers_page_on_the_same_address(self):
+        port=self.server.server_port
+        for host,frame in ((f'192.168.1.20:{port}','https://192.168.1.20:8079'),
+                           (f'localhost:{port}','https://localhost:8079')):
+            with self.subTest(host=host):
+                policy=self.request('/',method='GET',headers={'Host':host})[2]['Content-Security-Policy']
+                self.assertIn(f'; frame-src {frame}',policy)
+                self.assertEqual(policy.count('frame-src'),1)
+
     def test_rejects_invalid_or_large_body(self):
         self.pair()
         self.assertEqual(self.request(body='not json')[0],400)

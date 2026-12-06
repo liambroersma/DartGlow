@@ -281,12 +281,21 @@ def make_server(port=PORT, host='0.0.0.0', store=None, local=None):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
-            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" + self.frame_src())
             if cookie is not None:
                 age = access.SESSION_DAYS * 86400 if cookie else 0
                 self.send_header('Set-Cookie', f'{COOKIE}={cookie}; Max-Age={age}; Path=/; HttpOnly; SameSite=Strict')
             self.end_headers()
             self.wfile.write(raw)
+
+        def frame_src(self):
+            """The web caller tab may show Darts-Caller's page on this same computer, and nothing else."""
+            if not self.host_allowed():
+                return ''
+            host = urllib.parse.urlsplit('//' + self.headers.get('Host')).hostname
+            if not host or not set(host) <= set('abcdefghijklmnopqrstuvwxyz0123456789.-:'):
+                return ''
+            return f"; frame-src https://{'[' + host + ']' if ':' in host else host}:{CALLER_PORT}"
 
         def host_allowed(self):
             # Known names and IP literals only: blocks DNS-rebinding pages on other domains.

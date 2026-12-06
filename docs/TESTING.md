@@ -117,7 +117,8 @@ window works. Darts-Caller's sign-in page then opened in a separate window and f
 the Caller was starting (Windows asked about its network access); the button now waits for the
 page, which opened as a DartGlow window without a certificate warning and closed once the sign-in
 was seen (checked through WebView2's debugging port). The owner signed in to Autodarts through it at the
-same time and confirmed it works. Not yet confirmed: uninstalling from *Apps*, and *Reset password…* in the tray menu (covered by a
+same time and confirmed it works. The *Web caller* in the *Caller* tab (Darts-Caller's page in a frame
+inside the DartGlow window) was confirmed by the owner too. Not yet confirmed: uninstalling from *Apps*, and *Reset password…* in the tray menu (covered by a
 unit test of the menu choice).
 
 ## Not separately confirmed on hardware

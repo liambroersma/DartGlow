@@ -40,6 +40,11 @@
   and take effect after Save & apply. Standard: each dart and player names not called, bot
   opponents called, a possible checkout once per turn for every player, no crowd sounds. Playing on
   the computer's own speakers stays off until you switch it on.
+- The *Caller* tab has a *Web caller* card: *Show the web caller* opens Darts-Caller's own page
+  inside DartGlow (press *Start* in it), so a tablet or laptop next to the board needs only one
+  page. Nothing plays until you open it; *Close the web caller* removes it again. It keeps playing
+  while you use the other tabs. The web app's page rules allow only that one page
+  (`frame-src https://<same address>:8079`); the Windows window accepts its certificate.
 - New logo: the green ring of the Windows tray icon, now everywhere: the web app (also as the browser
   tab's icon), the READMEs, `DartGlow.exe`, the setup program and the Start menu. The icon file has
   sizes from 16 to 256 pixels, so it stays sharp at every display scale.

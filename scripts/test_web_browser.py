@@ -37,6 +37,7 @@ def simulated(action,body):
     if action=='leds':return {'count':153}
     if action=='effects':return {'effects':['Solid','Blink','Breathe','Rainbow','Lighthouse','Fire Flicker','Pacifica']}
     if action=='presets':return {'presets':[{'id':1,'name':'Party','playlist':False},{'id':2,'name':'Evening glow','playlist':True}]}
+    if action=='caller_page':return {}
     if action=='diagnostics':return {'message':'WLED : reachable\nLEDs : 153'}
     if action=='previous':return {'config':DEFAULT}
     if action=='start':state['running']=True;return {'message':'Your lights are running with the saved settings.'}
@@ -311,6 +312,15 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(web,'perform',side_effec
             expect(page.locator('#randomVoice')).to_contain_text('Language of the voices')
             page.locator('#randomVoice').get_by_label('Language of the voices').select_option('nl')
             page.screenshot(path=str(shots/'caller-calls.png'),full_page=True)
+            # The web caller appears only after the button and goes away again on close.
+            page.route('https://127.0.0.1:8079/**',lambda r:r.fulfill(content_type='text/html',body='<p id=caller>Pretend caller</p>'))
+            expect(page.locator('#webCallerFrame iframe')).to_have_count(0)
+            page.get_by_role('button',name='Show the web caller').click()
+            expect(page.frame_locator('#webCallerFrame iframe').locator('#caller')).to_have_text('Pretend caller')
+            page.screenshot(path=str(shots/'web-caller.png'),full_page=True)
+            page.get_by_role('button',name='Close the web caller').click()
+            expect(page.locator('#webCallerFrame iframe')).to_have_count(0)
+            expect(page.get_by_role('button',name='Show the web caller')).to_be_visible()
             page.locator('#callerVoice').select_option('en-US-Joey-Male-v3')
             expect(page.locator('#randomVoice')).not_to_contain_text('Language of the voices')  # one voice chosen
             expect(page.locator('#callerOutput')).to_be_hidden()  # only for the computer's own speakers

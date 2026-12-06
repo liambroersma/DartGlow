@@ -73,6 +73,7 @@ nav button[aria-selected=true]{background:var(--raise);color:var(--text);box-sha
 .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 /* effects */
 h3.sub{font-size:14px;color:#d9dde4;margin:6px 0 0}h3.sub+.hint{margin:2px 0 8px}
+.webcaller iframe{display:block;width:100%;height:min(820px,80vh);margin-top:14px;border:1px solid var(--border);border-radius:14px;background:#0b0c10}
 .calls h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin:22px 0 10px}
 .calls h3:first-child{margin-top:8px}
 .calls .switchrow{margin-bottom:14px}.calls .switchrow strong{display:block;font-size:14px;color:#d9dde4;font-weight:600}

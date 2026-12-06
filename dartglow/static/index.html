@@ -131,6 +131,11 @@
       <label><span data-t>Voice</span><select id="callerVoice"></select><small data-t>Takes effect after Save &amp; apply. Switching on the Caller page lasts until the next game.</small></label>
       <div id="randomVoice" class="grid"></div>
       <div class="row"><button id="chooseVoice" type="button" data-t>Open the Caller page</button></div></div>
+    <div class="card"><h2 data-t>Web caller</h2>
+      <p class="hint" data-t>Plays the caller right here, for example on a tablet or laptop next to your board. It only starts when you open it; press Start in it to begin. It keeps playing while you use the other tabs.</p>
+      <div class="row"><button id="webCallerOpen" class="primary" type="button" data-t>Show the web caller</button><button id="webCallerClose" type="button" hidden data-t>Close the web caller</button></div>
+      <div id="webCallerBox" hidden><div id="webCallerFrame" class="webcaller"></div>
+        <p class="hint"><span data-t>Stays empty? Your browser may first need to accept the Caller's own certificate.</span> <button id="webCallerOutside" class="link" type="button" data-t>Open it on its own</button></p></div></div>
     <div class="card"><h2 data-t>What the caller says</h2>
       <p class="hint" data-t>Takes effect after Save &amp; apply: the Caller restarts in a few seconds. Changes made on the Caller page itself last until it restarts.</p>
       <div id="callerCalls" class="calls"></div></div>

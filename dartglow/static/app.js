@@ -287,7 +287,7 @@ function openCallerPage(signin) {
   return operation(async () => {
     await api('caller_page');
     notice('');
-    window.open('https://' + location.hostname + ':8079', '_blank', 'noopener');
+    window.open(callerAddress(), '_blank', 'noopener');
     if (signin) watchSignin();
   }, "Opening the Caller's page… this can take a few seconds.");
 }
@@ -833,6 +833,22 @@ async function loadVoices(inside) {
   return inside ? load() : operation(load);
 }
 $('chooseVoice').onclick = () => openCallerPage(false);
+// The web caller inside DartGlow: Darts-Caller's own page in a frame, made only when asked for (it
+// plays sound) and removed again on close, so it stops. It keeps playing on the other tabs.
+function callerAddress() { return 'https://' + location.hostname + ':8079'; }  // hostname keeps IPv6 brackets
+$('webCallerOpen').onclick = () => operation(async () => {
+  await api('caller_page');
+  notice('');
+  const frame = element('iframe');
+  frame.title = t('Web caller'); frame.allow = 'autoplay'; frame.src = callerAddress();
+  $('webCallerFrame').replaceChildren(frame);
+  $('webCallerBox').hidden = false; $('webCallerOpen').hidden = true; $('webCallerClose').hidden = false;
+}, "Opening the Caller's page… this can take a few seconds.");
+$('webCallerClose').onclick = () => {
+  $('webCallerFrame').replaceChildren();
+  $('webCallerBox').hidden = true; $('webCallerOpen').hidden = false; $('webCallerClose').hidden = true;
+};
+$('webCallerOutside').onclick = () => window.open(callerAddress(), '_blank', 'noopener');
 $('downloadVoices').onclick = () => operation(async () => {
   const d = await api('voice_download', {count: Number($('voiceCount').value), language: Number($('voiceLanguage').value)});
   notice(serverText(d.message));

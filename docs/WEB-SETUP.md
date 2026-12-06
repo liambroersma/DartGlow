@@ -207,6 +207,17 @@ switched on under the *Caller* tab (`-LPB 1`, after Save & apply). That needs sp
 or a headphone/HDMI output on the Autodarts computer that the user's services may use.
 *Volume on this computer* (shown while that switch is on) sets `-V`.
 
+### Web caller
+
+*Show the web caller* (in the *Caller* tab) shows Darts-Caller's page (`https://<computer>:8079`)
+in a frame inside the web app, only after that button: opening DartGlow never starts sound by
+itself. Press *Start* in it, as on the Caller page. The frame stays while you switch tabs, so the
+caller keeps playing; *Close the web caller* removes it, which stops it. The page's
+Content-Security-Policy allows framing only `https://<the address you used>:8079`. A browser that
+has not accepted the Caller's self-signed certificate yet shows an empty frame: *Open it on its
+own* opens the page in a new tab to accept it once. The Windows window accepts that certificate
+only for the Caller's port on this computer.
+
 ### What the caller says
 
 The *Caller* tab sets Darts-Caller's documented start options with names that say what they do, in

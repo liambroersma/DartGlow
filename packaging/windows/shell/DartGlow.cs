@@ -279,12 +279,15 @@ class AppWindow : Form
     }
 
     // Darts-Caller's sign-in page on this computer uses its own certificate, which no browser
-    // knows. Accept it only for that page, only on this computer, so there is no warning.
+    // knows. Accept it only for that page (in its own window, or as the web caller inside the main
+    // window), only on this computer, so there is no warning.
+    const int CallerPort = 8079;
+
     void OnCertificateError(object sender, CoreWebView2ServerCertificateErrorDetectedEventArgs e)
     {
         Uri uri;
         if (Uri.TryCreate(e.RequestUri, UriKind.Absolute, out uri) && uri.IsLoopback && uri.Scheme == "https"
-            && uri.Port == start.Port && start.Scheme == "https")
+            && ((uri.Port == start.Port && start.Scheme == "https") || uri.Port == CallerPort))
             e.Action = CoreWebView2ServerCertificateErrorAction.AlwaysAllow;
         else
             e.Action = CoreWebView2ServerCertificateErrorAction.Cancel;
